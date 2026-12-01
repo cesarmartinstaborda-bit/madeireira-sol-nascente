@@ -26,7 +26,7 @@ function setup(lockedMonths: string[] = []) {
   return { ...hook, showToast, db: () => database };
 }
 
-const input = (patch: any = {}) => ({ date: '2026-11-20', ticket: '1001', weightKg: 17460, quantityTons: null, isTora: true, paid: false, manualPricePerTon: null, ...patch });
+const input = (patch: any = {}) => ({ date: '2026-11-20', ticket: '1001', weightKg: 17460, quantityTons: null, isTora: true, notes: null, manualPricePerTon: null, ...patch });
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -39,6 +39,24 @@ describe('useMaoDeObraHandlers', () => {
     const [t] = h.db().MaoDeObra_Tickets;
     expect(t).toMatchObject({ ticket: '1001', weightKg: 17460, quantityTons: 17.46, isTora: true, pricePerTon: 450, laborPerTon: 110, toraPerTon: 340, totalValue: 7857, status: 'PENDING', clientName: 'Cliente Fixo' });
     expect(fb.upsert).toHaveBeenCalledWith('maoDeObraTickets', t);
+  });
+
+  it('observações: grava aparadas, vazio vira null, editar preserva situação e altera o texto', () => {
+    const h = setup();
+    act(() => { h.result.current.handleSaveTicket(input({ notes: '  retirada na serraria  ' })); });
+    const id = h.db().MaoDeObra_Tickets[0].id;
+    expect(h.db().MaoDeObra_Tickets[0].notes).toBe('retirada na serraria');
+    h.rerender();
+    act(() => h.result.current.handleSetTicketStatus(id, 'PAID'));
+    h.rerender();
+    act(() => { h.result.current.handleSaveTicket(input({ notes: '   ', ticket: '1001' }), id); });
+    expect(h.db().MaoDeObra_Tickets[0]).toMatchObject({ notes: null, status: 'PAID', paidAt: expect.any(String) });
+  });
+
+  it('lançamento novo entra sempre pendente', () => {
+    const h = setup();
+    act(() => { h.result.current.handleSaveTicket(input()); });
+    expect(h.db().MaoDeObra_Tickets[0]).toMatchObject({ status: 'PENDING', paidAt: null });
   });
 
   it('aceita toneladas direto e o valor manual R$ 440 (desconto na mão de obra)', () => {
@@ -120,7 +138,7 @@ describe('useMaoDeObraHandlers', () => {
 describe('independência do módulo e fim do Pro Cabos', () => {
   const withTickets = () => {
     const db: any = regressionDatabase();
-    db.MaoDeObra_Tickets = [{ id: 't1', date: '2026-11-20', ticket: '1', weightKg: null, quantityTons: 20, isTora: true, status: 'PENDING', paidAt: null, clientName: null, pricePerTon: 450, laborPerTon: 110, toraPerTon: 340, priceManual: false, totalValue: 9000, createdAt: '2026-11-20T10:00:00.000Z', updatedAt: '2026-11-20T10:00:00.000Z' }];
+    db.MaoDeObra_Tickets = [{ id: 't1', date: '2026-11-20', ticket: '1', weightKg: null, quantityTons: 20, isTora: true, status: 'PENDING', paidAt: null, clientName: null, pricePerTon: 450, laborPerTon: 110, toraPerTon: 340, priceManual: false, totalValue: 9000, notes: null, createdAt: '2026-11-20T10:00:00.000Z', updatedAt: '2026-11-20T10:00:00.000Z' }];
     return db;
   };
 

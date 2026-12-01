@@ -12,12 +12,12 @@ export function generateMaoDeObraOpenPdf(tickets: MaoDeObraTicketRecord[], appSe
 
   const companyInfo = extractCompanyInfo(appSettings);
   const doc = createBasePdfDocument();
-  const startY = renderStandardHeader(doc, 'MÃO DE OBRA — LANÇAMENTOS EM ABERTO', companyInfo, []);
+  const startY = renderStandardHeader(doc, 'MÃO DE OBRA: LANÇAMENTOS EM ABERTO', companyInfo, []);
 
   autoTable(doc, {
     startY,
     head: [['Data', 'Ticket', 'Toneladas', 'Valor']],
-    body: report.rows.map((r) => [formatDate(r.date), r.ticket || '—', r.tonsText, formatBRL(r.totalValue)]),
+    body: report.rows.map((r) => [formatDate(r.date), r.ticket || '-', r.tonsText, formatBRL(r.totalValue)]),
     foot: [['TOTAL A RECEBER', '', report.tonsText, formatBRL(report.total)]],
     ...getBrandTableStyles(doc, 9.5),
     columnStyles: {

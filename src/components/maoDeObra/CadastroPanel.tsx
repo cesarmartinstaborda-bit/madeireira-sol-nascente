@@ -3,7 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { MaoDeObraLaborRate, MaoDeObraSettings, ProdutoRecord } from '../../types';
 import { formatBRL, formatBRLCurrencyInput, parseBRLCurrency } from '../../utils/formatters';
 import { getLaborRates } from '../../utils/maoDeObra';
-import { MAO_DE_OBRA_INPUT_CLASS } from './TicketForm';
+import { MAO_DE_OBRA_INPUT_CLASS } from './TicketModal';
 
 interface CadastroPanelProps {
   settings?: MaoDeObraSettings;

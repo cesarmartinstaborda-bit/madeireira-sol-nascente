@@ -20,7 +20,8 @@ export interface MaoDeObraTicketInput {
   /** Usado quando `weightKg` é `null`. */
   quantityTons: number | null;
   isTora: boolean;
-  paid: boolean;
+  /** Observações livres; vazio vira `null`. */
+  notes: string | null;
   /** R$/t ajustado à mão; `null` = preço automático. */
   manualPricePerTon: number | null;
 }
@@ -74,7 +75,6 @@ export function useMaoDeObraHandlers({ database, mutateDatabase, showToast, isDa
     if (!priced.ok) return priced.error;
 
     const now = new Date().toISOString();
-    const paid = input.paid;
     const record: MaoDeObraTicketRecord = {
       id: original?.id ?? generateId('mot'),
       date: input.date,
@@ -82,11 +82,13 @@ export function useMaoDeObraHandlers({ database, mutateDatabase, showToast, isDa
       weightKg: input.weightKg,
       quantityTons,
       isTora: input.isTora,
-      status: paid ? 'PAID' : 'PENDING',
-      paidAt: paid ? (original?.status === 'PAID' && original.paidAt ? original.paidAt : now) : null,
+      // Lançamento novo entra sempre como pendente; a situação só muda por Quitar e Reverter.
+      status: original ? original.status : 'PENDING',
+      paidAt: original ? original.paidAt : null,
       clientName: original ? original.clientName : settings.clientName?.trim() || null,
       ...priced.pricing!,
       totalValue: calcMaoDeObraTotal(quantityTons, priced.pricing!.pricePerTon),
+      notes: input.notes && input.notes.trim() ? input.notes.trim() : null,
       createdAt: original?.createdAt ?? now,
       updatedAt: now,
     };

@@ -21,7 +21,7 @@ export function drawOpenTicketsCanvas(report: OpenTicketsReport, companyName: st
   ctx.fillText(companyName, PAD, PAD + 18);
   ctx.font = '14px sans-serif';
   ctx.fillStyle = '#555555';
-  ctx.fillText(`Mão de obra — lançamentos em aberto (emitido em ${new Date().toLocaleDateString('pt-BR')})`, PAD, PAD + 42);
+  ctx.fillText(`Mão de obra: lançamentos em aberto (emitido em ${new Date().toLocaleDateString('pt-BR')})`, PAD, PAD + 42);
 
   const cols = { date: PAD, ticket: 170, tons: 470, value: WIDTH - PAD };
   let y = PAD + 86;
@@ -41,7 +41,7 @@ export function drawOpenTicketsCanvas(report: OpenTicketsReport, companyName: st
     y += ROW_H;
     ctx.textAlign = 'left';
     ctx.fillText(formatDate(r.date), cols.date, y);
-    ctx.fillText(r.ticket || '—', cols.ticket, y);
+    ctx.fillText(r.ticket || '-', cols.ticket, y);
     ctx.textAlign = 'right';
     ctx.fillText(r.tonsText, cols.tons, y);
     ctx.fillText(formatBRL(r.totalValue), cols.value, y);

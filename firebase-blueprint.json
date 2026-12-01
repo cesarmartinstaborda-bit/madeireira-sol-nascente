@@ -135,6 +135,7 @@
         "toraPerTon": { "type": "number" },
         "priceManual": { "type": "boolean" },
         "totalValue": { "type": "number" },
+        "notes": { "type": ["string", "null"] },
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" }
       },

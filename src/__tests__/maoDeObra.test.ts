@@ -18,7 +18,7 @@ const settings = { clientName: 'Cliente X', toraProductId: 'p-tora' };
 
 const ticket = (patch: Partial<MaoDeObraTicketRecord> = {}): MaoDeObraTicketRecord => ({
   id: 't1', date: '2026-11-20', ticket: '1001', weightKg: 17460, quantityTons: 17.46, isTora: false, status: 'PENDING', paidAt: null,
-  clientName: 'Cliente X', pricePerTon: 110, laborPerTon: 110, toraPerTon: 0, priceManual: false, totalValue: 1920.6,
+  clientName: 'Cliente X', pricePerTon: 110, laborPerTon: 110, toraPerTon: 0, priceManual: false, totalValue: 1920.6, notes: null,
   createdAt: '2026-11-20T10:00:00.000Z', updatedAt: '2026-11-20T10:00:00.000Z', ...patch,
 });
 
@@ -132,9 +132,15 @@ describe('totais e relatório', () => {
 });
 
 describe('sanitizeMaoDeObraTickets', () => {
+  it('mantém observações aparadas e vazio vira null', () => {
+    const base = { id: 'a', date: '2026-11-20', quantityTons: 2, pricePerTon: 110 };
+    expect(sanitizeMaoDeObraTickets([{ ...base, notes: '  pago no PIX  ' }])[0].notes).toBe('pago no PIX');
+    expect(sanitizeMaoDeObraTickets([{ ...base, notes: '   ' }])[0].notes).toBeNull();
+  });
+
   it('descarta registros sem id ou toneladas e completa campos ausentes', () => {
     const out = sanitizeMaoDeObraTickets([{ id: 'a', date: '2026-11-20', quantityTons: 2, pricePerTon: 110, isTora: false }, { id: '', quantityTons: 1 }, { id: 'c', quantityTons: 0, pricePerTon: 1 }, null]);
     expect(out).toHaveLength(1);
-    expect(out[0]).toMatchObject({ id: 'a', ticket: null, weightKg: null, status: 'PENDING', paidAt: null, laborPerTon: 110, toraPerTon: 0, totalValue: 220 });
+    expect(out[0]).toMatchObject({ id: 'a', notes: null, ticket: null, weightKg: null, status: 'PENDING', paidAt: null, laborPerTon: 110, toraPerTon: 0, totalValue: 220 });
   });
 });

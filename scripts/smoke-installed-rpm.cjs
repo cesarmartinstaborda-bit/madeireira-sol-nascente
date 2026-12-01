@@ -95,10 +95,11 @@ const deadline = setTimeout(() => { app.kill(); process.exit(1); }, 60000);
     for (let attempt = 0; attempt < 30; attempt++) {
       const content = await send('Runtime.evaluate', { expression: 'document.querySelector("main").innerText', returnByValue: true });
       text = content.result.value;
-      if (text.includes(expected)) break;
+      // Cartões e rótulos usam CSS em caixa alta: innerText devolve o texto já em maiúsculas.
+      if (text.toLowerCase().includes(expected.toLowerCase())) break;
       await delay(100);
     }
-    assert.ok(text.includes(expected), `Screen did not update: ${label}`);
+    assert.ok(text.toLowerCase().includes(expected.toLowerCase()), `Screen did not update: ${label}`);
     navigation.push(label);
   }
   // React controls the inputs: set the value through the native setter and fire the event.
@@ -121,9 +122,10 @@ const deadline = setTimeout(() => { app.kill(); process.exit(1); }, 60000);
   // cliente fixo; ele é conferido pelos testes automáticos (maoDeObraModule/maoDeObraHandlers), não aqui.
   assert.match(await evaluate(`[...document.querySelectorAll('aside button')].map(b => b.textContent).join('|')`), /Klabin[^|]*\|Mão de Obra/);
   assert.equal(await evaluate(`[...document.querySelectorAll('aside button')].some(b => b.textContent.includes('Pro Cabos'))`), false, 'Pro Cabos não existe mais');
-  await visit('aside', 'Mão de Obra', 'Em aberto');
+  await visit('aside', 'Mão de Obra', 'A receber');
   await visit('main', 'Cadastro', 'Produto Tora', true);
-  await visit('main', 'Lançamentos', 'Total a receber', true);
+  await visit('main', 'Lançamentos', 'Novo lançamento', true);
+  await visit('main', 'Quitados', 'Nenhum lançamento quitado');
   await visit('aside', 'Clientes & Produtos', 'Lançamento de Vendas Diretas');
   await visit('main', 'Catálogo de Produtos', 'Novo Produto');
   await visit('aside', 'Gestão de Motoristas', 'Contas de Frete por Motorista');

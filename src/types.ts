@@ -158,6 +158,8 @@ export interface MaoDeObraTicketRecord {
   /** O R$/t foi ajustado à mão neste lançamento. */
   priceManual: boolean;
   totalValue: number;
+  /** Observações livres (opcional). */
+  notes: string | null;
   createdAt: string;
   updatedAt: string;
 }

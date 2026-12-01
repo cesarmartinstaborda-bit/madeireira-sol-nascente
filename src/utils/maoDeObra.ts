@@ -152,6 +152,7 @@ export function sanitizeMaoDeObraTickets(raw: unknown): MaoDeObraTicketRecord[] 
       toraPerTon,
       priceManual: r.priceManual === true,
       totalValue: toNullableNumber(r.totalValue) ?? calcMaoDeObraTotal(quantityTons, pricePerTon),
+      notes: toNullableText(r.notes),
       createdAt,
       updatedAt: normalizeIsoTimestamp(r.updatedAt || createdAt),
     });
@@ -187,13 +188,13 @@ export function formatDecimalInput(value: number | null, maxDecimals = 2): strin
 }
 
 export function formatTons(value: number | null): string {
-  if (value === null) return '—';
+  if (value === null) return '-';
   return new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }).format(value);
 }
 
 /** Valor ausente aparece como travessão, nunca como R$ 0,00. */
 export function formatOptionalBRL(value: number | null): string {
-  return value === null ? '—' : formatBRL(value);
+  return value === null ? '-' : formatBRL(value);
 }
 
 export interface MaoDeObraTotals {
@@ -309,6 +310,7 @@ export const MAO_DE_OBRA_CSV_COLUMNS: { key: keyof MaoDeObraCsvRow; label: strin
   { key: 'status', label: 'Situação' },
   { key: 'paidAt', label: 'Pago em' },
   { key: 'clientName', label: 'Cliente' },
+  { key: 'notes', label: 'Observações' },
 ];
 
 export interface MaoDeObraCsvRow {
@@ -324,6 +326,7 @@ export interface MaoDeObraCsvRow {
   status: string;
   paidAt: string;
   clientName: string;
+  notes: string;
 }
 
 /** Linhas legíveis para exportação CSV (tipo e situação por extenso). */
@@ -341,6 +344,7 @@ export function maoDeObraCsvRows(tickets: MaoDeObraTicketRecord[] | undefined): 
     status: t.status === 'PAID' ? 'Pago' : 'Em aberto',
     paidAt: t.paidAt || '',
     clientName: t.clientName || '',
+    notes: t.notes || '',
   }));
 }
 
