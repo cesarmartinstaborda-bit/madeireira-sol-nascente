@@ -10,7 +10,7 @@ const baseDatabase = () =>
   ({
     Cargas: [
       { id: 'c-antiga', date: '2026-08-20', quantityTons: 10, totalValue: 1000 },
-      { id: 'c-pro', date: '2026-08-21', quantityTons: 4, totalValue: 400, proCabos: true },
+      { id: 'c-pro', date: '2026-08-21', quantityTons: 4, totalValue: 400 },
     ],
     Depositos_Klabin: [{ id: 'd1', date: '2026-08-21', value: 500 }],
     Vendas: [], Motoristas: [], Produtos: [], Clientes: [], Frete: [],
@@ -69,7 +69,6 @@ describe('useCargaDepositoHandlers × anexos locais', () => {
     const edited = { id: 'c-antiga', date: '2026-08-20', quantityTons: 12, totalValue: 1200 } as any;
     act(() => { h.result.current.handleSaveCargaOrDeposito('Cargas', edited); });
     act(() => h.result.current.handleUpdateCargaRecord({ ...edited, quantityTons: 13 }));
-    act(() => h.result.current.handleSetProCabosStatus('c-pro', 'PAID'));
     const cargas = h.getDatabase().Cargas;
     expect(cargas.find((c: any) => c.id === 'c-antiga')).toMatchObject({ quantityTons: 13 });
     expect(cargas.every((c: any) => !('attachments' in c))).toBe(true);

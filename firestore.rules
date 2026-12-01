@@ -46,16 +46,9 @@ service cloud.firestore {
       allow read, write: if isOwner() && isVerifiedGoogle();
     }
 
-    // Módulo Mão de Obra: lançamentos e cadastros próprios.
-    match /maoDeObraLancamentos/{lancamentoId} {
-      allow read, write: if isOwner() && isVerifiedGoogle();
-    }
-
-    match /maoDeObraClientes/{clienteId} {
-      allow read, write: if isOwner() && isVerifiedGoogle();
-    }
-
-    match /maoDeObraProdutos/{produtoId} {
+    // Módulo Mão de Obra: lançamentos (tickets) próprios, independentes de cargas, frete e caixa.
+    // As coleções antigas maoDeObraLancamentos, maoDeObraClientes e maoDeObraProdutos não são mais usadas.
+    match /maoDeObraTickets/{ticketId} {
       allow read, write: if isOwner() && isVerifiedGoogle();
     }
 

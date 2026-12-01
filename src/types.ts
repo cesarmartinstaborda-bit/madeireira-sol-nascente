@@ -2,7 +2,6 @@ export type TableType =
   | 'Dashboard'
   | 'Klabin'
   | 'MaoDeObra'
-  | 'ProCabos'
   | 'Clientes_Produtos'
   | 'Motoristas'
   | 'Historico'
@@ -49,12 +48,6 @@ export interface CargaRecord {
   freightPaidAt?: string;
   transactionKey?: string;
   deductFromBalance?: 'YES' | 'NO' | boolean;
-  /** Carga Klabin que também gera valor devido pela Pro Cabos. Ausente em cargas antigas = false. */
-  proCabos?: boolean;
-  /** Tarifa de mão de obra (R$/t) vigente quando a carga foi marcada como Pro Cabos. */
-  proCabosLaborRatePerTon?: number;
-  /** Situação do valor devido pela Pro Cabos. Ausente em carga Pro Cabos = em aberto. */
-  proCabosStatus?: 'PENDING' | 'PAID';
   notes?: string;
 }
 
@@ -140,40 +133,44 @@ export interface MotoristaRecord {
 }
 
 /**
- * Cadastros e lançamentos do módulo Mão de Obra. São independentes de Clientes/Produtos
- * de vendas. Campos opcionais ausentes ficam como `null` (nunca `undefined`): o Firestore
- * grava com merge, então só um `null` explícito apaga um valor antigo na nuvem.
+ * Lançamento do módulo Mão de Obra: tonelagem de um ticket de pesagem cobrada por tonelada.
+ * Coleção própria (`maoDeObraTickets`), sem ligação com cargas, saldo Klabin, estoque, frete ou caixa.
+ * Campos opcionais ausentes ficam como `null` (nunca `undefined`): o Firestore grava com merge,
+ * então só um `null` explícito apaga um valor antigo na nuvem.
  */
-export interface MaoDeObraClienteRecord {
+export interface MaoDeObraTicketRecord {
   id: string;
-  name: string;
-  createdAt: string | null;
-}
-export interface MaoDeObraProdutoRecord {
-  id: string;
-  name: string;
-  /** Preço de referência (R$/t) usado só para sugerir o valor de lançamentos novos. */
-  pricePerTon: number | null;
-  createdAt: string | null;
-}
-export interface MaoDeObraLancamentoRecord {
-  id: string;
-  clientId: string | null;
-  /** Nome do cliente na data do lançamento; mantém o registro legível se o cadastro sumir. */
-  clientName: string | null;
-  productId: string | null;
-  productName: string | null;
-  date: string | null;
-  quantityTons: number | null;
-  /** Preço R$/t usado no cálculo, gravado no lançamento; não acompanha mudanças do cadastro. */
-  pricePerTon: number | null;
-  /** Valor total gravado; `null` = valor ainda não conhecido (não é R$ 0,00). */
-  totalValue: number | null;
-  /** O valor foi digitado pelo usuário e não deve ser recalculado automaticamente. */
-  totalValueManual: boolean;
+  date: string;
+  /** Número do ticket de pesagem; opcional, mas único quando informado. */
+  ticket: string | null;
+  /** Peso líquido digitado em kg; `null` quando a quantidade foi digitada em toneladas. */
+  weightKg: number | null;
+  quantityTons: number;
+  isTora: boolean;
   status: 'PENDING' | 'PAID';
   paidAt: string | null;
-  createdAt: string | null;
+  /** Cliente fixo (Configurações) copiado no momento do lançamento. */
+  clientName: string | null;
+  /** R$/t total usado no cálculo; gravado, não acompanha mudanças futuras de preço. */
+  pricePerTon: number;
+  laborPerTon: number;
+  toraPerTon: number;
+  /** O R$/t foi ajustado à mão neste lançamento. */
+  priceManual: boolean;
+  totalValue: number;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface MaoDeObraLaborRate {
+  /** Início da vigência (AAAA-MM-DD, inclusive). */
+  from: string;
+  ratePerTon: number;
+}
+export interface MaoDeObraSettings {
+  clientName?: string;
+  /** Produto do catálogo cujo preço de venda é o preço da tora. */
+  toraProductId?: string | null;
+  laborRates?: MaoDeObraLaborRate[];
 }
 export interface CompanySettings {
   name: string;
@@ -202,6 +199,7 @@ export interface AppSettings {
   klabin?: KlabinSettings;
   freight?: FreightSettings;
   cycles?: CyclesSettings;
+  maoDeObra?: MaoDeObraSettings;
   companyName?: string;
 }
 
@@ -213,9 +211,7 @@ export interface KlabinDatabase {
   Clientes?: ClientRecord[];
   Vendas?: VendaRecord[];
   Produtos?: ProdutoRecord[];
-  MaoDeObra_Lancamentos?: MaoDeObraLancamentoRecord[];
-  MaoDeObra_Clientes?: MaoDeObraClienteRecord[];
-  MaoDeObra_Produtos?: MaoDeObraProdutoRecord[];
+  MaoDeObra_Tickets?: MaoDeObraTicketRecord[];
   appSettings?: AppSettings;
   customLogo?: string;
 }

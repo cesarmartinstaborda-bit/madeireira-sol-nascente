@@ -126,15 +126,6 @@ describe('RecordModal — carga com motorista mantém o comportamento', () => {
     fireEvent.submit(document.querySelector('form')!);
     expect((onSave.mock.calls[0] as any[])[0]).toMatchObject({ driverId: 'm1', freightPayable: 'YES', freightCost: 600 });
   });
-
-  it('carga Pro Cabos com motorista continua sem frete e sem campo de custo', () => {
-    const onSave = vi.fn(() => true);
-    const recordToEdit = sanitizedCarga({ proCabos: true, proCabosLaborRatePerTon: 115 });
-    render(<RecordModal {...baseProps} recordToEdit={recordToEdit} onSave={onSave} />);
-    expect(screen.queryByText('Custo Frete (R$)')).toBeNull();
-    fireEvent.submit(document.querySelector('form')!);
-    expect((onSave.mock.calls[0] as any[])[0]).toMatchObject({ driverId: 'm1', proCabos: true, freightPayable: 'NO', freightCost: 0 });
-  });
 });
 
 describe('RecordModal — frete já pago não some ao salvar', () => {

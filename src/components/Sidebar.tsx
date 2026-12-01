@@ -1,10 +1,8 @@
 import React, { useRef } from 'react';
 import { TableType } from '../types';
-import { PRO_CABOS_TAB_VISIBLE } from '../utils/proCabos';
 import {
   LayoutDashboard,
   Building2,
-  Cable,
   HardHat,
   Users,
   Truck,
@@ -26,7 +24,6 @@ interface SidebarProps {
     Vendas: number;
     Produtos: number;
     Historico: number;
-    ProCabos: number;
     MaoDeObra: number;
   };
   customLogo?: string;
@@ -45,7 +42,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   // Exactly the 5 main modules
-  const allMenuItems: {
+  const menuItems: {
     id: TableType;
     label: string;
     sublabel: string;
@@ -71,13 +68,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       sublabel: 'Toneladas & Quitação',
       icon: HardHat,
       count: counts.MaoDeObra,
-    },
-    {
-      id: 'ProCabos',
-      label: 'Pro Cabos',
-      sublabel: 'Saldo Devedor & Cargas',
-      icon: Cable,
-      count: counts.ProCabos,
     },
     {
       id: 'Clientes_Produtos',
@@ -107,7 +97,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: Settings,
     },
   ];
-  const menuItems = allMenuItems.filter((item) => PRO_CABOS_TAB_VISIBLE || item.id !== 'ProCabos');
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

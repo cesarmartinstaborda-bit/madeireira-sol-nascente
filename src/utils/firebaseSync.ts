@@ -19,9 +19,7 @@ import {
   VendaRecord,
   ProdutoRecord,
   MotoristaRecord,
-  MaoDeObraClienteRecord,
-  MaoDeObraLancamentoRecord,
-  MaoDeObraProdutoRecord,
+  MaoDeObraTicketRecord,
 } from '../types';
 import { sortByDateDescending } from './dateSorting';
 import {
@@ -176,13 +174,11 @@ export type FirestoreCollectionKey =
   | 'vendas'
   | 'produtos'
   | 'motoristas'
-  | 'maoDeObraLancamentos'
-  | 'maoDeObraClientes'
-  | 'maoDeObraProdutos';
+  | 'maoDeObraTickets';
 
 const FIRESTORE_COLLECTION_KEYS: FirestoreCollectionKey[] = [
   'cargas', 'depositos', 'clientes', 'vendas', 'produtos', 'motoristas',
-  'maoDeObraLancamentos', 'maoDeObraClientes', 'maoDeObraProdutos',
+  'maoDeObraTickets',
 ];
 
 interface PendingFirestoreUpsert {
@@ -294,12 +290,9 @@ function overlayPendingFirestoreUpserts<T extends { id: string }>(
  */
 export function toFirestoreCollectionName(name: string): FirestoreCollectionKey | null {
   const normalized = name.toLowerCase().replace(/[^a-z]/g, '');
-  // Antes das regras genéricas: "maoDeObraClientes" também contém "cliente".
-  if (normalized.includes('maodeobra')) {
-    if (normalized.includes('cliente')) return 'maoDeObraClientes';
-    if (normalized.includes('produto')) return 'maoDeObraProdutos';
-    return 'maoDeObraLancamentos';
-  }
+  // Antes das regras genéricas. As coleções antigas do módulo (maoDeObraLancamentos, Clientes e
+  // Produtos) ficam órfãs de propósito: não são lidas, gravadas nem apagadas.
+  if (normalized.includes('maodeobra')) return 'maoDeObraTickets';
   if (normalized.includes('carga')) return 'cargas';
   if (normalized.includes('deposito')) return 'depositos';
   if (normalized.includes('cliente')) return 'clientes';
@@ -423,10 +416,7 @@ export function isDemoDatabase(database: KlabinDatabase): boolean {
   const hasNonDemoProduto = (database.Produtos || []).some((p) => !demoProdIds.has(p.id));
   const hasNonDemoMotorista = (database.Motoristas || []).some((m) => !demoMotIds.has(m.id));
   // O módulo Mão de Obra não tem dados de demonstração: qualquer registro é real.
-  const hasMaoDeObra =
-    (database.MaoDeObra_Lancamentos || []).length > 0 ||
-    (database.MaoDeObra_Clientes || []).length > 0 ||
-    (database.MaoDeObra_Produtos || []).length > 0;
+  const hasMaoDeObra = (database.MaoDeObra_Tickets || []).length > 0;
 
   return !(
     hasNonDemoCarga ||
@@ -456,9 +446,7 @@ export async function checkAndSeedFirestoreIfEmpty(database: KlabinDatabase): Pr
         getDocs(collection(firestore, 'vendas')),
         getDocs(collection(firestore, 'produtos')),
         getDocs(collection(firestore, 'motoristas')),
-        getDocs(collection(firestore, 'maoDeObraLancamentos')),
-        getDocs(collection(firestore, 'maoDeObraClientes')),
-        getDocs(collection(firestore, 'maoDeObraProdutos')),
+        getDocs(collection(firestore, 'maoDeObraTickets')),
       ]);
 
     const isCompletelyEmpty =
@@ -486,9 +474,7 @@ export async function checkAndSeedFirestoreIfEmpty(database: KlabinDatabase): Pr
         for (const v of database.Vendas || []) await upsertFirestoreRecord('vendas', v);
         for (const p of database.Produtos || []) await upsertFirestoreRecord('produtos', p);
         for (const m of database.Motoristas || []) await upsertFirestoreRecord('motoristas', m);
-        for (const l of database.MaoDeObra_Lancamentos || []) await upsertFirestoreRecord('maoDeObraLancamentos', l);
-        for (const c of database.MaoDeObra_Clientes || []) await upsertFirestoreRecord('maoDeObraClientes', c);
-        for (const p of database.MaoDeObra_Produtos || []) await upsertFirestoreRecord('maoDeObraProdutos', p);
+        for (const t of database.MaoDeObra_Tickets || []) await upsertFirestoreRecord('maoDeObraTickets', t);
         if (database.appSettings || database.customLogo) {
           await syncFirestoreSettings({
             appSettings: database.appSettings,
@@ -641,50 +627,20 @@ export function subscribeToFirestore(
     unsubscribes.push(unsubMotoristas);
 
     // 7–9. Mão de Obra (lançamentos e cadastros próprios do módulo)
-    const unsubMaoDeObraLancamentos = onSnapshot(
-      collection(firestore, 'maoDeObraLancamentos'),
+    const unsubMaoDeObraTickets = onSnapshot(
+      collection(firestore, 'maoDeObraTickets'),
       (snap) => {
         if (isSyncSuspended || hasPendingFirestoreRestore()) return;
-        if (isUnconfirmedEmptySnapshot(snap, 'maoDeObraLancamentos')) return;
+        if (isUnconfirmedEmptySnapshot(snap, 'maoDeObraTickets')) return;
         recordSuccessfulSync();
-        let list: MaoDeObraLancamentoRecord[] = [];
-        snap.forEach((d) => list.push({ ...d.data(), id: d.id } as MaoDeObraLancamentoRecord));
-        list = overlayPendingFirestoreUpserts('maoDeObraLancamentos', list);
-        onCollectionUpdate('MaoDeObra_Lancamentos', sortByDateDescending(list, (l) => l.date, (l) => l.createdAt));
+        let list: MaoDeObraTicketRecord[] = [];
+        snap.forEach((d) => list.push({ ...d.data(), id: d.id } as MaoDeObraTicketRecord));
+        list = overlayPendingFirestoreUpserts('maoDeObraTickets', list);
+        onCollectionUpdate('MaoDeObra_Tickets', sortByDateDescending(list, (t) => t.date, (t) => t.createdAt));
       },
-      (err) => console.error('[Firestore Error] snapshot maoDeObraLancamentos:', err)
+      (err) => console.error('[Firestore Error] snapshot maoDeObraTickets:', err)
     );
-    unsubscribes.push(unsubMaoDeObraLancamentos);
-
-    const unsubMaoDeObraClientes = onSnapshot(
-      collection(firestore, 'maoDeObraClientes'),
-      (snap) => {
-        if (isSyncSuspended || hasPendingFirestoreRestore()) return;
-        if (isUnconfirmedEmptySnapshot(snap, 'maoDeObraClientes')) return;
-        recordSuccessfulSync();
-        let list: MaoDeObraClienteRecord[] = [];
-        snap.forEach((d) => list.push({ ...d.data(), id: d.id } as MaoDeObraClienteRecord));
-        list = overlayPendingFirestoreUpserts('maoDeObraClientes', list);
-        onCollectionUpdate('MaoDeObra_Clientes', list);
-      },
-      (err) => console.error('[Firestore Error] snapshot maoDeObraClientes:', err)
-    );
-    unsubscribes.push(unsubMaoDeObraClientes);
-
-    const unsubMaoDeObraProdutos = onSnapshot(
-      collection(firestore, 'maoDeObraProdutos'),
-      (snap) => {
-        if (isSyncSuspended || hasPendingFirestoreRestore()) return;
-        if (isUnconfirmedEmptySnapshot(snap, 'maoDeObraProdutos')) return;
-        recordSuccessfulSync();
-        let list: MaoDeObraProdutoRecord[] = [];
-        snap.forEach((d) => list.push({ ...d.data(), id: d.id } as MaoDeObraProdutoRecord));
-        list = overlayPendingFirestoreUpserts('maoDeObraProdutos', list);
-        onCollectionUpdate('MaoDeObra_Produtos', list);
-      },
-      (err) => console.error('[Firestore Error] snapshot maoDeObraProdutos:', err)
-    );
-    unsubscribes.push(unsubMaoDeObraProdutos);
+    unsubscribes.push(unsubMaoDeObraTickets);
 
     // 10. Settings (global doc)
     const unsubSettings = onSnapshot(
@@ -762,9 +718,7 @@ export async function restoreFirestoreAuthoritatively(
       { key: 'vendas', records: database.Vendas || [] },
       { key: 'produtos', records: database.Produtos || [] },
       { key: 'motoristas', records: database.Motoristas || [] },
-      { key: 'maoDeObraLancamentos', records: database.MaoDeObra_Lancamentos || [] },
-      { key: 'maoDeObraClientes', records: database.MaoDeObra_Clientes || [] },
-      { key: 'maoDeObraProdutos', records: database.MaoDeObra_Produtos || [] },
+      { key: 'maoDeObraTickets', records: database.MaoDeObra_Tickets || [] },
     ];
 
     interface QueuedOp {

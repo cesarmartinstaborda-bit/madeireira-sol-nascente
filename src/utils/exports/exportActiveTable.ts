@@ -1,5 +1,6 @@
 import { KlabinDatabase, TableType } from '../../types';
 import { computeDashboardMetrics } from '../dashboard/computedMetrics';
+import { MAO_DE_OBRA_CSV_COLUMNS, maoDeObraCsvRows } from '../maoDeObra';
 import { exportTableCSV } from '../storage';
 
 export function exportActiveTable(activeTable: TableType, klabinSubTab: 'CARGAS' | 'DEPOSITOS', database: KlabinDatabase, computedMetrics: ReturnType<typeof computeDashboardMetrics>) {
@@ -25,6 +26,9 @@ export function exportActiveTable(activeTable: TableType, klabinSubTab: 'CARGAS'
           { key: 'value', label: 'Valor Depósito (R$)' },
           { key: 'notes', label: 'Observações / Comprovante' },
         ]);
+        break;
+      case 'MaoDeObra':
+        exportTableCSV('MaoDeObra', maoDeObraCsvRows(database.MaoDeObra_Tickets), MAO_DE_OBRA_CSV_COLUMNS);
         break;
       case 'Motoristas':
         exportTableCSV('Motoristas', database.Motoristas || [], [

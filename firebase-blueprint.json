@@ -116,6 +116,30 @@
       },
       "required": ["id", "name", "licensePlate"]
     },
+    "MaoDeObraTicket": {
+      "title": "MaoDeObraTicket",
+      "description": "Lançamento de mão de obra cobrado por tonelada a partir de um ticket de pesagem",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "ticket": { "type": ["string", "null"] },
+        "weightKg": { "type": ["number", "null"] },
+        "quantityTons": { "type": "number" },
+        "isTora": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["PENDING", "PAID"] },
+        "paidAt": { "type": ["string", "null"] },
+        "clientName": { "type": ["string", "null"] },
+        "pricePerTon": { "type": "number" },
+        "laborPerTon": { "type": "number" },
+        "toraPerTon": { "type": "number" },
+        "priceManual": { "type": "boolean" },
+        "totalValue": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "date", "quantityTons", "isTora", "status", "pricePerTon", "totalValue"]
+    },
     "Setting": {
       "title": "Setting",
       "description": "Configurações globais e de ciclos",
@@ -155,6 +179,10 @@
     "/motoristas/{motoristaId}": {
       "schema": "Motorista",
       "description": "Coleção de motoristas e frotas"
+    },
+    "/maoDeObraTickets/{ticketId}": {
+      "schema": "MaoDeObraTicket",
+      "description": "Lançamentos de mão de obra cobrados por tonelada (ticket de pesagem)"
     },
     "/settings/{settingId}": {
       "schema": "Setting",

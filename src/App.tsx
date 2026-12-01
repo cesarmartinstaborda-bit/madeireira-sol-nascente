@@ -7,7 +7,6 @@ import { Header } from './components/Header';
 import { HistoricoDashboard } from './components/HistoricoDashboard';
 import { KlabinDashboard } from './components/KlabinDashboard';
 import { MaoDeObraDashboard } from './components/maoDeObra/MaoDeObraDashboard';
-import { ProCabosDashboard } from './components/ProCabosDashboard';
 import { RecordModal } from './components/RecordModal';
 import { Sidebar } from './components/Sidebar';
 import { TableCaixa } from './components/TableCaixa';
@@ -27,9 +26,8 @@ import { computeDashboardMetrics } from './utils/dashboard/computedMetrics';
 import { exportActiveTable } from './utils/exports/exportActiveTable';
 import { restoreFirestoreAuthoritatively, syncFirestoreSettings, } from './utils/firebaseSync';
 import { formatMonthYearBR, isMonthLocked } from './utils/formatters';
-import { splitMaoDeObraLancamentos } from './utils/maoDeObra';
+import { filterTicketsByStatus } from './utils/maoDeObra';
 import { splitKlabinRecordsByCompetency } from './utils/klabinBalance';
-import { PRO_CABOS_TAB_VISIBLE, splitProCabosCargas } from './utils/proCabos';
 import { mergeAppSettings } from './utils/settings/mergeAppSettings';
 import { createAutoBackup, saveDatabase, validateAndSanitizeBackupJSON } from './utils/storage';
 
@@ -47,8 +45,8 @@ export default function App() {
       const pref = localStorage.getItem('app_startup_preference');
       if (pref === 'LAST_USED') {
         const last = localStorage.getItem('app_last_active_table') as TableType;
-        const validModules: TableType[] = ['Dashboard', 'Klabin', 'MaoDeObra', 'ProCabos', 'Clientes_Produtos', 'Motoristas', 'Historico', 'Configuracoes'];
-        if (last && validModules.includes(last) && (PRO_CABOS_TAB_VISIBLE || last !== 'ProCabos')) {
+        const validModules: TableType[] = ['Dashboard', 'Klabin', 'MaoDeObra', 'Clientes_Produtos', 'Motoristas', 'Historico', 'Configuracoes'];
+        if (last && validModules.includes(last)) {
           return last;
         }
       }
@@ -174,7 +172,7 @@ export default function App() {
     setSearchTerm('');
 
     try {
-      const validModules: TableType[] = ['Dashboard', 'Klabin', 'MaoDeObra', 'ProCabos', 'Clientes_Produtos', 'Motoristas', 'Historico', 'Configuracoes'];
+      const validModules: TableType[] = ['Dashboard', 'Klabin', 'MaoDeObra', 'Clientes_Produtos', 'Motoristas', 'Historico', 'Configuracoes'];
       if (validModules.includes(targetMainModule)) {
         localStorage.setItem('app_last_active_table', targetMainModule);
       }
@@ -201,7 +199,6 @@ export default function App() {
   // CARGAS & DEPOSITOS HANDLERS
   const {
     handleUpdateCargaRecord,
-    handleSetProCabosStatus,
     handleUpdateDepositoRecord,
     handleDeleteCarga,
     handleDeleteDeposito,
@@ -258,7 +255,7 @@ export default function App() {
     isDateLocked,
   });
 
-  // MÃO DE OBRA HANDLERS (lançamentos e cadastros próprios do módulo)
+  // MÃO DE OBRA HANDLERS (lançamentos próprios do módulo)
   const maoDeObraHandlers = useMaoDeObraHandlers({
     database,
     mutateDatabase,
@@ -317,7 +314,7 @@ export default function App() {
     // Backups anteriores ao módulo Mão de Obra não têm essas listas: a restauração
     // mantém os dados atuais do módulo em vez de apagá-los (inclusive na nuvem).
     const cleanDb = { ...result.sanitizedDb };
-    for (const key of ['MaoDeObra_Lancamentos', 'MaoDeObra_Clientes', 'MaoDeObra_Produtos'] as const) {
+    for (const key of ['MaoDeObra_Tickets'] as const) {
       if (!Array.isArray(importedData?.[key])) (cleanDb as any)[key] = database[key] || [];
     }
 
@@ -336,7 +333,7 @@ export default function App() {
 
   // Export CSV for active table
   const handleExportCSV = () => {
-    if (activeTable === 'Dashboard' || activeTable === 'Historico' || activeTable === 'ProCabos' || activeTable === 'MaoDeObra') return;
+    if (activeTable === 'Dashboard' || activeTable === 'Historico') return;
 
     exportActiveTable(activeTable, klabinSubTab, database, computedMetrics);
     showToast(`Arquivo CSV exportado com sucesso.`);
@@ -388,8 +385,7 @@ export default function App() {
           Vendas: database.Vendas?.length || 0,
           Produtos: database.Produtos?.length || 0,
           Historico: closedCargas.length + closedDepositos.length,
-          ProCabos: splitProCabosCargas(database.Cargas).open.length,
-          MaoDeObra: splitMaoDeObraLancamentos(database.MaoDeObra_Lancamentos || []).pending.length,
+          MaoDeObra: filterTicketsByStatus(database.MaoDeObra_Tickets || [], 'OPEN').length,
         }}
         customLogo={database.customLogo}
         onUpdateCustomLogo={handleUpdateCustomLogo}
@@ -444,28 +440,18 @@ export default function App() {
 
           {activeTable === 'MaoDeObra' && (
             <MaoDeObraDashboard
-              lancamentos={database.MaoDeObra_Lancamentos || []}
-              clientes={database.MaoDeObra_Clientes || []}
-              produtos={database.MaoDeObra_Produtos || []}
+              tickets={database.MaoDeObra_Tickets || []}
+              produtos={database.Produtos || []}
+              settings={database.appSettings?.maoDeObra}
+              companyName={database.appSettings?.company?.name || database.appSettings?.companyName}
               isDateLocked={isDateLocked}
-              onSaveLancamento={maoDeObraHandlers.handleSaveLancamento}
-              onDeleteLancamento={maoDeObraHandlers.handleDeleteLancamento}
-              onSetLancamentoStatus={maoDeObraHandlers.handleSetLancamentoStatus}
-              onSaveCliente={maoDeObraHandlers.handleSaveCliente}
-              onDeleteCliente={maoDeObraHandlers.handleDeleteCliente}
-              onSaveProduto={maoDeObraHandlers.handleSaveProduto}
-              onDeleteProduto={maoDeObraHandlers.handleDeleteProduto}
+              onSaveTicket={maoDeObraHandlers.handleSaveTicket}
+              onDeleteTicket={maoDeObraHandlers.handleDeleteTicket}
+              onSetTicketStatus={maoDeObraHandlers.handleSetTicketStatus}
+              onUpdateSettings={(maoDeObra) => handleUpdateAppSettings({ maoDeObra })}
             />
           )}
 
-          {activeTable === 'ProCabos' && (
-            <ProCabosDashboard
-              cargas={database.Cargas}
-              searchTerm={searchTerm}
-              lockedMonths={lockedMonths}
-              onSetProCabosStatus={handleSetProCabosStatus}
-            />
-          )}
 
           {(activeTable === 'Clientes_Produtos' || activeTable === 'Gestao_Clientes' || activeTable === 'Vendas' || activeTable === 'Produtos') && (
             <ClientesProdutosDashboard

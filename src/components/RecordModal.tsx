@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { TableType, ProdutoRecord, ClientRecord, MotoristaRecord } from '../types';
 import { generateId } from '../utils/idGenerator';
 import { formatBRLCurrencyInput, formatCurrency, parseBRLCurrency } from '../utils/formatters';
-import { PRO_CABOS_LABOR_RATE_PER_TON, calcProCabosAmountDue, getProCabosLaborRate, isProCabosCarga } from '../utils/proCabos';
 import { X, Save, AlertCircle } from 'lucide-react';
 import { CargaAttachmentsSection } from './CargaAttachmentsSection';
 import type { CargaAttachmentHandlers } from '../hooks/useCargaAttachmentHandlers';
@@ -64,7 +63,6 @@ export const RecordModal: React.FC<RecordModalProps> = ({
   const [driverPlate, setDriverPlate] = useState('');
   const [freightCost, setFreightCost] = useState('');
   const [deductFromBalance, setDeductFromBalance] = useState<'YES' | 'NO'>('YES');
-  const [proCabos, setProCabos] = useState(false);
 
   // Depósito fields
   const [value, setValue] = useState('10000');
@@ -119,7 +117,6 @@ export const RecordModal: React.FC<RecordModalProps> = ({
       } else {
         setDeductFromBalance('YES');
       }
-      setProCabos(isProCabosCarga(recordToEdit));
 
       if (recordToEdit.value !== undefined) setValue(formatBRLCurrencyInput(recordToEdit.value));
       if (recordToEdit.notes) setNotes(recordToEdit.notes);
@@ -145,16 +142,10 @@ export const RecordModal: React.FC<RecordModalProps> = ({
 
       setFreightCost(formatBRLCurrencyInput(40 * freightRatePerTon));
       setDeductFromBalance(defaultDeductFromBalance ? 'YES' : 'NO');
-      setProCabos(false);
       setValue('');
       setNotes('');
     }
   }, [recordToEdit, produtos, motoristas, freightRatePerTon, defaultDeductFromBalance]);
-
-  // O modal não desmonta ao fechar: sem isto, uma marcação cancelada reapareceria na próxima abertura.
-  useEffect(() => {
-    if (isOpen) setProCabos(isProCabosCarga(recordToEdit));
-  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -211,28 +202,9 @@ export const RecordModal: React.FC<RecordModalProps> = ({
     }
   }
 
-  // O frete da carga depende só de haver motorista (cadastrado ou avulso); Pro Cabos nunca gera frete.
+  // O frete da carga depende só de haver motorista (cadastrado ou avulso).
   const hasDriver = Boolean(selectedDriverId || driverPlate.trim());
-  const hasFreight = hasDriver && !proCabos;
-
-  // Uma carga que já era Pro Cabos mantém a tarifa gravada nela; só uma marcação nova usa a tarifa vigente.
-  const proCabosLaborRate = isProCabosCarga(recordToEdit)
-    ? getProCabosLaborRate(recordToEdit)
-    : PRO_CABOS_LABOR_RATE_PER_TON;
-  const proCabosAmountDue = calcProCabosAmountDue({
-    quantityTons: parseFloat(quantityTons) || 0,
-    valuePerTon: parseBRLCurrency(valuePerTon) || 0,
-    proCabos: true,
-    proCabosLaborRatePerTon: proCabosLaborRate,
-  });
-
-  // Ao desmarcar, o custo volta à tarifa para que a tela mostre exatamente o que será salvo.
-  const handleProCabosChange = (checked: boolean) => {
-    setProCabos(checked);
-    if (!checked) {
-      setFreightCost(formatBRLCurrencyInput((parseFloat(quantityTons) || 0) * freightRatePerTon));
-    }
-  };
+  const hasFreight = hasDriver;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -259,7 +231,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
         return;
       }
 
-      // Salvar sem frete (sem motorista ou como Pro Cabos) uma carga cujo frete já foi quitado
+      // Salvar sem frete (sem motorista) uma carga cujo frete já foi quitado
       // faria o pagamento sumir do histórico do motorista.
       const hadPaidFreight =
         recordToEdit?.freightStatus === 'PAID' &&
@@ -267,7 +239,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
         recordToEdit.freightPayable !== 'NO' &&
         Number(recordToEdit.freightCost) > 0;
       if (hadPaidFreight && !hasFreight) {
-        alert('O frete desta carga já foi pago ao motorista. Reverta o pagamento do frete antes de salvá-la sem motorista ou como Pro Cabos.');
+        alert('O frete desta carga já foi pago ao motorista. Reverta o pagamento do frete antes de salvá-la sem motorista.');
         return;
       }
 
@@ -307,15 +279,6 @@ export const RecordModal: React.FC<RecordModalProps> = ({
         freightPaidAt: recordToEdit?.freightPaidAt,
         transactionKey: recordToEdit?.transactionKey,
         deductFromBalance,
-        proCabos,
-        // Uma marcação nova começa em aberto; a edição de carga já Pro Cabos mantém a situação dela.
-        ...(proCabos
-          ? {
-              proCabosLaborRatePerTon: proCabosLaborRate,
-              proCabosStatus:
-                isProCabosCarga(recordToEdit) && recordToEdit.proCabosStatus === 'PAID' ? 'PAID' : 'PENDING',
-            }
-          : {}),
         notes: notes.trim(),
       });
 
@@ -489,24 +452,6 @@ export const RecordModal: React.FC<RecordModalProps> = ({
                   </div>
                 )}
               </div>
-
-              <label className="flex items-start gap-2.5 px-3 py-2 bg-[var(--graphite-surface-2)] border border-[var(--graphite-border-subtle)] rounded-xl cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={proCabos}
-                  onChange={(e) => handleProCabosChange(e.target.checked)}
-                  className="mt-0.5 accent-[var(--graphite-accent-blue)]"
-                />
-                <span>
-                  <span className="block text-slate-200 font-semibold">Carga da Pro Cabos</span>
-                  {proCabos && (
-                    <span className="block text-slate-400 mt-0.5">
-                      Valor devido pela Pro Cabos: {formatCurrency(proCabosAmountDue)} (inclui mão de obra de{' '}
-                      {formatCurrency(proCabosLaborRate)}/t). Sem frete a pagar ao motorista.
-                    </span>
-                  )}
-                </span>
-              </label>
 
               {hasFreight && (
                 <div>

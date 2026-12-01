@@ -1,7 +1,6 @@
 import { AppSettings, KlabinDatabase } from '../../types';
 import { normalizeIsoDate, normalizeIsoTimestamp } from '../formatters';
-import { getProCabosLaborRate, isProCabosCarga } from '../proCabos';
-import { sanitizeMaoDeObraClientes, sanitizeMaoDeObraLancamentos, sanitizeMaoDeObraProdutos } from '../maoDeObra';
+import { sanitizeMaoDeObraSettings, sanitizeMaoDeObraTickets } from '../maoDeObra';
 
 /**
  * Sanitizes the database object by removing corrupt/phantom entries from Cargas, Depositos, Clientes, Vendas, Produtos
@@ -16,9 +15,7 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
       Vendas: [],
       Produtos: [],
       Motoristas: [],
-      MaoDeObra_Lancamentos: [],
-      MaoDeObra_Clientes: [],
-      MaoDeObra_Produtos: [],
+      MaoDeObra_Tickets: [],
     };
   }
 
@@ -127,12 +124,14 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
         c.deductFromBalance === 'SIM' ||
         c.deductFromBalance === undefined;
 
-      const isProCabos = isProCabosCarga(c);
+      // Cargas que foram do antigo Pro Cabos (o conceito deixou de existir) nunca geraram frete.
+      // O campo `proCabos` sobra no documento só como marca histórica: ele não é usado em nenhum
+      // cálculo, mas esta carga mantém o frete zerado para os números de frete e caixa não mudarem.
+      const wasLegacyProCabos = c.proCabos === true || c.proCabos === 'YES' || c.proCabos === 'SIM';
 
       // Convert freightPayable to normalized boolean (default to true).
-      // Pro Cabos nunca gera frete: a mão de obra já está na tarifa por tonelada.
       const freightBool =
-        !isProCabos &&
+        !wasLegacyProCabos &&
         (c.freightPayable === true ||
           c.freightPayable === 'YES' ||
           c.freightPayable === 'SIM' ||
@@ -155,22 +154,12 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
 
       // Freight cost fallback enforcement
       let freightCost = c.freightCost !== undefined && c.freightCost !== null ? Number(c.freightCost) : NaN;
-      if (isProCabos) {
+      if (wasLegacyProCabos) {
         freightCost = 0;
       } else if (isNaN(freightCost)) {
         const rate = Number(rawDb?.appSettings?.freightRatePerTon) || 15;
         freightCost = freightBool ? Number((quantityTons * rate).toFixed(2)) : 0;
       }
-
-      // `proCabos: false` é sempre explícito: upsert e restauração gravam no Firestore com
-      // merge, então omitir o campo deixaria um `true` antigo sobreviver na nuvem.
-      const proCabosFields = isProCabos
-        ? {
-            proCabos: true,
-            proCabosLaborRatePerTon: getProCabosLaborRate(c),
-            proCabosStatus: c.proCabosStatus === 'PAID' ? 'PAID' : 'PENDING',
-          }
-        : { proCabos: false };
 
       // Relational driverId resolution
       let driverId = typeof c.driverId === 'string' ? c.driverId.trim() : (typeof c.motoristaId === 'string' ? c.motoristaId.trim() : '');
@@ -196,12 +185,8 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
       const createdAt = normalizeIsoTimestamp(c.createdAt || date);
       const freightPaidAt = c.freightPaidAt ? normalizeIsoTimestamp(c.freightPaidAt) : undefined;
 
-      // A situação da Pro Cabos só existe em carga Pro Cabos; um valor que sobrou de uma
-      // marcação desfeita (o Firestore grava com merge) não volta para o estado local.
-      const { proCabosStatus: _staleProCabosStatus, ...cargaWithoutProCabosStatus } = c;
-
       return {
-        ...(isProCabos ? c : cargaWithoutProCabosStatus),
+        ...c,
         supplier,
         invoiceNumber,
         product: String(c.product).trim(),
@@ -218,7 +203,6 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
         freightStatus,
         freightPaidAt,
         createdAt,
-        ...proCabosFields,
       };
     });
 
@@ -362,6 +346,7 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
     cycles: {
       lockedMonths,
     },
+    ...(rawDb?.appSettings?.maoDeObra ? { maoDeObra: sanitizeMaoDeObraSettings(rawDb.appSettings.maoDeObra) } : {}),
     companyName,
   };
 
@@ -378,9 +363,7 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
     Vendas: cleanVendas,
     Produtos: cleanProdutos,
     Motoristas: finalMotoristas,
-    MaoDeObra_Lancamentos: sanitizeMaoDeObraLancamentos(rawDb.MaoDeObra_Lancamentos),
-    MaoDeObra_Clientes: sanitizeMaoDeObraClientes(rawDb.MaoDeObra_Clientes),
-    MaoDeObra_Produtos: sanitizeMaoDeObraProdutos(rawDb.MaoDeObra_Produtos),
+    MaoDeObra_Tickets: sanitizeMaoDeObraTickets(rawDb.MaoDeObra_Tickets),
   };
 }
 

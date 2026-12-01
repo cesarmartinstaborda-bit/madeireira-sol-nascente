@@ -45,16 +45,16 @@ afterEach(() => vi.restoreAllMocks());
 
 it('exclusão sem login fica pendente, não volta pelo snapshot e é concluída depois', async () => {
   sdk.deleteDoc.mockImplementationOnce(denied);
-  await deleteFirestoreRecord('maoDeObraLancamentos', 'mob-1');
-  expect(readPendingFirestoreDeletes()).toEqual([{ collection: 'maoDeObraLancamentos', id: 'mob-1' }]);
+  await deleteFirestoreRecord('maoDeObraTickets', 'mob-1');
+  expect(readPendingFirestoreDeletes()).toEqual([{ collection: 'maoDeObraTickets', id: 'mob-1' }]);
 
   const update = vi.fn();
   subscribeToFirestore(update);
-  sdk.snapshots.find((s) => s.col === 'maoDeObraLancamentos').next(snapshot([{ id: 'mob-1' }, { id: 'mob-2' }]));
+  sdk.snapshots.find((s) => s.col === 'maoDeObraTickets').next(snapshot([{ id: 'mob-1' }, { id: 'mob-2' }]));
   expect(update.mock.calls.at(-1)![1].map((r: any) => r.id)).toEqual(['mob-2']);
 
   await flushPendingFirestoreUpserts();
-  expect(sdk.deleteDoc).toHaveBeenLastCalledWith('maoDeObraLancamentos/mob-1');
+  expect(sdk.deleteDoc).toHaveBeenLastCalledWith('maoDeObraTickets/mob-1');
   expect(readPendingFirestoreDeletes()).toEqual([]);
 });
 
@@ -73,7 +73,7 @@ it('exclusão confirmada sai da fila e uma gravação nova do mesmo id supera a 
 it('restauração sem login preserva fila e dados, ignora snapshots e conclui depois sem reaplicar o que já foi enviado', async () => {
   sdk.setDoc.mockImplementation(denied);
   sdk.deleteDoc.mockImplementation(denied);
-  await upsertFirestoreRecord('maoDeObraLancamentos', { id: 'mob-1', quantityTons: 3 });
+  await upsertFirestoreRecord('maoDeObraTickets', { id: 'mob-1', quantityTons: 3 });
   await deleteFirestoreRecord('cargas', 'old');
 
   sdk.getDocs.mockImplementation(denied);
@@ -91,12 +91,12 @@ it('restauração sem login preserva fila e dados, ignora snapshots e conclui de
   // Alteração feita durante a nova tentativa continua na fila depois do sucesso.
   sdk.getDocs.mockResolvedValue({ empty: true, docs: [] });
   sdk.commit.mockImplementationOnce(async () => {
-    await upsertFirestoreRecord('maoDeObraClientes', { id: 'mobcli-1', name: 'Nova' });
+    await upsertFirestoreRecord('maoDeObraTickets', { id: 'mot-9', ticket: 'Nova' });
   });
   expect((await restoreFirestoreAuthoritatively(db)).success).toBe(true);
   expect(hasPendingFirestoreRestore()).toBe(false);
   expect(readPendingFirestoreDeletes()).toEqual([]);
-  expect(getPendingFirestoreUpserts().map((p) => p.record.id)).toEqual(['mobcli-1']);
+  expect(getPendingFirestoreUpserts().map((p) => p.record.id)).toEqual(['mot-9']);
 
   sdk.snapshots.find((s) => s.col === 'cargas').next(snapshot([{ id: 'c-nuvem' }]));
   expect(update).toHaveBeenCalledWith('Cargas', [expect.objectContaining({ id: 'c-nuvem' })]);

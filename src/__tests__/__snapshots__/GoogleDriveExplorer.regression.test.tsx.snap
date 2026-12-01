@@ -42,5 +42,12 @@ exports[`Google Drive — operações da tela com fronteiras simuladas > exporta
     "mimeType": "text/csv; charset=UTF-8",
     "name": "Catalogo_Produtos_DATE.csv",
   },
+  {
+    "content": "",
+    "description": "Planilha CSV gerada pelo sistema em DATE",
+    "folderId": "1vb-iYAB_zBL2Fq4bmvjNUGeNouxXPUJy",
+    "mimeType": "text/csv; charset=UTF-8",
+    "name": "Mao_de_Obra_DATE.csv",
+  },
 ]
 `;

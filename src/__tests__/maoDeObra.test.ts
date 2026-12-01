@@ -1,100 +1,140 @@
 import { describe, expect, it } from 'vitest';
-import { regressionDatabase } from './fixtures/regressionDatabase';
-import { toFirestoreCollectionName } from '../utils/firebaseSync';
+import { MaoDeObraTicketRecord, ProdutoRecord } from '../types';
 import {
-  calcMaoDeObraTotal,
-  formatDecimalInput,
-  parseDecimalBR,
-  sanitizeMaoDeObraLancamentos,
-  splitMaoDeObraLancamentos,
+  DEFAULT_LABOR_RATES,
+  buildOpenTicketsReport,
+  computeTicketPricing,
+  findDuplicateTicket,
+  getLaborRateForDate,
+  maoDeObraCsvRows,
+  repriceTicketForEdit,
+  sanitizeMaoDeObraTickets,
   sumMaoDeObra,
+  weightKgToTons,
 } from '../utils/maoDeObra';
-import { sanitizeDatabase } from '../utils/storage';
 
-const lancamento = (over: Record<string, unknown> = {}) =>
-  sanitizeMaoDeObraLancamentos([{ id: 'l1', status: 'PENDING', ...over }])[0];
+const tora: ProdutoRecord = { id: 'p-tora', name: 'Tora de eucalipto', unitOfMeasure: 'ton', referencePrice: 340, status: 'ACTIVE', createdAt: '2026-01-01' };
+const settings = { clientName: 'Cliente X', toraProductId: 'p-tora' };
 
-describe('Mão de Obra — regras', () => {
-  it('calcula toneladas × preço só quando há os dois', () => {
-    expect(calcMaoDeObraTotal(12, 150)).toBe(1800);
-    expect(calcMaoDeObraTotal(12.345, 150)).toBe(1851.75);
-    expect(calcMaoDeObraTotal(12, null)).toBeNull();
-    expect(calcMaoDeObraTotal(null, 150)).toBeNull();
-    expect(calcMaoDeObraTotal(0, 150)).toBe(0);
+const ticket = (patch: Partial<MaoDeObraTicketRecord> = {}): MaoDeObraTicketRecord => ({
+  id: 't1', date: '2026-11-20', ticket: '1001', weightKg: 17460, quantityTons: 17.46, isTora: false, status: 'PENDING', paidAt: null,
+  clientName: 'Cliente X', pricePerTon: 110, laborPerTon: 110, toraPerTon: 0, priceManual: false, totalValue: 1920.6,
+  createdAt: '2026-11-20T10:00:00.000Z', updatedAt: '2026-11-20T10:00:00.000Z', ...patch,
+});
+
+describe('vigência da mão de obra', () => {
+  it('R$ 100/t até 16/11/2026 e R$ 110/t a partir de 17/11/2026', () => {
+    expect(getLaborRateForDate(undefined, '2026-10-05')).toBe(100);
+    expect(getLaborRateForDate(undefined, '2026-11-16')).toBe(100);
+    expect(getLaborRateForDate(undefined, '2026-11-17')).toBe(110);
+    expect(getLaborRateForDate(undefined, '2027-03-01')).toBe(110);
+    expect(DEFAULT_LABOR_RATES).toHaveLength(2);
   });
 
-  it('lê números no padrão brasileiro e recusa texto inválido ou negativo', () => {
-    expect(parseDecimalBR('12')).toBe(12);
-    expect(parseDecimalBR('12,5')).toBe(12.5);
-    expect(parseDecimalBR('1.234,567')).toBe(1234.567);
-    expect(parseDecimalBR('1.500')).toBe(1500);
-    expect(parseDecimalBR('1.5')).toBe(1.5);
-    expect(parseDecimalBR(formatDecimalInput(1234.5678, 6))).toBe(1234.5678);
-    expect(parseDecimalBR('  ')).toBeNull();
-    expect(parseDecimalBR('abc')).toBeNaN();
-    expect(parseDecimalBR('-3')).toBeNaN();
+  it('usa faixas configuradas, em qualquer ordem, e ignora faixas inválidas', () => {
+    const s = { laborRates: [{ from: '2027-01-01', ratePerTon: 120 }, { from: '2026-11-17', ratePerTon: 110 }, { from: 'lixo', ratePerTon: 1 }] };
+    expect(getLaborRateForDate(s, '2026-12-31')).toBe(110);
+    expect(getLaborRateForDate(s, '2027-01-01')).toBe(120);
+    expect(getLaborRateForDate(s, '2020-01-01')).toBe(110);
+  });
+});
+
+describe('preço do lançamento', () => {
+  it('só mão de obra usa a taxa da data do ticket', () => {
+    const r = computeTicketPricing({ date: '2026-11-20', isTora: false, settings, produtos: [tora] });
+    expect(r.pricing).toEqual({ pricePerTon: 110, laborPerTon: 110, toraPerTon: 0, priceManual: false });
+    const old = computeTicketPricing({ date: '2026-11-10', isTora: false, settings, produtos: [tora] });
+    expect(old.pricing!.pricePerTon).toBe(100);
   });
 
-  it('totais somam toneladas de todos e valor só dos lançamentos com valor conhecido', () => {
-    const records = [
-      lancamento({ id: 'a', quantityTons: 12, totalValue: 1800 }),
-      lancamento({ id: 'b', quantityTons: 3.5 }),
-      lancamento({ id: 'c', totalValue: 200 }),
-      lancamento({ id: 'd', quantityTons: 1, totalValue: 150, status: 'PAID', paidAt: '2026-09-01T10:00:00.000Z' }),
-    ];
-    const { pending, paid } = splitMaoDeObraLancamentos(records);
-    expect(sumMaoDeObra(pending)).toEqual({ tons: 15.5, value: 2000, withoutValue: 1 });
-    expect(sumMaoDeObra(paid)).toEqual({ tons: 1, value: 150, withoutValue: 0 });
+  it('tora = mão de obra + preço da tora do catálogo (R$ 450 = 110 + 340)', () => {
+    const r = computeTicketPricing({ date: '2026-11-20', isTora: true, settings, produtos: [tora] });
+    expect(r.pricing).toEqual({ pricePerTon: 450, laborPerTon: 110, toraPerTon: 340, priceManual: false });
   });
 
-  it('normaliza lançamentos parciais: ausências viram null, nunca zero', () => {
-    const only = lancamento({ quantityTons: '12', clientName: '  ', totalValue: undefined, extra: 'mantido' });
-    expect(only).toMatchObject({
-      id: 'l1',
-      clientId: null,
-      clientName: null,
-      productId: null,
-      productName: null,
-      date: null,
-      quantityTons: 12,
-      pricePerTon: null,
-      totalValue: null,
-      totalValueManual: false,
-      status: 'PENDING',
-      paidAt: null,
-      extra: 'mantido',
-    });
-    expect(lancamento({ status: 'X', paidAt: '2026-09-01T10:00:00.000Z' })).toMatchObject({ status: 'PENDING', paidAt: null });
-    expect(lancamento({ date: '05/09/2026' }).date).toBe('2026-09-05');
-    expect(sanitizeMaoDeObraLancamentos([null, { status: 'PAID' }, 'x'])).toEqual([]);
-    expect(sanitizeMaoDeObraLancamentos(sanitizeMaoDeObraLancamentos([only]))).toEqual([only]);
+  it('valor manual R$ 440 com tora: o desconto sai da mão de obra (R$ 100) e a tora fica em R$ 340', () => {
+    const r = computeTicketPricing({ date: '2026-11-20', isTora: true, manualPricePerTon: 440, settings, produtos: [tora] });
+    expect(r.pricing).toEqual({ pricePerTon: 440, laborPerTon: 100, toraPerTon: 340, priceManual: true });
   });
 
-  it('banco antigo sem o módulo carrega listas vazias e mantém o restante intacto', () => {
-    const legacy: any = regressionDatabase();
-    const clean = sanitizeDatabase(legacy);
-    expect(clean.MaoDeObra_Lancamentos).toEqual([]);
-    expect(clean.MaoDeObra_Clientes).toEqual([]);
-    expect(clean.MaoDeObra_Produtos).toEqual([]);
-    expect(clean.Cargas).toHaveLength(legacy.Cargas.length);
-    expect(clean.Clientes).toEqual(sanitizeDatabase(legacy).Clientes);
+  it('valor manual menor que a tora é bloqueado', () => {
+    const r = computeTicketPricing({ date: '2026-11-20', isTora: true, manualPricePerTon: 300, settings, produtos: [tora] });
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain('menor que o preço da tora');
   });
 
-  it('cadastros sem nome são descartados; preço ausente fica null', () => {
-    const clean = sanitizeDatabase({
-      ...regressionDatabase(),
-      MaoDeObra_Clientes: [{ id: 'c1', name: ' Serraria ' }, { id: 'c2', name: '' }],
-      MaoDeObra_Produtos: [{ id: 'p1', name: 'Descarga' }, { id: 'p2', name: 'Carga', pricePerTon: 150 }],
-    });
-    expect(clean.MaoDeObra_Clientes).toEqual([{ id: 'c1', name: 'Serraria', createdAt: null }]);
-    expect(clean.MaoDeObra_Produtos!.map((p) => p.pricePerTon)).toEqual([null, 150]);
+  it('tora sem produto configurado ou sem preço é bloqueada, nunca R$ 0', () => {
+    const msg = 'Defina o produto Tora e o preço dele em Configurações.';
+    expect(computeTicketPricing({ date: '2026-11-20', isTora: true, settings: {}, produtos: [tora] }).error).toBe(msg);
+    expect(computeTicketPricing({ date: '2026-11-20', isTora: true, settings, produtos: [] }).error).toBe(msg);
+    expect(computeTicketPricing({ date: '2026-11-20', isTora: true, settings, produtos: [{ ...tora, referencePrice: 0 }] }).error).toBe(msg);
   });
 
-  it('coleções do Firestore da Mão de Obra não se confundem com clientes/produtos de vendas', () => {
-    expect(toFirestoreCollectionName('maoDeObraClientes')).toBe('maoDeObraClientes');
-    expect(toFirestoreCollectionName('maoDeObraProdutos')).toBe('maoDeObraProdutos');
-    expect(toFirestoreCollectionName('maoDeObraLancamentos')).toBe('maoDeObraLancamentos');
-    expect(toFirestoreCollectionName('clientes')).toBe('clientes');
-    expect(toFirestoreCollectionName('Produtos')).toBe('produtos');
+  it('mudança futura de preço não altera lançamentos já gravados', () => {
+    const saved = ticket({ isTora: true, pricePerTon: 450, laborPerTon: 110, toraPerTon: 340 });
+    const novoCatalogo = { ...tora, referencePrice: 400 };
+    const novasFaixas = { ...settings, laborRates: [{ from: '1900-01-01', ratePerTon: 150 }] };
+    // Editar peso/data/ticket (mesmo tipo, sem valor manual) mantém o preço gravado.
+    const same = repriceTicketForEdit(saved, { isTora: true, manualPricePerTon: null }, novasFaixas, [novoCatalogo]);
+    expect(same.pricing).toMatchObject({ pricePerTon: 450, laborPerTon: 110, toraPerTon: 340 });
+    // Já um lançamento novo usa os preços novos.
+    expect(computeTicketPricing({ date: '2026-11-20', isTora: true, settings: novasFaixas, produtos: [novoCatalogo] }).pricing!.pricePerTon).toBe(550);
+  });
+
+  it('marcar Tora numa edição usa o preço atual da tora e a mão de obra gravada; desmarcar zera a tora', () => {
+    const only = ticket();
+    const up = repriceTicketForEdit(only, { isTora: true, manualPricePerTon: null }, settings, [tora]);
+    expect(up.pricing).toMatchObject({ pricePerTon: 450, laborPerTon: 110, toraPerTon: 340 });
+    const down = repriceTicketForEdit(ticket({ isTora: true, pricePerTon: 450, toraPerTon: 340 }), { isTora: false, manualPricePerTon: null }, settings, [tora]);
+    expect(down.pricing).toMatchObject({ pricePerTon: 110, laborPerTon: 110, toraPerTon: 0 });
+  });
+});
+
+describe('peso e total', () => {
+  it('17.460 kg viram 17,46 t e o total é 17,46 × R$ 450 = R$ 7.857,00', () => {
+    expect(weightKgToTons(17460)).toBe(17.46);
+    const t = sumMaoDeObra([ticket({ quantityTons: 17.46, pricePerTon: 450, laborPerTon: 110, toraPerTon: 340, isTora: true, totalValue: 7857 })]);
+    expect(t.total).toBe(7857);
+  });
+});
+
+describe('ticket repetido', () => {
+  const list = [ticket({ id: 'a', ticket: 'AB-1' }), ticket({ id: 'b', ticket: null })];
+  it('bloqueia repetido, sem diferenciar maiúsculas nem espaços nas pontas', () => {
+    expect(findDuplicateTicket(list, ' ab-1 ')?.id).toBe('a');
+  });
+  it('ignora o próprio registro na edição e permite ticket vazio repetido', () => {
+    expect(findDuplicateTicket(list, 'AB-1', 'a')).toBeUndefined();
+    expect(findDuplicateTicket(list, '')).toBeUndefined();
+    expect(findDuplicateTicket(list, null)).toBeUndefined();
+  });
+});
+
+describe('totais e relatório', () => {
+  const list = [
+    ticket({ id: '1', quantityTons: 10, pricePerTon: 110, laborPerTon: 110, totalValue: 1100 }),
+    ticket({ id: '2', quantityTons: 10, isTora: true, pricePerTon: 450, laborPerTon: 110, toraPerTon: 340, totalValue: 4500, status: 'PAID' }),
+    ticket({ id: '3', quantityTons: 5, isTora: true, pricePerTon: 450, laborPerTon: 110, toraPerTon: 340, totalValue: 2250 }),
+  ];
+  it('soma toneladas, total, em aberto e divisão mão de obra/tora', () => {
+    expect(sumMaoDeObra(list)).toEqual({ tons: 25, total: 7850, open: 3350, paid: 4500, labor: 2750, tora: 5100, count: 3 });
+  });
+  it('relatório inclui só os em aberto, mais antigos primeiro, com o total a receber', () => {
+    const rep = buildOpenTicketsReport([ticket({ id: 'x', date: '2026-11-25', totalValue: 100, quantityTons: 1 }), ...list.map((t, i) => ({ ...t, date: `2026-11-0${i + 1}` }))]);
+    expect(rep.rows.map((r) => r.date)).toEqual(['2026-11-01', '2026-11-03', '2026-11-25']);
+    expect(rep.total).toBe(3450);
+  });
+  it('CSV usa tipo e situação por extenso', () => {
+    const [a, b] = maoDeObraCsvRows([list[0], list[1]]);
+    expect(a).toMatchObject({ type: 'Só mão de obra', status: 'Em aberto' });
+    expect(b).toMatchObject({ type: 'Tora', status: 'Pago' });
+  });
+});
+
+describe('sanitizeMaoDeObraTickets', () => {
+  it('descarta registros sem id ou toneladas e completa campos ausentes', () => {
+    const out = sanitizeMaoDeObraTickets([{ id: 'a', date: '2026-11-20', quantityTons: 2, pricePerTon: 110, isTora: false }, { id: '', quantityTons: 1 }, { id: 'c', quantityTons: 0, pricePerTon: 1 }, null]);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ id: 'a', ticket: null, weightKg: null, status: 'PENDING', paidAt: null, laborPerTon: 110, toraPerTon: 0, totalValue: 220 });
   });
 });

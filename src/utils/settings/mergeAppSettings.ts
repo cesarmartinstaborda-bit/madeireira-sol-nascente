@@ -26,6 +26,9 @@ export function mergeAppSettings(settings: AppSettings | undefined, newSettingsP
       ...(settings?.cycles || {}),
       ...(newSettingsPartial.cycles || {}),
     },
+    ...(settings?.maoDeObra || newSettingsPartial.maoDeObra
+      ? { maoDeObra: { ...(settings?.maoDeObra || {}), ...(newSettingsPartial.maoDeObra || {}) } }
+      : {}),
     companyName:
       newSettingsPartial.company?.name ||
       newSettingsPartial.companyName ||

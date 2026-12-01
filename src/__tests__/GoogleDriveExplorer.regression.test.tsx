@@ -45,7 +45,7 @@ describe('Google Drive — operações da tela com fronteiras simuladas', () => 
   it('exporta os cinco CSVs na ordem, pasta e formato existentes e atualiza listagem', async () => {
     render(<GoogleDriveExplorer database={regressionDatabase()} onRestoreDatabase={restore} onShowToast={toast} />); await connect();
     click(/Exportar CSVs Operacionais/);
-    await waitFor(() => expect(drive.upload).toHaveBeenCalledTimes(5));
+    await waitFor(() => expect(drive.upload).toHaveBeenCalledTimes(6));
     const calls = drive.upload.mock.calls.map(([args]) => ({ ...args, name: args.name.replace(/\d{4}-\d{2}-\d{2}/g, 'DATE'), description: args.description.replace(/\d{4}-\d{2}-\d{2}/g, 'DATE') }));
     expect(calls).toMatchSnapshot();
     await waitFor(() => expect(drive.list).toHaveBeenCalledTimes(4));

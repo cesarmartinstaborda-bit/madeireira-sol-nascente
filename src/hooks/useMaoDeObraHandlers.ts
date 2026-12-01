@@ -1,17 +1,29 @@
-import {
-  KlabinDatabase,
-  MaoDeObraClienteRecord,
-  MaoDeObraLancamentoRecord,
-  MaoDeObraProdutoRecord,
-} from '../types';
+import { KlabinDatabase, MaoDeObraTicketRecord } from '../types';
 import { deleteFirestoreRecord, upsertFirestoreRecord } from '../utils/firebaseSync';
 import { generateId } from '../utils/idGenerator';
+import {
+  calcMaoDeObraTotal,
+  computeTicketPricing,
+  findDuplicateTicket,
+  getSettings,
+  normalizeTicket,
+  repriceTicketForEdit,
+  weightKgToTons,
+} from '../utils/maoDeObra';
 
-/** Campos editáveis de um lançamento; situação e datas de controle ficam com o hook. */
-export type MaoDeObraLancamentoInput = Pick<
-  MaoDeObraLancamentoRecord,
-  'clientId' | 'clientName' | 'productId' | 'productName' | 'date' | 'quantityTons' | 'pricePerTon' | 'totalValue' | 'totalValueManual'
->;
+/** O que a tela informa; preço, cliente, situação e datas de controle ficam com o hook. */
+export interface MaoDeObraTicketInput {
+  date: string;
+  ticket: string | null;
+  /** Peso líquido em kg inteiros, ou `null` quando a quantidade veio em toneladas. */
+  weightKg: number | null;
+  /** Usado quando `weightKg` é `null`. */
+  quantityTons: number | null;
+  isTora: boolean;
+  paid: boolean;
+  /** R$/t ajustado à mão; `null` = preço automático. */
+  manualPricePerTon: number | null;
+}
 
 interface UseMaoDeObraHandlersParams {
   database: KlabinDatabase;
@@ -20,125 +32,103 @@ interface UseMaoDeObraHandlersParams {
   isDateLocked: (dateStr?: string) => boolean;
 }
 
+const LOCKED_MESSAGE = 'Competência trancada: lançamentos desse mês não podem ser alterados.';
+
 /**
- * Lançamentos e cadastros (clientes e produtos) do módulo Mão de Obra.
+ * Lançamentos do módulo Mão de Obra (coleção própria `maoDeObraTickets`).
  *
- * Cada ação atualiza o estado local e espelha o registro no Firestore. Quitar/reverter só
- * troca `status`/`paidAt` e, como na Pro Cabos, continua disponível em mês trancado;
+ * Cada ação atualiza o estado local e espelha o registro no Firestore. Marcar como pago ou
+ * voltar para em aberto só troca `status`/`paidAt` e continua disponível em mês trancado;
  * criar, editar e excluir respeitam o fechamento de competência.
  */
 export function useMaoDeObraHandlers({ database, mutateDatabase, showToast, isDateLocked }: UseMaoDeObraHandlersParams) {
-  const lancamentos = database.MaoDeObra_Lancamentos || [];
+  const tickets = database.MaoDeObra_Tickets || [];
 
-  const blockedByLock = (...dates: (string | null | undefined)[]) => {
-    if (!dates.some((date) => date && isDateLocked(date))) return false;
-    showToast('Competência trancada: lançamentos desse mês não podem ser alterados.');
-    return true;
-  };
+  /** Devolve a mensagem de erro (para o formulário mostrar na hora) ou `null` quando salvou. */
+  const handleSaveTicket = (input: MaoDeObraTicketInput, editingId?: string): string | null => {
+    const original = editingId ? tickets.find((t) => t.id === editingId) : undefined;
+    if (editingId && !original) return 'Lançamento não encontrado.';
+    if (!input.date) return 'Informe a data.';
+    if ([input.date, original?.date].some((d) => d && isDateLocked(d))) {
+      showToast(LOCKED_MESSAGE);
+      return LOCKED_MESSAGE;
+    }
 
-  const handleSaveLancamento = (input: MaoDeObraLancamentoInput, editingId?: string): boolean => {
-    const original = editingId ? lancamentos.find((l) => l.id === editingId) : undefined;
-    if (editingId && !original) return false;
-    if (blockedByLock(input.date, original?.date)) return false;
+    const quantityTons = input.weightKg !== null ? weightKgToTons(input.weightKg) : input.quantityTons;
+    if (quantityTons === null || !Number.isFinite(quantityTons) || quantityTons <= 0) return 'Informe o peso líquido ou as toneladas.';
 
-    const record: MaoDeObraLancamentoRecord = original
-      ? { ...original, ...input }
-      : { id: generateId('mob'), ...input, status: 'PENDING', paidAt: null, createdAt: new Date().toISOString() };
+    const ticket = normalizeTicket(input.ticket);
+    const duplicate = findDuplicateTicket(tickets, ticket, editingId);
+    if (duplicate) return `Já existe um lançamento com o ticket ${ticket} (${duplicate.date.split('-').reverse().join('/')}).`;
+
+    const settings = getSettings(database.appSettings);
+    const priced = original
+      ? repriceTicketForEdit(original, { isTora: input.isTora, manualPricePerTon: input.manualPricePerTon }, settings, database.Produtos)
+      : computeTicketPricing({
+          date: input.date,
+          isTora: input.isTora,
+          manualPricePerTon: input.manualPricePerTon,
+          settings,
+          produtos: database.Produtos,
+        });
+    if (!priced.ok) return priced.error;
+
+    const now = new Date().toISOString();
+    const paid = input.paid;
+    const record: MaoDeObraTicketRecord = {
+      id: original?.id ?? generateId('mot'),
+      date: input.date,
+      ticket,
+      weightKg: input.weightKg,
+      quantityTons,
+      isTora: input.isTora,
+      status: paid ? 'PAID' : 'PENDING',
+      paidAt: paid ? (original?.status === 'PAID' && original.paidAt ? original.paidAt : now) : null,
+      clientName: original ? original.clientName : settings.clientName?.trim() || null,
+      ...priced.pricing!,
+      totalValue: calcMaoDeObraTotal(quantityTons, priced.pricing!.pricePerTon),
+      createdAt: original?.createdAt ?? now,
+      updatedAt: now,
+    };
 
     mutateDatabase((prev) => ({
       ...prev,
-      MaoDeObra_Lancamentos: original
-        ? (prev.MaoDeObra_Lancamentos || []).map((l) => (l.id === record.id ? record : l))
-        : [record, ...(prev.MaoDeObra_Lancamentos || [])],
+      MaoDeObra_Tickets: original
+        ? (prev.MaoDeObra_Tickets || []).map((t) => (t.id === record.id ? record : t))
+        : [record, ...(prev.MaoDeObra_Tickets || [])],
     }));
-    upsertFirestoreRecord('maoDeObraLancamentos', record);
+    upsertFirestoreRecord('maoDeObraTickets', record);
     showToast(original ? 'Lançamento de mão de obra atualizado.' : 'Lançamento de mão de obra registrado.');
-    return true;
+    return null;
   };
 
-  const handleDeleteLancamento = (id: string) => {
-    const original = lancamentos.find((l) => l.id === id);
-    if (!original || blockedByLock(original.date)) return;
+  const handleDeleteTicket = (id: string) => {
+    const original = tickets.find((t) => t.id === id);
+    if (!original) return;
+    if (isDateLocked(original.date)) {
+      showToast(LOCKED_MESSAGE);
+      return;
+    }
     mutateDatabase((prev) => ({
       ...prev,
-      MaoDeObra_Lancamentos: (prev.MaoDeObra_Lancamentos || []).filter((l) => l.id !== id),
+      MaoDeObra_Tickets: (prev.MaoDeObra_Tickets || []).filter((t) => t.id !== id),
     }));
-    deleteFirestoreRecord('maoDeObraLancamentos', id);
+    deleteFirestoreRecord('maoDeObraTickets', id);
     showToast('Lançamento de mão de obra excluído.');
   };
 
-  const handleSetLancamentoStatus = (id: string, status: 'PENDING' | 'PAID') => {
-    const original = lancamentos.find((l) => l.id === id);
+  const handleSetTicketStatus = (id: string, status: 'PENDING' | 'PAID') => {
+    const original = tickets.find((t) => t.id === id);
     if (!original) return;
-    const record: MaoDeObraLancamentoRecord = {
-      ...original,
-      status,
-      paidAt: status === 'PAID' ? new Date().toISOString() : null,
-    };
+    const now = new Date().toISOString();
+    const record: MaoDeObraTicketRecord = { ...original, status, paidAt: status === 'PAID' ? now : null, updatedAt: now };
     mutateDatabase((prev) => ({
       ...prev,
-      MaoDeObra_Lancamentos: (prev.MaoDeObra_Lancamentos || []).map((l) => (l.id === id ? record : l)),
+      MaoDeObra_Tickets: (prev.MaoDeObra_Tickets || []).map((t) => (t.id === id ? record : t)),
     }));
-    upsertFirestoreRecord('maoDeObraLancamentos', record);
-    showToast(status === 'PAID' ? 'Lançamento marcado como quitado.' : 'Quitação revertida; lançamento voltou para Principal.');
+    upsertFirestoreRecord('maoDeObraTickets', record);
+    showToast(status === 'PAID' ? 'Lançamento marcado como pago.' : 'Lançamento voltou para em aberto.');
   };
 
-  const handleSaveCliente = (name: string, editingId?: string) => {
-    const original = editingId ? (database.MaoDeObra_Clientes || []).find((c) => c.id === editingId) : undefined;
-    const record: MaoDeObraClienteRecord = original
-      ? { ...original, name }
-      : { id: generateId('mobcli'), name, createdAt: new Date().toISOString() };
-    mutateDatabase((prev) => ({
-      ...prev,
-      MaoDeObra_Clientes: original
-        ? (prev.MaoDeObra_Clientes || []).map((c) => (c.id === record.id ? record : c))
-        : [...(prev.MaoDeObra_Clientes || []), record],
-    }));
-    upsertFirestoreRecord('maoDeObraClientes', record);
-    showToast(original ? `Cliente ${name} atualizado.` : `Cliente ${name} cadastrado.`);
-  };
-
-  // Lançamentos guardam o nome do cliente/produto, então excluir o cadastro não os afeta.
-  const handleDeleteCliente = (id: string) => {
-    mutateDatabase((prev) => ({
-      ...prev,
-      MaoDeObra_Clientes: (prev.MaoDeObra_Clientes || []).filter((c) => c.id !== id),
-    }));
-    deleteFirestoreRecord('maoDeObraClientes', id);
-    showToast('Cliente excluído do cadastro da Mão de Obra.');
-  };
-
-  const handleSaveProduto = (name: string, pricePerTon: number | null, editingId?: string) => {
-    const original = editingId ? (database.MaoDeObra_Produtos || []).find((p) => p.id === editingId) : undefined;
-    const record: MaoDeObraProdutoRecord = original
-      ? { ...original, name, pricePerTon }
-      : { id: generateId('mobprod'), name, pricePerTon, createdAt: new Date().toISOString() };
-    mutateDatabase((prev) => ({
-      ...prev,
-      MaoDeObra_Produtos: original
-        ? (prev.MaoDeObra_Produtos || []).map((p) => (p.id === record.id ? record : p))
-        : [...(prev.MaoDeObra_Produtos || []), record],
-    }));
-    upsertFirestoreRecord('maoDeObraProdutos', record);
-    showToast(original ? `Produto ${name} atualizado.` : `Produto ${name} cadastrado.`);
-  };
-
-  const handleDeleteProduto = (id: string) => {
-    mutateDatabase((prev) => ({
-      ...prev,
-      MaoDeObra_Produtos: (prev.MaoDeObra_Produtos || []).filter((p) => p.id !== id),
-    }));
-    deleteFirestoreRecord('maoDeObraProdutos', id);
-    showToast('Produto excluído do cadastro da Mão de Obra.');
-  };
-
-  return {
-    handleSaveLancamento,
-    handleDeleteLancamento,
-    handleSetLancamentoStatus,
-    handleSaveCliente,
-    handleDeleteCliente,
-    handleSaveProduto,
-    handleDeleteProduto,
-  };
+  return { handleSaveTicket, handleDeleteTicket, handleSetTicketStatus };
 }

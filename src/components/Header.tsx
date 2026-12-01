@@ -86,12 +86,7 @@ export const Header: React.FC<HeaderProps> = ({
       case 'MaoDeObra':
         return {
           title: 'Módulo Mão de Obra',
-          subtitle: 'Lançamentos de toneladas, valores e quitação da mão de obra',
-        };
-      case 'ProCabos':
-        return {
-          title: 'Módulo Pro Cabos',
-          subtitle: 'Cargas Klabin da Pro Cabos — valores em aberto e quitados',
+          subtitle: 'Tickets de pesagem cobrados por tonelada: valores em aberto e pagos',
         };
       case 'Clientes_Produtos':
       case 'Gestao_Clientes':
@@ -125,7 +120,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   const { title, subtitle } = getTitleAndSubtitle();
-  const canExport = activeTable !== 'Dashboard' && activeTable !== 'Configuracoes' && activeTable !== 'Historico' && activeTable !== 'ProCabos' && activeTable !== 'MaoDeObra';
+  const canExport = activeTable !== 'Dashboard' && activeTable !== 'Configuracoes' && activeTable !== 'Historico';
 
   return (
     <header className="mac-toolbar px-6 py-3.5 sticky top-0 z-10 select-none flex flex-col sm:flex-row sm:items-center justify-between gap-3">
