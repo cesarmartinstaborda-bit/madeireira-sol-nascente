@@ -1,3 +1,16 @@
+# REGRA OBRIGATÓRIA — cópia de desenvolvimento isolada
+
+Esta seção prevalece sobre qualquer outra instrução deste arquivo e do restante do projeto.
+
+- **a)** Esta pasta é uma cópia de desenvolvimento isolada do app real (Gestão Klabin).
+- **b)** É proibido escrever em qualquer página do Notion e proibido atualizar versão, memória ou Worklog, mesmo que outras partes do arquivo mandem fazer isso. Essas instruções ficam sem efeito nesta cópia.
+- **c)** É proibido usar as ferramentas MCP da madeireira (dados reais) nesta cópia.
+- **d)** É proibido trocar de branch: fora de `dev-visual` a identidade e as credenciais reais voltam.
+- **e)** É proibido religar a nuvem (`cloud.config.json` deve permanecer com `cloudEnabled` igual a `false`) e proibido apontar `firebase-applet-config.json` ou `.firebaserc` para o projeto real.
+- **f)** É proibido fazer push ou deploy, empacotar ou instalar RPM sem pedido explícito do usuário.
+
+---
+
 # Ruflo — Claude Code Configuration
 
 ## Rules
