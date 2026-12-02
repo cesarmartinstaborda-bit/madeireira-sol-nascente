@@ -14,7 +14,7 @@ function releaseInfo(pkg, lock, tag) {
   assert(pkg.devDependencies.electron === '44.2.0' && lock.packages['node_modules/electron'].version === '44.2.0', 'Electron deve permanecer em 44.2.0.');
   assert(!tag || tag === `v${pkg.version}`, 'Tag deve corresponder exatamente a v + package.json.version.');
   return { version: pkg.version, tag: `v${pkg.version}`, name: pkg.name, electron: pkg.devDependencies.electron,
-    arch: 'x86_64', artifact: `Madeireira-Sol-Nascente-${pkg.version}-x86_64.rpm` };
+    arch: 'x86_64', artifact: `Madeireira-Sol-Nascente-DEV-${pkg.version}-x86_64.rpm` };
 }
 function info(tag) { return releaseInfo(read(path.join(root, 'package.json')), read(path.join(root, 'package-lock.json')), tag); }
 function rpmInfo(file) {

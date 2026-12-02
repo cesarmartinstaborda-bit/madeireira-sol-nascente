@@ -24,6 +24,9 @@ try {
   // no .env file present — ignore
 }
 
+// cloud.config.json is the single switch for Firestore, Google sign-in and Drive.
+const { cloudEnabled } = require(path.join(__dirname, 'cloud.config.json'));
+
 const gotTheLock = app.requestSingleInstanceLock();
 let mainWindow = null;
 
@@ -208,6 +211,9 @@ async function exchangeCodeForTokens(code, codeVerifier, redirectUri) {
 }
 
 function startGoogleSignIn() {
+  if (!cloudEnabled) {
+    return Promise.reject(new Error('Nuvem desativada nesta cópia (cloud.config.json).'));
+  }
   if (signInState) {
     return Promise.reject(new Error('Já existe um login com Google em andamento.'));
   }
@@ -336,7 +342,7 @@ if (!gotTheLock) {
     });
 
     const isDev = !app.isPackaged;
-    const startUrl = isDev ? (process.env.ELECTRON_START_URL || 'http://localhost:3000') : null;
+    const startUrl = isDev ? (process.env.ELECTRON_START_URL || 'http://localhost:3100') : null;
     const trustedUrl = startUrl || pathToFileURL(path.join(__dirname, 'dist', 'index.html')).href;
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
       // Drive's existing 'open file' links belong in the system browser.
@@ -371,7 +377,7 @@ if (!gotTheLock) {
     }
     const expected = app.isPackaged
       ? pathToFileURL(path.join(__dirname, 'dist', 'index.html')).href
-      : (process.env.ELECTRON_START_URL || 'http://localhost:3000');
+      : (process.env.ELECTRON_START_URL || 'http://localhost:3100');
     if (new URL(event.senderFrame.url).href !== new URL(expected).href) {
       throw new Error('Origem IPC não autorizada.');
     }
@@ -384,7 +390,7 @@ if (!gotTheLock) {
   // longer valid (in which case the stale session file is removed).
   ipcMain.handle('google-restore-session', async (event) => {
     requireMainFrame(event);
-    const refreshToken = loadRefreshToken();
+    const refreshToken = cloudEnabled ? loadRefreshToken() : null;
     if (!refreshToken) return null;
     try {
       const { accessToken, idToken } = await refreshAccessToken(refreshToken);

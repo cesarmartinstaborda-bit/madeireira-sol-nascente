@@ -1,11 +1,11 @@
 {
-  "name": "madeireira-sol-nascente",
+  "name": "madeireira-sol-nascente-dev",
   "private": true,
   "version": "2.4.1",
   "description": "Sistema de gestão operacional da Madeireira Sol Nascente",
   "main": "electron.js",
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
+    "dev": "vite --port=3100 --strictPort --host=0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist release",
@@ -49,9 +49,9 @@
     "vitest": "^3.2.4"
   },
   "build": {
-    "appId": "com.madeireirasolnascente.app",
-    "productName": "Madeireira Sol Nascente",
-    "artifactName": "Madeireira-Sol-Nascente-${version}.${ext}",
+    "appId": "com.madeireirasolnascente.app.dev",
+    "productName": "Madeireira Sol Nascente DEV",
+    "artifactName": "Madeireira-Sol-Nascente-DEV-${version}.${ext}",
     "directories": {
       "output": "release"
     },
@@ -60,6 +60,7 @@
       "electron.js",
       "electron/**/*",
       "preload.js",
+      "cloud.config.json",
       "package.json",
       "assets/icon.png"
     ],
@@ -78,7 +79,7 @@
       "description": "Sistema desktop para gestão operacional da Madeireira Sol Nascente",
       "vendor": "Madeireira Sol Nascente",
       "maintainer": "Madeireira Sol Nascente",
-      "artifactName": "Madeireira-Sol-Nascente-${version}-${arch}.${ext}"
+      "artifactName": "Madeireira-Sol-Nascente-DEV-${version}-${arch}.${ext}"
     },
     "rpm": {
       "compression": "xz",

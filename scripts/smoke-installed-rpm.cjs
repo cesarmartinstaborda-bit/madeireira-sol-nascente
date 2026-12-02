@@ -7,7 +7,7 @@ const { join } = require('node:path');
 const assert = require('node:assert/strict');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const profile = mkdtempSync(join(tmpdir(), 'madeireira-rpm-smoke-'));
-const app = spawn('/usr/bin/madeireira-sol-nascente', [
+const app = spawn('/usr/bin/madeireira-sol-nascente-dev', [
   `--user-data-dir=${profile}`, '--remote-debugging-port=9222',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost',
 ], { stdio: ['ignore', 'inherit', 'inherit'] });

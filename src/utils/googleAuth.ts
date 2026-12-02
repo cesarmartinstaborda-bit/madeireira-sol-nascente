@@ -9,6 +9,7 @@ import {
   signOut,
 } from 'firebase/auth';
 import firebaseConfigJson from '../../firebase-applet-config.json';
+import cloudConfig from '../../cloud.config.json';
 
 const rawConfig = firebaseConfigJson as Record<string, any>;
 const firebaseConfig = {
@@ -39,7 +40,7 @@ export const GOOGLE_DRIVE_SCOPES = [
 let authInstance: Auth | null = null;
 
 export const getFirebaseAuth = (): Auth | null => {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || !cloudConfig.cloudEnabled) return null;
   if (!authInstance) {
     try {
       const app: FirebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
