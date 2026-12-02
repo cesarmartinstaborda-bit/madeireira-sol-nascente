@@ -11,6 +11,8 @@ Esta seção prevalece sobre qualquer outra instrução deste arquivo e do resta
 
 ---
 
+**Design:** antes de qualquer mudança visual, leia e siga o [`DESIGN.md`](DESIGN.md) da raiz (tokens, componentes base, o que fazer e o que evitar).
+
 # Ruflo — Claude Code Configuration
 
 ## Rules

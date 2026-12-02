@@ -1,0 +1,141 @@
+/*
+ * Tokens de design — fonte única de cores, raios, tipografia, espaçamento e
+ * sombras. Componentes e telas usam só estas variáveis (ou os utilitários do
+ * Tailwind gerados pelo @theme abaixo). Regras de uso em DESIGN.md.
+ */
+:root {
+  /* Fundo da página e brilhos (só no fundo global) */
+  --ds-bg: #f5f5f7;
+  --ds-glow-amber: rgba(255, 176, 92, 0.42);
+  --ds-glow-blue: rgba(124, 172, 255, 0.34);
+  --ds-glow-rose: rgba(255, 166, 186, 0.22);
+
+  /* Superfícies */
+  --ds-surface: #ffffff;
+  --ds-fill: #ececf0;
+  --ds-fill-hover: #e3e3e8;
+  --ds-row-hover: #f9f9fb;
+  --ds-overlay: rgba(29, 29, 31, 0.28);
+
+  /* Texto */
+  --ds-text-primary: #1d1d1f;
+  --ds-text-secondary: #6e6e73;
+  --ds-text-tertiary: #515154;
+
+  /* Destaque único: botões de ação e foco */
+  --ds-accent: #0066cc;
+  --ds-accent-hover: #0058b0;
+  --ds-on-accent: #ffffff;
+
+  /* Estado ligado de checkbox e alternador (neutro, não usa o azul) */
+  --ds-control-on: var(--ds-text-primary);
+  --ds-control-off: #d2d2d7;
+
+  /* Semânticas: só onde houver significado real */
+  --ds-danger: #d70015;
+  --ds-warning: #b25000;
+  --ds-warning-bg: #fff4e5;
+
+  /* Divisórias e bordas */
+  --ds-divider-strong: #e5e5ea;
+  --ds-divider: #efeff2;
+  --ds-border-field: #d2d2d7;
+  --ds-scrollbar: #c7c7cc;
+  --ds-scrollbar-hover: #aeaeb2;
+
+  /* Raios */
+  --ds-radius-pill: 999px;
+  --ds-radius-sheet: 20px;
+  --ds-radius-sidebar: 26px;
+  --ds-radius-field: 12px;
+  --ds-radius-check: 6px;
+
+  /* Sombras: só a folha principal e a aba ativa */
+  --ds-shadow-sheet: 0 10px 30px rgba(60, 40, 20, 0.06);
+  --ds-shadow-segment: 0 1px 2px rgba(0, 0, 0, 0.08);
+
+  /* Foco */
+  --ds-focus-width: 2px;
+  --ds-focus-offset: 2px;
+
+  /* Tipografia */
+  --ds-font-sans: 'Inter Variable', 'Inter', system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Liberation Sans', Arial, sans-serif;
+  --ds-text-body: 14px;
+  --ds-leading-body: 1.45;
+  --ds-text-small: 12.5px;
+  --ds-text-table-head: 12.5px;
+  --ds-text-title: 40px;
+  --ds-tracking-title: -0.035em;
+  --ds-text-stat: 46px;
+  --ds-text-stat-sm: 28px;
+  --ds-tracking-stat: -0.03em;
+  --ds-stat-prefix: 0.5em;
+  --ds-weight-regular: 400;
+  --ds-weight-medium: 500;
+  --ds-weight-semibold: 600;
+
+  /* Espaçamento (escala de 4px) */
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-8: 32px;
+  --ds-space-10: 40px;
+  --ds-space-12: 48px;
+
+  /* Controles */
+  --ds-control-height: 36px;
+  --ds-check-size: 18px;
+  --ds-switch-width: 40px;
+  --ds-switch-height: 24px;
+  --ds-switch-thumb: 20px;
+  --ds-disabled-opacity: 0.4;
+  --ds-transition: 150ms ease;
+}
+
+/* Utilitários Tailwind: bg-page, bg-surface, text-fg-secondary, rounded-pill, shadow-sheet, text-title etc. */
+@theme inline {
+  --font-sans: var(--ds-font-sans);
+
+  --color-page: var(--ds-bg);
+  --color-surface: var(--ds-surface);
+  --color-fill: var(--ds-fill);
+  --color-fill-hover: var(--ds-fill-hover);
+  --color-fg: var(--ds-text-primary);
+  --color-fg-secondary: var(--ds-text-secondary);
+  --color-fg-tertiary: var(--ds-text-tertiary);
+  --color-accent: var(--ds-accent);
+  --color-accent-hover: var(--ds-accent-hover);
+  --color-on-accent: var(--ds-on-accent);
+  --color-danger: var(--ds-danger);
+  --color-warning: var(--ds-warning);
+  --color-warning-bg: var(--ds-warning-bg);
+  --color-divider: var(--ds-divider);
+  --color-divider-strong: var(--ds-divider-strong);
+  --color-border-field: var(--ds-border-field);
+
+  --radius-pill: var(--ds-radius-pill);
+  --radius-sheet: var(--ds-radius-sheet);
+  --radius-sidebar: var(--ds-radius-sidebar);
+  --radius-field: var(--ds-radius-field);
+
+  --shadow-sheet: var(--ds-shadow-sheet);
+
+  --text-body: var(--ds-text-body);
+  --text-body--line-height: var(--ds-leading-body);
+  --text-small: var(--ds-text-small);
+  --text-title: var(--ds-text-title);
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: var(--ds-tracking-title);
+  --text-title--font-weight: var(--ds-weight-semibold);
+  --text-stat: var(--ds-text-stat);
+  --text-stat--line-height: 1;
+  --text-stat--letter-spacing: var(--ds-tracking-stat);
+  --text-stat--font-weight: var(--ds-weight-semibold);
+  --text-stat-sm: var(--ds-text-stat-sm);
+  --text-stat-sm--line-height: 1.1;
+  --text-stat-sm--letter-spacing: var(--ds-tracking-stat);
+  --text-stat-sm--font-weight: var(--ds-weight-semibold);
+}
