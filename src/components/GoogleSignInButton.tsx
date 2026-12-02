@@ -24,31 +24,31 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   if (user && token) {
     if (compact) {
       return (
-        <div className="flex items-center space-x-2 bg-[#1a1d24] border border-emerald-500/30 px-2.5 py-1.5 rounded-lg shadow-2xs">
+        <div className="capsule floating-surface">
           {user.photoURL ? (
             <img
               src={user.photoURL}
               alt={user.displayName || 'Google User'}
-              className="w-5 h-5 rounded-full object-cover border border-emerald-400/40"
+              className="w-5 h-5 rounded-full object-cover"
             />
           ) : (
-            <div className="w-5 h-5 rounded-full bg-emerald-600/30 text-emerald-400 flex items-center justify-center text-[10px] font-bold">
+            <div className="w-5 h-5 rounded-full bg-fill text-fg-secondary flex items-center justify-center text-[10px] font-semibold">
               {user.displayName ? user.displayName.charAt(0).toUpperCase() : 'G'}
             </div>
           )}
-          <div className="flex flex-col text-left">
-            <span className="text-[11px] font-medium text-slate-200 truncate max-w-[100px] leading-tight">
+          <div className="flex items-center gap-2">
+            <span className="text-fg truncate max-w-[100px]">
               {user.displayName || user.email?.split('@')[0]}
             </span>
-            <span className="text-[9px] text-emerald-400 font-semibold flex items-center gap-0.5">
-              <CheckCircle2 className="w-2.5 h-2.5" /> Drive Conectado
+            <span className="text-fg-secondary font-normal flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Drive Conectado
             </span>
           </div>
           <button
             type="button"
             onClick={onSignOut}
             title="Desconectar conta Google"
-            className="p-1 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded transition-colors"
+            className="p-0.5 text-fg-secondary hover:text-fg rounded-pill transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
           </button>
@@ -103,13 +103,13 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       disabled={isLoading}
       className={`relative inline-flex items-center justify-center font-medium transition-all duration-150 select-none ${
         compact
-          ? 'px-3 py-1.5 bg-[#1a1d24] hover:bg-[#252a34] text-slate-200 border border-[var(--graphite-border-subtle)] hover:border-slate-600 rounded-lg text-xs shadow-2xs disabled:opacity-50'
+          ? 'capsule floating-surface'
           : 'w-full sm:w-auto px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 rounded-xl text-sm font-semibold shadow-sm hover:shadow active:scale-[0.99] disabled:opacity-60'
       }`}
     >
       <div className="flex items-center space-x-2.5">
         {isLoading ? (
-          <RefreshCw className="w-4 h-4 text-emerald-500 animate-spin" />
+          <RefreshCw className={`w-4 h-4 animate-spin ${compact ? 'text-fg-secondary' : 'text-emerald-500'}`} />
         ) : (
           <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 48 48">
             <path
@@ -131,7 +131,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
             <path fill="none" d="M0 0h48v48H0z" />
           </svg>
         )}
-        <span className={compact ? 'text-slate-200' : 'text-slate-900'}>
+        <span className={compact ? 'text-fg' : 'text-slate-900'}>
           {isLoading ? 'Autenticando...' : buttonText}
         </span>
       </div>

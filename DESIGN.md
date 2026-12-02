@@ -125,6 +125,98 @@ Desabilitado: opacidade 0,4.
   que repete `--ds-text-secondary`. Se esse token mudar, atualize os dois SVGs
   em `components.css`.
 
+## Casca do app
+
+A casca tem três partes, montadas em `src/App.tsx`, `src/components/Sidebar.tsx`
+e `src/components/Header.tsx`:
+
+| Parte | Classe | Medidas (tokens) |
+|---|---|---|
+| Janela | `app-shell` | Não rola; ocupa `100vh`. |
+| Menu lateral | `sidebar floating-surface` | Fixo a 16px do topo, da base e da esquerda (`--ds-shell-gap`); largura 216px (`--ds-sidebar-width`); raio 26px (`--ds-radius-sidebar`); padding 22px × 10px. |
+| Coluna principal | `app-main` | Começa a 248px da esquerda (`--ds-content-left`) e termina a 24px da direita (`--ds-content-right`). |
+| Faixa de cápsulas | `topbar` (no `<header>`) | A 16px do topo; 8px entre cápsulas (`--ds-capsule-gap`); não rola. |
+| Área de conteúdo | `app-content` (no `<main>`) | 16px abaixo da faixa; é a única parte que rola; 24px de folga no fim. |
+
+A janela usa a moldura nativa do sistema. Arrastar e os botões de minimizar,
+maximizar e fechar são do sistema, então não há região de arraste no HTML. Não
+crie `-webkit-app-region` sem mudar a janela em `electron.js`, e isso fica fora
+desta etapa.
+
+### Menu lateral
+
+- Marca: logotipo de 28px (`sidebar-brand-logo`) ao lado do nome da empresa
+  (`sidebar-brand-name`, 15px, peso 600, `-0.01em`). O nome vem das
+  configurações, com "Sol Nascente" quando estiver vazio. Clicar no logotipo
+  troca o logotipo personalizado, como antes.
+- Item (`nav-item`): ícone de linha de 18px com traço 1,6 e cor herdada do
+  texto; rótulo (`nav-label`) de 13,5px na cor terciária, cortado com
+  reticências; contador opcional (`nav-count`), um número simples de 12px na cor
+  secundária, alinhado à direita. O `title` mostra o rótulo completo e o
+  subtítulo do módulo.
+- Item ativo (`nav-item-active`): fundo `--ds-fill`, texto primário, peso 500,
+  sem sombra. Ao passar o mouse, o fundo fica `--ds-nav-hover`.
+
+### Superfície flutuante
+
+O material do menu e das cápsulas vem só de `floating-surface`, que hoje é
+branco sólido (`--ds-floating-bg`). A etapa do vidro troca só essa regra. As
+outras classes (`sidebar`, `capsule`, `segmented`, `search`) cuidam só da
+geometria. Não repita `background-color`, sombra ou `backdrop-filter` nelas.
+
+### Cápsulas da faixa
+
+| Cápsula | Marcação |
+|---|---|
+| Botão ou informação | `<button class="capsule floating-surface">` (ou `<div>`) |
+| Ação principal (azul) | `<button class="capsule capsule-primary">` |
+| Abas segmentadas | `<div class="segmented floating-surface">` com `segmented-item` e `segmented-item-active` (o ativo fica em `--ds-fill`) |
+| Busca | `<input class="search capsule-search floating-surface">` |
+
+As cápsulas não primárias usam 10px × 18px de padding e texto de 13px, e não
+quebram linha.
+
+### Como uma tela coloca cápsulas na faixa
+
+Use `TopBarSlot` de `src/components/shell/TopBar.tsx`. Ele leva o conteúdo para
+a faixa por um portal:
+
+```tsx
+import { TopBarSlot } from './shell/TopBar';
+
+<TopBarSlot side="start">
+  <div className="segmented floating-surface">…abas…</div>
+</TopBarSlot>
+<TopBarSlot side="end">
+  <input className="search capsule-search floating-surface" placeholder="Buscar" />
+  <button type="button" className="capsule capsule-primary">…ação…</button>
+</TopBarSlot>
+```
+
+- `start` fica à esquerda e encolhe quando falta espaço. `end` fica à direita,
+  antes das cápsulas globais (Google Drive, Saldo livre e CSV).
+- O estado e os handlers continuam na tela; só o lugar do JSX muda.
+- Sem destino montado (por exemplo, num teste que renderiza a tela sozinha), o
+  slot não renderiza nada e não quebra. Nesse caso, teste a tela dentro do
+  `TopBarProvider` com os `TopBarTarget` ou pelo `App`.
+- Ao migrar uma tela, tire dela as abas e ações que foram para a faixa.
+
+### Título provisório da tela
+
+`ScreenTitle` (`src/components/shell/ScreenTitle.tsx`) mostra no topo da área de
+conteúdo o título e o subtítulo que antes ficavam no cabeçalho, com
+`page-title`. O bloco é marcado com `data-shell-title`. A etapa das telas pode
+trocá-lo pelo título de cada tela.
+
+### Evite na casca
+
+- Sombras no menu e nas cápsulas, inclusive no item ativo.
+- Vidro, transparência ou `backdrop-filter` antes da etapa do vidro, e fora de
+  `floating-surface` depois dela.
+- Cores nos ícones do menu ou da faixa. Os ícones herdam a cor do texto.
+- Selos ou fundos coloridos nos contadores do menu.
+- Cápsulas montadas dentro do conteúdo da tela quando o lugar delas é a faixa.
+
 ## Apelidos legados: remover na etapa de limpeza
 
 Para o app mudar de tema sem reescrever as telas de uma vez, existem dois tipos
@@ -145,6 +237,6 @@ nomes como seletor: `App.regression.test.tsx`, `driverFreightTabs.test.tsx` e
 
 ## Fora do escopo da fundação
 
-A estrutura do menu lateral e da barra superior, o layout de cada tela, o visual
+A casca (menu lateral e faixa de cápsulas) está pronta. O layout de cada tela, o visual
 dos estados "Abater saldo" e "Pago", os PDFs e o DANFE ficam para as próximas
 etapas. Elas devem seguir este arquivo.

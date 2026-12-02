@@ -4,6 +4,8 @@ import { ConfiguracoesAjustes } from './components/ConfiguracoesAjustes';
 import { ConfirmModal } from './components/ConfirmModal';
 import { DashboardOverview } from './components/DashboardOverview';
 import { Header } from './components/Header';
+import { TopBarProvider } from './components/shell/TopBar';
+import { ScreenTitle } from './components/shell/ScreenTitle';
 import { HistoricoDashboard } from './components/HistoricoDashboard';
 import { KlabinDashboard } from './components/KlabinDashboard';
 import { MaoDeObraDashboard } from './components/maoDeObra/MaoDeObraDashboard';
@@ -370,7 +372,8 @@ export default function App() {
 
   return (
     <AttachmentHandlersContext.Provider value={attachmentHandlers}>
-    <div className="mac-window min-h-screen bg-[var(--graphite-bg)] text-[var(--graphite-text-primary)] font-sans flex antialiased">
+    <TopBarProvider>
+    <div className="app-shell">
       {/* Left Sidebar Navigation - 5 Modules Only */}
       <Sidebar
         activeTable={activeTable}
@@ -393,17 +396,16 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+      <div className="app-main">
         <Header
           activeTable={activeTable}
           onExportCSV={handleExportCSV}
           klabinBalance={klabinBalance}
-          customLogo={database.customLogo}
-          companyName={database.appSettings?.company?.name || database.appSettings?.companyName}
         />
 
         {/* View Screens */}
-        <main className="p-6 max-w-7xl w-full mx-auto flex-1">
+        <main className="app-content">
+          <ScreenTitle activeTable={activeTable} />
           {activeTable === 'Dashboard' && (
             <DashboardOverview
               database={database}
@@ -598,6 +600,7 @@ export default function App() {
         </div>
       )}
     </div>
+    </TopBarProvider>
     </AttachmentHandlersContext.Provider>
   );
 }

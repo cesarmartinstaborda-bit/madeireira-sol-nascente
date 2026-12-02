@@ -93,6 +93,34 @@
   --ds-switch-thumb: 20px;
   --ds-disabled-opacity: 0.4;
   --ds-transition: 150ms ease;
+
+  /* Casca: menu flutuante, faixa de cápsulas e área de conteúdo */
+  --ds-floating-bg: var(--ds-surface);
+  --ds-shell-gap: 16px;
+  --ds-sidebar-width: 216px;
+  --ds-sidebar-pad-y: 22px;
+  --ds-sidebar-pad-x: 10px;
+  --ds-content-left: calc(var(--ds-shell-gap) + var(--ds-sidebar-width) + var(--ds-shell-gap));
+  --ds-content-right: 24px;
+  --ds-content-bottom: 24px;
+  --ds-text-brand: 15px;
+  --ds-tracking-brand: -0.01em;
+  --ds-logo-size: 28px;
+  --ds-text-nav: 13.5px;
+  --ds-text-count: 12px;
+  --ds-nav-pad-y: 9px;
+  --ds-nav-pad-x: 12px;
+  --ds-nav-pad: var(--ds-nav-pad-y) var(--ds-nav-pad-x);
+  --ds-nav-gap: 3px;
+  --ds-nav-icon-gap: 10px;
+  --ds-radius-nav: 13px;
+  --ds-nav-hover: #f4f4f6;
+  --ds-text-capsule: 13px;
+  --ds-capsule-pad-y: 10px;
+  --ds-capsule-pad-x: 18px;
+  --ds-capsule-pad: var(--ds-capsule-pad-y) var(--ds-capsule-pad-x);
+  --ds-leading-capsule: 16px;
+  --ds-capsule-gap: 8px;
 }
 
 /* Utilitários Tailwind: bg-page, bg-surface, text-fg-secondary, rounded-pill, shadow-sheet, text-title etc. */
