@@ -50,8 +50,8 @@ describe('App — contratos entre abas', () => {
     click(/^Depósitos \(/); fingerprint('depositos');
     navigate(/Clientes & Produtos/); fingerprint('vendas');
     click(/Quitadas/); fingerprint('vendas quitadas');
-    click(/Cadastro de Clientes/); fingerprint('clientes');
-    click(/Catálogo de Produtos/); fingerprint('produtos');
+    click(/^Clientes \(/); fingerprint('clientes');
+    click(/^Produtos \(/); fingerprint('produtos');
     navigate(/Gestão de Motoristas/); fingerprint('motoristas');
     navigate(/Configurações e Ajustes/); fingerprint('empresa');
     for (const tab of ['Klabin', 'Fretes', 'Ciclos', 'Dados & Backup', 'Aplicativo']) {
@@ -62,7 +62,7 @@ describe('App — contratos entre abas', () => {
   it('preserva modais e rascunhos de configurações entre subabas', () => {
     render(<App />);
     navigate(/Clientes & Produtos/); click('Nova Venda'); fingerprint('modal venda');
-    click('Cancelar'); click(/Cadastro de Clientes/); click('Cadastrar Cliente'); fingerprint('modal cliente');
+    click('Cancelar'); click(/^Clientes \(/); click('Cadastrar Cliente'); fingerprint('modal cliente');
     click('Cancelar');
     navigate(/Configurações e Ajustes/);
     const name = screen.getByDisplayValue('Madeireira Sol Nascente');
@@ -76,11 +76,11 @@ describe('App — contratos entre abas', () => {
   it('preserva seleção Klabin ao sair e voltar, mas reinicia Clientes/Produtos após desmontagem', () => {
     render(<App />);
     navigate(/^Klabin/); click(/^Depósitos \(/);
-    navigate(/Clientes & Produtos/); click(/Catálogo de Produtos/);
+    navigate(/Clientes & Produtos/); click(/^Produtos \(/);
     navigate(/^Klabin/);
     expect(screen.getByRole('button', { name: /^Depósitos \(/ }).className).toContain('segmented-item-active');
     navigate(/Clientes & Produtos/);
-    expect(screen.getByRole('button', { name: /Clientes & Vendas/ }).className).toContain('mac-segmented-item-active');
+    expect(screen.getByRole('button', { name: /^Vendas \(/ }).className).toContain('segmented-item-active');
     expect(screen.getByPlaceholderText('Buscar em pendentes...')).toBeTruthy();
     expect(localStorage.getItem('app_last_active_table')).toBe('Clientes_Produtos');
   });
@@ -98,14 +98,14 @@ describe('App — contratos entre abas', () => {
 
   it('cadastros de produto e cliente ficam disponíveis em cargas e vendas', () => {
     render(<App />);
-    navigate(/Clientes & Produtos/); click(/Catálogo de Produtos/); click('Novo Produto');
+    navigate(/Clientes & Produtos/); click(/^Produtos \(/); click('Novo Produto');
     fireEvent.change(screen.getByPlaceholderText('Ex: Eucalipto Tora'), { target: { value: 'Produto Novo' } });
     click('Salvar Produto');
     expect(JSON.parse(localStorage.getItem('klabin_base_app_database_v1')!).Produtos).toHaveLength(2);
-    click(/Clientes & Vendas/); click(/Cadastro de Clientes/); click('Cadastrar Cliente');
+    click(/^Vendas \(/); click(/^Clientes \(/); click('Cadastrar Cliente');
     fireEvent.change(screen.getByPlaceholderText('Ex: Madeireira Vale do Sol'), { target: { value: 'Cliente Novo' } });
     fireEvent.submit(document.querySelector('form')!);
-    click(/Lançamento de Vendas Diretas/); click('Nova Venda');
+    click(/^Vendas \(/); click('Nova Venda');
     expect(screen.getByRole('option', { name: 'Cliente Novo' })).toBeTruthy();
     expect(screen.getByRole('option', { name: /Produto Novo/ })).toBeTruthy();
     click('Cancelar');

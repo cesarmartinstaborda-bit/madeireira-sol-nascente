@@ -825,4 +825,48 @@
     outline: var(--ds-focus-width) solid var(--ds-accent);
     outline-offset: var(--ds-focus-offset);
   }
+
+  /* Folha agrupada: uma folha por grupo (ex.: cliente), com cabeçalho clicável que abre e fecha */
+  .sheet-group-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-3);
+    padding: var(--ds-space-3) var(--ds-cell-pad-x);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color var(--ds-transition);
+  }
+
+  .sheet-group-header:hover {
+    background-color: var(--ds-row-hover);
+  }
+
+  /* Ação em texto, discreta e neutra (ex.: Quitar, Reverter, Recolher todos) */
+  .text-action {
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    color: var(--ds-text-secondary);
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: var(--ds-weight-medium);
+    cursor: pointer;
+    transition: color var(--ds-transition);
+  }
+
+  .text-action:hover {
+    color: var(--ds-text-primary);
+  }
+
+  .text-action:disabled {
+    opacity: var(--ds-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  .text-action:focus-visible {
+    outline: var(--ds-focus-width) solid var(--ds-accent);
+    outline-offset: var(--ds-focus-offset);
+  }
 }

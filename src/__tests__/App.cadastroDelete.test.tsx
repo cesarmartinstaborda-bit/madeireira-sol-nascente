@@ -32,14 +32,14 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 const casos = [
   {
     nome: 'cliente',
-    abrir: () => { navigate(/Clientes & Produtos/); click(/Cadastro de Clientes/); },
+    abrir: () => { navigate(/Clientes & Produtos/); click(/^Clientes \(/); },
     botao: 'Excluir cliente',
     titulo: 'Excluir Cliente',
     item: 'Cliente Teste',
   },
   {
     nome: 'produto',
-    abrir: () => { navigate(/Clientes & Produtos/); click(/Catálogo de Produtos/); },
+    abrir: () => { navigate(/Clientes & Produtos/); click(/^Produtos \(/); },
     botao: 'Excluir produto',
     titulo: 'Excluir Produto',
     item: 'Pinus Teste',
@@ -87,4 +87,36 @@ describe('App — confirmação antes de excluir cliente, produto ou motorista',
       expect(cloud.remove.mock.calls.length + cloud.upsert.mock.calls.length).toBe(1);
     });
   }
+});
+
+describe('App — confirmação antes de excluir venda', () => {
+  const vendasSalvas = () => JSON.parse(localStorage.getItem('klabin_base_app_database_v1')!).Vendas;
+
+  it('cancelar não altera nada', () => {
+    render(<App />);
+    navigate(/Clientes & Produtos/);
+    cloud.upsert.mockClear();
+
+    fireEvent.click(screen.getAllByTitle('Excluir venda')[0]);
+    expect(screen.getByText('Excluir este lançamento de venda?')).toBeTruthy();
+    expect(cloud.remove).not.toHaveBeenCalled();
+
+    click('Cancelar');
+    expect(screen.queryByText('Excluir este lançamento de venda?')).toBeNull();
+    expect(cloud.remove).not.toHaveBeenCalled();
+    expect(cloud.upsert).not.toHaveBeenCalled();
+    expect(vendasSalvas()).toHaveLength(1);
+  });
+
+  it('confirmar exclui a venda', () => {
+    render(<App />);
+    navigate(/Clientes & Produtos/);
+
+    fireEvent.click(screen.getAllByTitle('Excluir venda')[0]);
+    click('Confirmar Exclusão');
+
+    expect(screen.queryByText('Excluir este lançamento de venda?')).toBeNull();
+    expect(vendasSalvas()).toHaveLength(0);
+    expect(cloud.remove).toHaveBeenCalledTimes(1);
+  });
 });

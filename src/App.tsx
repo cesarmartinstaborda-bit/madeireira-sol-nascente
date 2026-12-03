@@ -6,7 +6,7 @@ import { DashboardOverview } from './components/DashboardOverview';
 import { Header } from './components/Header';
 import { TopBarProvider } from './components/shell/TopBar';
 import { ScreenTitle } from './components/shell/ScreenTitle';
-import { isKlabinRoute } from './components/shell/screenRoutes';
+import { isClientesProdutosRoute, isKlabinRoute } from './components/shell/screenRoutes';
 import { getPendingFreightTotal } from './utils/freightUtils';
 import { HistoricoDashboard } from './components/HistoricoDashboard';
 import { KlabinDashboard } from './components/KlabinDashboard';
@@ -412,7 +412,7 @@ export default function App() {
 
         {/* View Screens */}
         <main className="app-content">
-          {!isKlabinRoute(activeTable) && <ScreenTitle activeTable={activeTable} />}
+          {!isKlabinRoute(activeTable) && !isClientesProdutosRoute(activeTable) && <ScreenTitle activeTable={activeTable} />}
           {activeTable === 'Dashboard' && (
             <DashboardOverview
               database={database}
@@ -487,6 +487,7 @@ export default function App() {
               initialSubTab={activeTable === 'Produtos' ? 'PRODUTOS' : 'CLIENTES_VENDAS'}
               appSettings={database.appSettings}
               customLogo={database.customLogo}
+              onSearchChange={setSearchTerm}
             />
           )}
 

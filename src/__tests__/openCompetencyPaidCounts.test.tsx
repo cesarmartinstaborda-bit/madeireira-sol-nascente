@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import React from 'react';
 import { GestaoClientesDashboard } from '../components/GestaoClientesDashboard';
+import { TopBarProvider, TopBarTarget } from '../components/shell/TopBar';
 
 afterEach(cleanup);
 
@@ -21,6 +23,17 @@ const venda = (id: string, date: string) => ({
   createdAt: `${date}T12:00:00Z`,
 });
 
+// O filtro Pendentes/Quitadas fica na faixa superior, então a tela precisa do destino montado.
+const TopBar = ({ children }: { children?: React.ReactNode }) => (
+  <TopBarProvider>
+    <header>
+      <TopBarTarget side="start" />
+      <TopBarTarget side="end" />
+    </header>
+    {children}
+  </TopBarProvider>
+);
+
 const renderDashboard = (lockedMonths: string[]) => render(
   <GestaoClientesDashboard
     clientes={[cliente]}
@@ -34,7 +47,8 @@ const renderDashboard = (lockedMonths: string[]) => render(
     onUpdateVenda={noop}
     onDeleteVenda={noop}
     onToggleVendaStatus={noop}
-  />
+  />,
+  { wrapper: TopBar },
 );
 
 describe('contagem de quitados por competência aberta', () => {

@@ -174,8 +174,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "e566f57667f9e41c01dab178e10366f36e441e2c81725c1f2bed1e970416e05b",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosGestão comercial de vendas a terceiros e catálogo de produtosClientes & Vendas (1)Catálogo de Produtos (1)Módulo Comercial & ProdutosFaturamento Total VendasR$ 300,00Vendas Recebidas / QuitadasR$ 0,00A Receber (Pendentes)R$ 300,00Lançamento de Vendas Diretas (1)Cadastro de Clientes (1)Clientes CadastradosCadastrar ClienteNome / Razão SocialContato / TelefoneObservaçõesAçõesCliente TesteContato Teste-",
+  "html": "b16b9e02a507c440a35260552a85f5b7f0271064a5dbfd4687aaba27931bb81e",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Cadastrar ClienteSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,00Nome / razão socialContato / telefoneObservaçõesAçõesCliente TesteContato Teste-",
 }
 `;
 
@@ -343,9 +343,13 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "checked": false,
       "value": "",
     },
+    {
+      "checked": false,
+      "value": "",
+    },
   ],
-  "html": "2a26deb5ea76267c9bd4e6bf3fb454ffb913fe1e9b7621d73008d7b4eb9dfefe",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosGestão comercial de vendas a terceiros e catálogo de produtosClientes & Vendas (1)Catálogo de Produtos (1)Módulo Comercial & ProdutosCatálogo de Produtos (1)Novo ProdutoNome do ProdutoUnidade de MedidaPreço Referência (R$)StatusAçõesPinus TestetonR$ 100,00ATIVO",
+  "html": "cff40cf74644219dbb1518d75523b08b0080c4107919351c7656480fd4a8bedf",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Novo ProdutoSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosProdutoUnidadePreço de referênciaStatusAçõesPinus TestetonR$ 100,00Ativo",
 }
 `;
 
@@ -361,8 +365,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "5a9f26a5b3404f1ef84d9e16c4bbabff10788885a11d6356d3bb24da10e4bdbd",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosGestão comercial de vendas a terceiros e catálogo de produtosClientes & Vendas (1)Catálogo de Produtos (1)Módulo Comercial & ProdutosFaturamento Total VendasR$ 300,00Vendas Recebidas / QuitadasR$ 0,00A Receber (Pendentes)R$ 300,00Lançamento de Vendas Diretas (1)Cadastro de Clientes (1)Pendentes (1)Quitadas (0)Nova Venda1 cliente com valores a receberRecolher TodosCliente TesteContato Teste1 venda pendenteTotal a Receber:R$ 300,00Gerar PDFDataProdutoQtdPreço Un.Valor TotalFreteStatus / CobrançaAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00 (Pend.)PENDENTE (Quitar)",
+  "html": "f525fb49b192bccd061bbdebcbf4d38ba78604b92978237dceb84fe7f8328c38",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher TodosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitar",
 }
 `;
 
@@ -378,8 +382,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "7f086df0dcc4c7c1ee940c771b8ed41591747e8ff6918e35d5fc41326c877f24",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosGestão comercial de vendas a terceiros e catálogo de produtosClientes & Vendas (1)Catálogo de Produtos (1)Módulo Comercial & ProdutosFaturamento Total VendasR$ 300,00Vendas Recebidas / QuitadasR$ 0,00A Receber (Pendentes)R$ 300,00Lançamento de Vendas Diretas (1)Cadastro de Clientes (1)Pendentes (1)Quitadas (0)Nova VendaNenhuma venda quitada.",
+  "html": "490afb21ecdd08d67593d9d1ed9df59ee5c70d90126d2076a663edb2b7205444",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,00Nenhuma venda quitada.",
 }
 `;
 
@@ -403,8 +407,8 @@ exports[`App — contratos entre abas > preserva modais e rascunhos de configura
       "value": "",
     },
   ],
-  "html": "715e35e223e4f230201e48c395f242a4c88cc00520de5de3a630fb8b4e403604",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosGestão comercial de vendas a terceiros e catálogo de produtosClientes & Vendas (1)Catálogo de Produtos (1)Módulo Comercial & ProdutosFaturamento Total VendasR$ 300,00Vendas Recebidas / QuitadasR$ 0,00A Receber (Pendentes)R$ 300,00Lançamento de Vendas Diretas (1)Cadastro de Clientes (1)Clientes CadastradosCadastrar ClienteNome / Razão SocialContato / TelefoneObservaçõesAçõesCliente TesteContato Teste-Cadastrar Novo ClienteNome / Razão Social *Contato / TelefoneObservaçõesCancelarSalvar Cliente",
+  "html": "00dbee7172eb7919266a919c63944cecb1090538e28dc901d7b668706795e01c",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Cadastrar ClienteSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,00Nome / razão socialContato / telefoneObservaçõesAçõesCliente TesteContato Teste-Cadastrar Novo ClienteNome / Razão Social *Contato / TelefoneObservaçõesCancelarSalvar Cliente",
 }
 `;
 
@@ -448,7 +452,7 @@ exports[`App — contratos entre abas > preserva modais e rascunhos de configura
       "value": "",
     },
   ],
-  "html": "1090b9813ec03e2260021a2b59eb96e763323a4904ef8488f78378fd034513e3",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosGestão comercial de vendas a terceiros e catálogo de produtosClientes & Vendas (1)Catálogo de Produtos (1)Módulo Comercial & ProdutosFaturamento Total VendasR$ 300,00Vendas Recebidas / QuitadasR$ 0,00A Receber (Pendentes)R$ 300,00Lançamento de Vendas Diretas (1)Cadastro de Clientes (1)Pendentes (1)Quitadas (0)Nova Venda1 cliente com valores a receberRecolher TodosCliente TesteContato Teste1 venda pendenteTotal a Receber:R$ 300,00Gerar PDFDataProdutoQtdPreço Un.Valor TotalFreteStatus / CobrançaAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00 (Pend.)PENDENTE (Quitar)Lançar Nova VendaData da Venda *Cliente *Cliente TesteProduto Vendido *Pinus Teste  — R$ 100/tonQuantidade *Preço Unitário (R$) *Total da Venda (Qtd × Preço):R$ 100,00Frete desta VendaNÃO (Sem Frete)SIM (Frete a Pagar)ObservaçõesCancelarSalvar Venda",
+  "html": "c06ec156a081c06e9306b5469a2bc9eba14c4075de346c74d04ced26c28abb72",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher TodosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitarLançar Nova VendaData da Venda *Cliente *Cliente TesteProduto Vendido *Pinus Teste  — R$ 100/tonQuantidade *Preço Unitário (R$) *Total da Venda (Qtd × Preço):R$ 100,00Frete desta VendaNão (sem frete)Sim (frete a pagar)ObservaçõesCancelarSalvar Venda",
 }
 `;

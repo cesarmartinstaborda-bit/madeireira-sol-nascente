@@ -30,57 +30,57 @@ export function ClientModal({ model }: Props) {
     setShowClientModal,
   } = model;
   return <>{showClientModal && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#181c23] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[var(--graphite-border-base)] max-h-[90vh] overflow-y-auto my-auto">
-            <h3 className="text-base font-bold text-white mb-4">
+        <div className="modal-backdrop">
+          <div className="modal max-w-md">
+            <h3 className="text-lg font-semibold text-fg mb-5">
               {editingClient ? 'Editar Cliente' : 'Cadastrar Novo Cliente'}
             </h3>
-            <form onSubmit={handleSaveClientModal} className="space-y-3 text-xs">
+            <form onSubmit={handleSaveClientModal} className="space-y-4">
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Nome / Razão Social *</label>
+                <label className="field-label">Nome / Razão Social *</label>
                 <input
                   type="text"
                   required
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
                   placeholder="Ex: Madeireira Vale do Sol"
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)]"
+                  className="field"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Contato / Telefone</label>
+                <label className="field-label">Contato / Telefone</label>
                 <input
                   type="text"
                   value={clientContact}
                   onChange={(e) => setClientContact(e.target.value)}
                   placeholder="Ex: (42) 99911-2233"
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)]"
+                  className="field"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Observações</label>
+                <label className="field-label">Observações</label>
                 <textarea
                   rows={2}
                   value={clientNotes}
                   onChange={(e) => setClientNotes(e.target.value)}
                   placeholder="Anotações sobre faturamento ou prazos"
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)]"
+                  className="field"
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-end space-x-2 border-t border-[var(--graphite-border-subtle)]">
+              <div className="pt-4 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowClientModal(false)}
-                  className="mac-button-secondary"
+                  className="btn-secondary"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="mac-button-primary"
+                  className="btn-primary"
                 >
                   Salvar Cliente
                 </button>

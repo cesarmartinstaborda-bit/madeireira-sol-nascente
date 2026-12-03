@@ -316,6 +316,45 @@ de destaque e a folha com a tabela.
 - Cabeçalhos em sentence case ("Abater saldo", "R$/ton").
 - Se houver seleção, use `checkbox`.
 
+### Folha agrupada
+
+Quando a listagem é agrupada (por exemplo, vendas por cliente), cada grupo é
+uma folha própria, uma abaixo da outra, sem cartão externo. Modelo:
+`src/components/sales/SalesPanel.tsx`.
+
+```tsx
+<div className="space-y-3">
+  <div className="flex items-center justify-between px-1 text-small text-fg-secondary">
+    <span>2 clientes com valores a receber</span>
+    <button className="text-action">Recolher Todos</button>
+  </div>
+  <div className="sheet overflow-hidden">
+    <div className="sheet-group-header" onClick={toggle}>
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="text-fg-secondary"><ChevronDown /></span>
+        <div><span className="font-semibold">Cliente</span><span className="cell-sub">Contato</span></div>
+        <span className="text-small text-fg-secondary">1 venda pendente</span>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="text-small text-fg-secondary">Total a receber</span>
+        <span className="font-semibold tabular-nums">R$ 300,00</span>
+        <button className="btn-secondary">Gerar PDF</button>
+      </div>
+    </div>
+    <div className="overflow-x-auto border-t border-divider-strong">
+      <table className="data-table">…</table>
+    </div>
+  </div>
+</div>
+```
+
+- O cabeçalho do grupo é clicável e abre ou fecha a tabela. Botões dentro dele
+  chamam `stopPropagation`.
+- Contagens e totais do grupo ficam em texto, sem selo e sem cor.
+- Um segundo controle de abas (por exemplo "Pendentes | Quitadas") vai na faixa,
+  à direita das abas principais, no mesmo `TopBarSlot` de início. Cada lado da
+  faixa tem um único dono por vez, para a ordem das cápsulas não variar.
+
 ### Estados
 
 ```tsx
@@ -330,6 +369,9 @@ de destaque e a folha com a tabela.
 - Só a exceção que pede atenção ganha o ponto âmbar (`status-dot-warning`)
   antes do texto. Na Klabin, a exceção é a carga que não abate o saldo ("Não").
 - Se a exceção não for clara, use texto neutro sem ponto.
+- Quando o estado tem uma ação que mexe com dinheiro (quitar, reverter), a ação
+  aparece escrita ao lado do estado, como `text-action`, e não fica só no
+  `title`. Exemplo: "• Pendente  Quitar" e "Pago  Reverter".
 
 ### Diálogos
 
