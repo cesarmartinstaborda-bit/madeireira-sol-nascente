@@ -252,7 +252,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
                 return (
                   <tr key={prod} className="table-row">
-                    <td>{prod}</td>
+                    <td><span className="cell-clamp-2" title={prod}>{prod}</span></td>
                     <td className="num">{formatNumber(stats.tons, 2)} Ton</td>
                     <td className="num cell-secondary">{formatNumber(pct, 1)}%</td>
                     <td className="num">{formatBRL(stats.value)}</td>
