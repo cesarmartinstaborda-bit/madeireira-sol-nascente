@@ -33,7 +33,7 @@ export function ClientModal({ model }: Props) {
         <div className="modal-backdrop">
           <div className="modal max-w-md">
             <h3 className="text-lg font-semibold text-fg mb-5">
-              {editingClient ? 'Editar Cliente' : 'Cadastrar Novo Cliente'}
+              {editingClient ? 'Editar cliente' : 'Cadastrar novo cliente'}
             </h3>
             <form onSubmit={handleSaveClientModal} className="space-y-4">
               <div>

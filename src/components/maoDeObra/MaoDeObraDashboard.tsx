@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { DollarSign, HardHat, Settings2, Wallet } from 'lucide-react';
+import { TopBarSlot } from '../shell/TopBar';
+import { ScreenHeader } from '../shell/ScreenHeader';
 import { MaoDeObraSettings, MaoDeObraTicketRecord, ProdutoRecord } from '../../types';
 import { MaoDeObraTicketInput } from '../../hooks/useMaoDeObraHandlers';
 import { sortByDateDescending } from '../../utils/dateSorting';
@@ -28,17 +29,6 @@ interface MaoDeObraDashboardProps {
 }
 
 const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-const SummaryCard: React.FC<{ label: string; value: string; hint?: React.ReactNode; icon: React.ReactNode; tone: string }> = ({ label, value, hint, icon, tone }) => (
-  <div className="glass-card p-4 flex items-center space-x-3">
-    <div className={`p-2.5 bg-[#232832] ${tone} rounded-xl border border-[var(--graphite-border-subtle)]`}>{icon}</div>
-    <div>
-      <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">{label}</span>
-      <span className={`text-lg font-bold font-mono ${tone}`}>{value}</span>
-      {hint && <span className="text-[11px] text-slate-500 block">{hint}</span>}
-    </div>
-  </div>
-);
 
 export const MaoDeObraDashboard: React.FC<MaoDeObraDashboardProps> = (props) => {
   const { tickets, produtos, settings, isDateLocked } = props;
@@ -81,55 +71,82 @@ export const MaoDeObraDashboard: React.FC<MaoDeObraDashboardProps> = (props) => 
     }
   };
 
-  const tabButton = (value: Tab, icon: React.ReactNode, text: string) => (
-    <button type="button" onClick={() => setTab(value)} className={`mac-segmented-item ${tab === value ? 'mac-segmented-item-active' : ''}`}>
-      {icon}
-      <span>{text}</span>
+  const tabButton = (value: Tab, text: string) => (
+    <button type="button" onClick={() => setTab(value)} className={`segmented-item${tab === value ? ' segmented-item-active' : ''}`}>
+      {text}
+    </button>
+  );
+
+  const changeView = (v: TicketStatusView) => { setView(v); setSearch(''); setNotice(''); };
+  const viewButton = (value: TicketStatusView, text: string) => (
+    <button type="button" onClick={() => changeView(value)} className={`segmented-item${view === value ? ' segmented-item-active' : ''}`}>
+      {text}
     </button>
   );
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-label="Totais">
-        <SummaryCard
-          label="Total"
-          value={formatBRL(totals.total)}
-          hint={<>{formatTons(totals.tons)} t · Mão de obra {formatBRL(totals.labor)} · Tora {formatBRL(totals.tora)}</>}
-          icon={<Wallet className="w-5 h-5" />}
-          tone="text-purple-400"
-        />
-        <SummaryCard label="Recebido" value={formatBRL(totals.paid)} icon={<DollarSign className="w-5 h-5" />} tone="text-emerald-400" />
-        <SummaryCard label="A receber" value={formatBRL(totals.open)} icon={<DollarSign className="w-5 h-5" />} tone="text-amber-400" />
-      </div>
-
-      <div className="flex items-center justify-between border-b border-[var(--graphite-border-subtle)] pb-4">
-        <div className="mac-segmented-control">
-          {tabButton('LANCAMENTOS', <HardHat className="w-3.5 h-3.5" />, 'Lançamentos')}
-          {tabButton('CADASTRO', <Settings2 className="w-3.5 h-3.5" />, 'Cadastro')}
+    <div>
+      <TopBarSlot side="start">
+        <div className="segmented floating-surface">
+          {tabButton('LANCAMENTOS', 'Lançamentos')}
+          {tabButton('CADASTRO', 'Cadastro')}
         </div>
-        <div className="hidden sm:block text-xs text-[var(--graphite-text-secondary)] font-medium">Módulo Mão de Obra</div>
-      </div>
+        {tab === 'LANCAMENTOS' && (
+          <div className="segmented floating-surface">
+            {viewButton('PENDING', `Pendentes (${pending.length})`)}
+            {viewButton('PAID', `Quitados (${paid.length})`)}
+          </div>
+        )}
+      </TopBarSlot>
+
+      {tab === 'LANCAMENTOS' && (
+        <TopBarSlot side="end">
+          <input
+            type="search"
+            aria-label="Buscar lançamentos"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={view === 'PAID' ? 'Buscar em quitados...' : 'Buscar em pendentes...'}
+            className="search capsule-search floating-surface"
+          />
+          {view === 'PENDING' && (
+            <>
+              <button type="button" onClick={handleImage} disabled={pending.length === 0} className="capsule floating-surface disabled:opacity-40">
+                Gerar imagem
+              </button>
+              <button type="button" onClick={handlePdf} disabled={pending.length === 0} className="capsule floating-surface disabled:opacity-40">
+                Gerar PDF
+              </button>
+            </>
+          )}
+          <button type="button" onClick={() => setModal({})} className="capsule capsule-primary">
+            Novo lançamento
+          </button>
+        </TopBarSlot>
+      )}
+
+      <ScreenHeader
+        title="Mão de Obra"
+        stats={[
+          { label: 'A receber', value: formatBRL(totals.open), size: 'lg', testId: 'total-a-receber' },
+          { label: 'Recebido', value: formatBRL(totals.paid), size: 'md' },
+          { label: 'Total', value: formatBRL(totals.total), size: 'md' },
+        ]}
+        footnote={<>{formatTons(totals.tons)} t · Mão de obra {formatBRL(totals.labor)} · Tora {formatBRL(totals.tora)}</>}
+      />
 
       {tab === 'CADASTRO' ? (
         <CadastroPanel settings={settings} produtos={produtos} onUpdateSettings={props.onUpdateSettings} />
       ) : (
         <TicketsList
           view={view}
-          onViewChange={(v) => { setView(v); setSearch(''); setNotice(''); }}
-          pendingCount={pending.length}
-          paidCount={paid.length}
-          openTotal={totals.open}
           search={search}
-          onSearchChange={setSearch}
           records={visible}
           isDateLocked={isDateLocked}
-          onNew={() => setModal({})}
           onEdit={(record) => setModal({ record })}
           onDelete={setPendingDelete}
           onPay={(record) => props.onSetTicketStatus(record.id, 'PAID')}
           onRevert={setPendingRevert}
-          onImage={handleImage}
-          onPdf={handlePdf}
           notice={notice}
         />
       )}
@@ -157,7 +174,7 @@ export const MaoDeObraDashboard: React.FC<MaoDeObraDashboardProps> = (props) => 
 
       <ConfirmModal
         isOpen={pendingDelete !== null}
-        title="Excluir Lançamento"
+        title="Excluir lançamento"
         message="Tem certeza de que deseja excluir este lançamento de mão de obra? Esta ação será sincronizada."
         onClose={() => setPendingDelete(null)}
         onConfirm={() => {

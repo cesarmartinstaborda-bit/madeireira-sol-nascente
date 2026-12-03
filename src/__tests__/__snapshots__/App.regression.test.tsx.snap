@@ -330,9 +330,13 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "checked": false,
       "value": "",
     },
+    {
+      "checked": false,
+      "value": "",
+    },
   ],
-  "html": "2c75ed3183a332caa3f534e1b068546e0201be91a0cf75cc398641e6a1e90cb6",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00CSVGestão de MotoristasControle de fretes a pagar, quitações e cadastro de veículosTotal Geral de FretesR$ 75,00Fretes Pendentes a PagarR$ 75,00Fretes Quitados / PagosR$ 0,00Contas de Frete por MotoristaFretes Quitados (0)Cadastro de Motoristas (1)Motorista Teste / ABC-1234PendenteR$ 75,00Gerar PDFQuitar Fretes PendentesDataTipoProdutoQtd (Ton)Custo FreteStatus PagamentoAção22/08/2026VENDAPinus Teste3,00R$ 45,00PENDENTEAlternar Status20/08/2026CARGAPinus Teste2,00R$ 30,00PENDENTEAlternar Status",
+  "html": "f162fda5b860dea60897b268d08d1ba5430b7bcdb2ec4d40bc36a8804ab261f6",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesPendentesQuitados (0)Motoristas (1)Saldo Livre KlabinR$ 800,00CSVGestão de MotoristasFretes a pagarR$ 75,00Total de fretesR$ 75,00Fretes quitadosR$ 0,00Motorista Teste / ABC-1234PendenteR$ 75,00Gerar PDFQuitar Fretes PendentesDataTipoProdutoTonFreteStatusAção22/08/2026VendaPinus Teste3,00R$ 45,00PendenteAlternar status20/08/2026CargaPinus Teste2,00R$ 30,00PendenteAlternar status",
 }
 `;
 
@@ -365,8 +369,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "f525fb49b192bccd061bbdebcbf4d38ba78604b92978237dceb84fe7f8328c38",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher TodosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitar",
+  "html": "a1fe71b6c4b27d981c3a63da965af547065519ea3c2d91fedbb008cbb9b76308",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher todosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitar",
 }
 `;
 
@@ -407,8 +411,8 @@ exports[`App — contratos entre abas > preserva modais e rascunhos de configura
       "value": "",
     },
   ],
-  "html": "00dbee7172eb7919266a919c63944cecb1090538e28dc901d7b668706795e01c",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Cadastrar ClienteSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,00Nome / razão socialContato / telefoneObservaçõesAçõesCliente TesteContato Teste-Cadastrar Novo ClienteNome / Razão Social *Contato / TelefoneObservaçõesCancelarSalvar Cliente",
+  "html": "58ffd5227ef327946ce527c5f5ade27e9509dba539b77dd0edd1b13daea31a96",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Cadastrar ClienteSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,00Nome / razão socialContato / telefoneObservaçõesAçõesCliente TesteContato Teste-Cadastrar novo clienteNome / Razão Social *Contato / TelefoneObservaçõesCancelarSalvar Cliente",
 }
 `;
 
@@ -452,7 +456,7 @@ exports[`App — contratos entre abas > preserva modais e rascunhos de configura
       "value": "",
     },
   ],
-  "html": "c06ec156a081c06e9306b5469a2bc9eba14c4075de346c74d04ced26c28abb72",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher TodosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitarLançar Nova VendaData da Venda *Cliente *Cliente TesteProduto Vendido *Pinus Teste  — R$ 100/tonQuantidade *Preço Unitário (R$) *Total da Venda (Qtd × Preço):R$ 100,00Frete desta VendaNão (sem frete)Sim (frete a pagar)ObservaçõesCancelarSalvar Venda",
+  "html": "c7f99a9f7a315d4305eb6497a419fa2876c6b57e80abf0e553b338cd430d56ac",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher todosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitarLançar nova vendaData da Venda *Cliente *Cliente TesteProduto Vendido *Pinus Teste  — R$ 100/tonQuantidade *Preço Unitário (R$) *Total da Venda (Qtd × Preço):R$ 100,00Frete desta VendaNão (sem frete)Sim (frete a pagar)ObservaçõesCancelarSalvar Venda",
 }
 `;

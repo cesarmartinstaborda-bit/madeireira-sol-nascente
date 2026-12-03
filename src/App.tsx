@@ -6,7 +6,7 @@ import { DashboardOverview } from './components/DashboardOverview';
 import { Header } from './components/Header';
 import { TopBarProvider } from './components/shell/TopBar';
 import { ScreenTitle } from './components/shell/ScreenTitle';
-import { isClientesProdutosRoute, isKlabinRoute } from './components/shell/screenRoutes';
+import { hasOwnScreenHeader } from './components/shell/screenRoutes';
 import { getPendingFreightTotal } from './utils/freightUtils';
 import { HistoricoDashboard } from './components/HistoricoDashboard';
 import { KlabinDashboard } from './components/KlabinDashboard';
@@ -412,7 +412,7 @@ export default function App() {
 
         {/* View Screens */}
         <main className="app-content">
-          {!isKlabinRoute(activeTable) && !isClientesProdutosRoute(activeTable) && <ScreenTitle activeTable={activeTable} />}
+          {!hasOwnScreenHeader(activeTable) && <ScreenTitle activeTable={activeTable} />}
           {activeTable === 'Dashboard' && (
             <DashboardOverview
               database={database}
@@ -507,6 +507,7 @@ export default function App() {
               lockedMonths={lockedMonths}
               appSettings={database.appSettings}
               customLogo={database.customLogo}
+              onSearchChange={setSearchTerm}
             />
           )}
 
@@ -579,7 +580,7 @@ export default function App() {
       {/* Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={confirmDeleteTarget !== null}
-        title={confirmDeleteTarget?.table === 'Depositos_Klabin' ? 'Excluir Depósito Klabin' : 'Excluir Carga'}
+        title={confirmDeleteTarget?.table === 'Depositos_Klabin' ? 'Excluir depósito Klabin' : 'Excluir carga'}
         message={
           confirmDeleteTarget?.table === 'Depositos_Klabin'
             ? 'Tem certeza de que deseja remover este depósito da Klabin? Esta ação não poderá ser desfeita e será sincronizada.'
@@ -592,7 +593,7 @@ export default function App() {
       {/* Confirmação de exclusão de cliente, produto ou motorista */}
       <ConfirmModal
         isOpen={pendingCadastroDelete !== null}
-        title={pendingCadastroDelete ? `Excluir ${CADASTRO_LABELS[pendingCadastroDelete.kind]}` : ''}
+        title={pendingCadastroDelete ? `Excluir ${CADASTRO_LABELS[pendingCadastroDelete.kind].toLowerCase()}` : ''}
         message={
           pendingCadastroDelete
             ? `Tem certeza de que deseja excluir ${pendingCadastroDelete.name ? `"${pendingCadastroDelete.name}"` : `este ${CADASTRO_LABELS[pendingCadastroDelete.kind].toLowerCase()}`}? Esta ação será sincronizada.`

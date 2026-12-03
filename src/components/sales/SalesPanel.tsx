@@ -82,7 +82,7 @@ export function SalesPanel({ model }: Props) {
               }}
               className="text-action"
             >
-              {allCollapsed ? 'Expandir Todos' : 'Recolher Todos'}
+              {allCollapsed ? 'Expandir todos' : 'Recolher todos'}
             </button>
           </div>
 

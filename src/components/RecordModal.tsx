@@ -296,11 +296,11 @@ export const RecordModal: React.FC<RecordModalProps> = ({
           <h3 className="text-lg font-semibold text-fg">
             {isDeposito
               ? recordToEdit
-                ? 'Editar Depósito Klabin'
-                : 'Novo Depósito Klabin'
+                ? 'Editar depósito Klabin'
+                : 'Novo depósito Klabin'
               : recordToEdit
-              ? 'Editar Carga de Madeira'
-              : 'Nova Carga de Madeira'}
+              ? 'Editar carga de madeira'
+              : 'Nova carga de madeira'}
           </h3>
           <button
             onClick={onClose}

@@ -662,6 +662,13 @@
     margin-top: var(--ds-space-6);
   }
 
+  /* Linha secundária abaixo dos números de destaque */
+  .stat-footnote {
+    margin-top: var(--ds-space-3);
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-text-label);
+  }
+
   .stat {
     display: flex;
     flex-direction: column;

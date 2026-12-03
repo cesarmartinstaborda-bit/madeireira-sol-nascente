@@ -34,21 +34,21 @@ const casos = [
     nome: 'cliente',
     abrir: () => { navigate(/Clientes & Produtos/); click(/^Clientes \(/); },
     botao: 'Excluir cliente',
-    titulo: 'Excluir Cliente',
+    titulo: 'Excluir cliente',
     item: 'Cliente Teste',
   },
   {
     nome: 'produto',
     abrir: () => { navigate(/Clientes & Produtos/); click(/^Produtos \(/); },
     botao: 'Excluir produto',
-    titulo: 'Excluir Produto',
+    titulo: 'Excluir produto',
     item: 'Pinus Teste',
   },
   {
     nome: 'motorista',
-    abrir: () => { navigate(/Gestão de Motoristas/); click(/Cadastro de Motoristas/); },
+    abrir: () => { navigate(/Gestão de Motoristas/); click(/^Motoristas \(/); },
     botao: 'Excluir motorista',
-    titulo: 'Excluir Motorista',
+    titulo: 'Excluir motorista',
     item: 'Motorista Teste',
   },
 ];
@@ -80,7 +80,7 @@ describe('App — confirmação antes de excluir cliente, produto ou motorista',
       cloud.upsert.mockClear();
 
       fireEvent.click(screen.getAllByTitle(caso.botao)[0]);
-      click('Confirmar Exclusão');
+      click('Confirmar exclusão');
 
       expect(screen.queryByText(caso.titulo)).toBeNull();
       // A regra existente decide entre apagar (remove) e inativar por ter histórico (upsert).
@@ -113,7 +113,7 @@ describe('App — confirmação antes de excluir venda', () => {
     navigate(/Clientes & Produtos/);
 
     fireEvent.click(screen.getAllByTitle('Excluir venda')[0]);
-    click('Confirmar Exclusão');
+    click('Confirmar exclusão');
 
     expect(screen.queryByText('Excluir este lançamento de venda?')).toBeNull();
     expect(vendasSalvas()).toHaveLength(0);

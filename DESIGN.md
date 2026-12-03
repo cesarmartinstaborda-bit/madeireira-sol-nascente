@@ -278,6 +278,10 @@ de destaque e a folha com a tabela.
 - Use os números que a tela já calcula. Sem cartão, sem ícone e sem verde ou
   vermelho.
 - Um número mostrado no destaque não se repete na faixa nem em cartão.
+- Números que não cabem nos três do destaque vão em `footnote` do
+  `ScreenHeader`: uma linha de 13px em cor secundária abaixo do grupo
+  (`stat-footnote`). Exemplo: "30,00 t · Mão de obra R$ 3.200,00 · Tora R$ 3.400,00".
+- `testId` num item vira `data-testid` do valor, para testes que conferem o número.
 
 ### Folha com tabela
 
@@ -350,6 +354,11 @@ uma folha própria, uma abaixo da outra, sem cartão externo. Modelo:
 
 - O cabeçalho do grupo é clicável e abre ou fecha a tabela. Botões dentro dele
   chamam `stopPropagation`.
+- Quando o grupo não abre nem fecha (como os motoristas em Gestão de
+  Motoristas), use `sheet-group-header cursor-default hover:bg-transparent`.
+  O nome do grupo fica num `h3` e os contatos em `cell-sub`.
+- Ações do grupo (Gerar PDF, Quitar, Reverter) ficam em `btn-secondary`. O azul
+  fica só na faixa, porque com vários grupos haveria vários botões principais.
 - Contagens e totais do grupo ficam em texto, sem selo e sem cor.
 - Um segundo controle de abas (por exemplo "Pendentes | Quitadas") vai na faixa,
   à direita das abas principais, no mesmo `TopBarSlot` de início. Cada lado da

@@ -14,8 +14,7 @@ import {
   repriceTicketForEdit,
 } from '../../utils/maoDeObra';
 
-export const MAO_DE_OBRA_INPUT_CLASS =
-  'w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)]';
+export const MAO_DE_OBRA_INPUT_CLASS = 'field';
 
 interface TicketModalProps {
   tickets: MaoDeObraTicketRecord[];
@@ -34,7 +33,7 @@ function todayIso(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-const label = 'block text-slate-300 font-semibold mb-1';
+const label = 'field-label';
 
 export const TicketModal: React.FC<TicketModalProps> = ({ tickets, produtos, settings, record, onSubmit, onClose }) => {
   const isEdit = Boolean(record);
@@ -124,24 +123,24 @@ export const TicketModal: React.FC<TicketModalProps> = ({ tickets, produtos, set
   };
 
   const node = (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div role="dialog" aria-label={isEdit ? 'Editar Lançamento de Mão de Obra' : 'Novo Lançamento de Mão de Obra'} className="bg-[#181c23] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-[var(--graphite-border-base)] max-h-[90vh] overflow-y-auto my-auto">
-        <div className="flex items-center justify-between pb-3 mb-4 border-b border-[var(--graphite-border-subtle)]">
-          <h3 className="text-base font-bold text-white">{isEdit ? 'Editar Lançamento de Mão de Obra' : 'Novo Lançamento de Mão de Obra'}</h3>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors">
+    <div className="modal-backdrop">
+      <div role="dialog" aria-label={isEdit ? 'Editar lançamento de mão de obra' : 'Novo lançamento de mão de obra'} className="modal max-w-lg">
+        <div className="flex items-center justify-between mb-5">
+          <h3 className="text-lg font-semibold text-fg">{isEdit ? 'Editar lançamento de mão de obra' : 'Novo lançamento de mão de obra'}</h3>
+          <button type="button" onClick={onClose} aria-label="Fechar" className="row-action">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="mob-data" className={label}>Data do Lançamento *</label>
-            <input id="mob-data" type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={MAO_DE_OBRA_INPUT_CLASS} />
+            <input id="mob-data" type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={`${MAO_DE_OBRA_INPUT_CLASS} field-date`} />
           </div>
 
           <div>
             <label htmlFor="mob-tipo" className={label}>Tipo *</label>
-            <select id="mob-tipo" value={isTora ? 'TORA' : 'MO'} onChange={(e) => { setIsTora(e.target.value === 'TORA'); setPriceTouched(false); setPriceText(''); setError(''); }} className={`${MAO_DE_OBRA_INPUT_CLASS} font-medium`}>
+            <select id="mob-tipo" value={isTora ? 'TORA' : 'MO'} onChange={(e) => { setIsTora(e.target.value === 'TORA'); setPriceTouched(false); setPriceText(''); setError(''); }} className={`${MAO_DE_OBRA_INPUT_CLASS} field-select`}>
               <option value="MO">{options.only}</option>
               <option value="TORA">{options.tora}</option>
             </select>
@@ -156,11 +155,11 @@ export const TicketModal: React.FC<TicketModalProps> = ({ tickets, produtos, set
               value={ticket}
               onChange={(e) => { setTicket(e.target.value); setError(''); }}
               placeholder="Número do ticket de pesagem"
-              className={`${MAO_DE_OBRA_INPUT_CLASS} font-mono ${duplicate ? 'border-rose-500' : ''}`}
+              className={`${MAO_DE_OBRA_INPUT_CLASS}${duplicate ? ' border-danger' : ''}`}
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="mob-qtd" className={label}>Quantidade (Toneladas) *</label>
               <input
@@ -171,7 +170,7 @@ export const TicketModal: React.FC<TicketModalProps> = ({ tickets, produtos, set
                 value={quantityText}
                 onChange={(e) => { setQuantityText(e.target.value); setError(''); }}
                 placeholder="Ex: 17,46"
-                className={`${MAO_DE_OBRA_INPUT_CLASS} font-bold font-mono`}
+                className={MAO_DE_OBRA_INPUT_CLASS}
               />
             </div>
             <div>
@@ -183,16 +182,16 @@ export const TicketModal: React.FC<TicketModalProps> = ({ tickets, produtos, set
                 required
                 value={shownPrice}
                 onChange={(e) => { setPriceText(e.target.value); setPriceTouched(true); setError(''); }}
-                className={`${MAO_DE_OBRA_INPUT_CLASS} font-bold font-mono`}
+                className={MAO_DE_OBRA_INPUT_CLASS}
               />
             </div>
           </div>
 
-          <div className="p-3 bg-[var(--graphite-surface-2)] border border-[var(--graphite-border-subtle)] rounded-xl flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-slate-300">
+          <div className="notice justify-between">
+            <span>
               Total do lançamento{tons !== null && pricing.pricing ? ` (${formatTons(tons)} t × ${formatBRL(pricing.pricing.pricePerTon)})` : ' (Qtd × R$/Ton)'}:
             </span>
-            <span className="text-sm font-black text-emerald-400 font-mono" aria-live="polite">{formatBRL(total ?? 0)}</span>
+            <span className="font-semibold text-fg tabular-nums" aria-live="polite">{formatBRL(total ?? 0)}</span>
           </div>
 
           <div>
@@ -200,11 +199,11 @@ export const TicketModal: React.FC<TicketModalProps> = ({ tickets, produtos, set
             <textarea id="mob-obs" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} className={MAO_DE_OBRA_INPUT_CLASS} />
           </div>
 
-          {(blockMessage || error) && <p role="alert" className="text-[11px] font-semibold text-rose-400">{blockMessage || error}</p>}
+          {(blockMessage || error) && <p role="alert" className="text-small font-medium text-danger">{blockMessage || error}</p>}
 
-          <div className="pt-3 flex items-center justify-end space-x-2 border-t border-[var(--graphite-border-subtle)]">
-            <button type="button" onClick={onClose} className="mac-button-secondary">Cancelar</button>
-            <button type="submit" disabled={Boolean(blockMessage)} className="mac-button-primary disabled:opacity-40 disabled:cursor-not-allowed">
+          <div className="pt-4 flex items-center justify-end gap-2">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancelar</button>
+            <button type="submit" disabled={Boolean(blockMessage)} className="btn-primary disabled:opacity-40 disabled:cursor-not-allowed">
               <Save className="w-4 h-4" />
               <span>Salvar lançamento</span>
             </button>

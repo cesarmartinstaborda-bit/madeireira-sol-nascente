@@ -7,3 +7,7 @@ export const isKlabinRoute = (table: TableType): boolean =>
 /** Rotas atendidas pela tela Clientes & Produtos (abas Vendas, Clientes e Produtos). */
 export const isClientesProdutosRoute = (table: TableType): boolean =>
   table === 'Clientes_Produtos' || table === 'Gestao_Clientes' || table === 'Vendas' || table === 'Produtos';
+
+/** Telas já migradas para o padrão de tela: renderizam o próprio ScreenHeader. */
+export const hasOwnScreenHeader = (table: TableType): boolean =>
+  isKlabinRoute(table) || isClientesProdutosRoute(table) || table === 'Motoristas' || table === 'MaoDeObra';

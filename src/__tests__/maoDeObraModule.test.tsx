@@ -6,7 +6,20 @@ const reports = vi.hoisted(() => ({ png: vi.fn().mockResolvedValue(true), pdf: v
 vi.mock('../utils/maoDeObraImage', () => ({ downloadOpenTicketsPng: reports.png }));
 vi.mock('../utils/pdf/maoDeObra', () => ({ generateMaoDeObraOpenPdf: reports.pdf }));
 
+import React from 'react';
 import { MaoDeObraDashboard } from '../components/maoDeObra/MaoDeObraDashboard';
+import { TopBarProvider, TopBarTarget } from '../components/shell/TopBar';
+
+// Abas, busca e ações ficam na faixa superior, então a tela precisa do destino montado.
+const TopBar = ({ children }: { children?: React.ReactNode }) => (
+  <TopBarProvider>
+    <header>
+      <TopBarTarget side="start" />
+      <TopBarTarget side="end" />
+    </header>
+    {children}
+  </TopBarProvider>
+);
 
 const produtos: any[] = [{ id: 'p-tora', name: 'Tora', unitOfMeasure: 'ton', referencePrice: 340, status: 'ACTIVE', createdAt: '2026-01-01' }];
 const settings = { clientName: 'Cliente Fixo', toraProductId: 'p-tora' };
@@ -23,7 +36,7 @@ const tickets = [
 
 const mount = (over: Record<string, unknown> = {}) => {
   const props = { tickets, produtos, settings, isDateLocked: () => false, onSaveTicket: vi.fn(() => null), onDeleteTicket: vi.fn(), onSetTicketStatus: vi.fn(), onUpdateSettings: vi.fn(), ...over } as any;
-  render(<MaoDeObraDashboard {...props} />);
+  render(<MaoDeObraDashboard {...props} />, { wrapper: TopBar });
   return props;
 };
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
@@ -35,17 +48,19 @@ const text = (el: HTMLElement) => (el.textContent || '').replace(/ /g, ' ');
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('Tela principal do módulo Mão de Obra', () => {
-  it('três cartões: Total (toneladas e divisão), Recebido e A receber, sem repetição', () => {
+  it('três números de destaque (A receber, Recebido e Total) e a divisão do total em linha secundária', () => {
     mount();
-    const cards = within(screen.getByLabelText('Totais'));
-    const card = (label: string) => text(cards.getByText(label).parentElement!);
-    expect(document.querySelectorAll('[aria-label="Totais"] > div')).toHaveLength(3);
-    expect(card('Total')).toContain('R$ 6.600,00');
-    expect(card('Total')).toContain('30,00 t');
-    expect(card('Total')).toContain('Mão de obra R$ 3.200,00');
-    expect(card('Total')).toContain('Tora R$ 3.400,00');
-    expect(card('Recebido')).toContain('R$ 1.000,00');
-    expect(card('A receber')).toContain('R$ 5.600,00');
+    const header = document.querySelector('[data-screen-header]') as HTMLElement;
+    const stats = [...header.querySelectorAll('.stat')];
+    expect(stats).toHaveLength(3);
+    const stat = (label: string) => text(within(header).getByText(label).parentElement!);
+    expect(stat('A receber')).toContain('R$ 5.600,00');
+    expect(stat('Recebido')).toContain('R$ 1.000,00');
+    expect(stat('Total')).toContain('R$ 6.600,00');
+    const footnote = text(header.querySelector('.stat-footnote') as HTMLElement);
+    expect(footnote).toContain('30,00 t');
+    expect(footnote).toContain('Mão de obra R$ 3.200,00');
+    expect(footnote).toContain('Tora R$ 3.400,00');
   });
 
   it('abas Lançamentos e Cadastro; sem formulário fixo, filtro de mês nem seletor kg/t', () => {
@@ -59,27 +74,29 @@ describe('Tela principal do módulo Mão de Obra', () => {
     expect(screen.getByRole('button', { name: /Quitados \(1\)/ })).toBeTruthy();
   });
 
-  it('Pendentes: colunas, etiqueta de tipo, botão PENDENTE (Quitar) e total a receber no cabeçalho', () => {
+  it('Pendentes: colunas, tipo em texto, ação Quitar e total a receber no destaque', () => {
     mount();
     const headers = [...document.querySelectorAll('thead th')].map((h) => h.textContent);
     expect(headers).toEqual(['Data', 'Ticket', 'Tipo', 'Toneladas', 'Preço/t', 'Valor total', 'Situação', 'Ações']);
     expect(rows()).toHaveLength(2);
     expect(rows().join('|')).toContain('Tora');
     expect(rows().join('|')).toContain('Só mão de obra');
-    expect(screen.getAllByRole('button', { name: /PENDENTE \(Quitar\)/ })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Quitar' })).toHaveLength(2);
+    expect(screen.getAllByTitle('Clique para marcar como PAGO / QUITADO')).toHaveLength(2);
+    expect(rows().join('|')).toContain('Pendente');
     expect(text(screen.getByTestId('total-a-receber'))).toBe('R$ 5.600,00');
     expect(screen.getByRole('button', { name: /Gerar imagem/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Gerar PDF/ })).toBeTruthy();
   });
 
-  it('Quitados: coluna Quitado em, etiqueta PAGO e Reverter; sem imagem e PDF', () => {
+  it('Quitados: coluna Quitado em, estado Pago e Reverter; sem imagem e PDF', () => {
     mount();
     fireEvent.click(screen.getByRole('button', { name: /Quitados/ }));
     const headers = [...document.querySelectorAll('thead th')].map((h) => h.textContent);
     expect(headers).toContain('Quitado em');
     expect(rows()).toHaveLength(1);
     expect(rows()[0]).toContain('06/10/2026');
-    expect(rows()[0]).toContain('PAGO');
+    expect(rows()[0]).toContain('Pago');
     expect(screen.getByRole('button', { name: /Reverter/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Gerar imagem/ })).toBeNull();
   });
@@ -100,7 +117,7 @@ describe('Tela principal do módulo Mão de Obra', () => {
 
   it('Quitar vai direto; Reverter pede confirmação com data, ticket e valor', () => {
     const props = mount();
-    fireEvent.click(screen.getAllByRole('button', { name: /PENDENTE \(Quitar\)/ })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Quitar' })[0]);
     expect(props.onSetTicketStatus).toHaveBeenCalledWith('b', 'PAID');
     fireEvent.click(screen.getByRole('button', { name: /Quitados/ }));
     fireEvent.click(screen.getByRole('button', { name: /Reverter/ }));
@@ -248,7 +265,7 @@ describe('Janela Novo Lançamento', () => {
     const props = mount();
     fireEvent.click(screen.getAllByTitle('Editar lançamento')[0]);
     const d = dialog();
-    expect(screen.getByText('Editar Lançamento de Mão de Obra')).toBeTruthy();
+    expect(screen.getByText('Editar lançamento de mão de obra')).toBeTruthy();
     expect((d.getByLabelText('Quantidade (Toneladas) *') as HTMLInputElement).value).toBe('10');
     expect((d.getByLabelText('Valor por Tonelada (R$) *') as HTMLInputElement).value).toBe('450,00');
     expect((d.getByLabelText('Observações (opcional)') as HTMLTextAreaElement).value).toBe('carga da manhã');

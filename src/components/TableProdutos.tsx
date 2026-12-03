@@ -82,7 +82,7 @@ export const TableProdutos: React.FC<TableProdutosProps> = ({
         <div className="modal max-w-md">
           <div className="flex items-center justify-between mb-5">
             <h3 className="text-lg font-semibold text-fg">
-              {editingProd ? 'Editar Produto' : 'Novo Produto'}
+              {editingProd ? 'Editar produto' : 'Novo produto'}
             </h3>
             <button
               onClick={() => setShowModal(false)}

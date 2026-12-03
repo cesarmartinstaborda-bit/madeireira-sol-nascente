@@ -40,7 +40,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onClick={onConfirm}
             className="btn-danger"
           >
-            Confirmar Exclusão
+            Confirmar exclusão
           </button>
         </div>
       </div>

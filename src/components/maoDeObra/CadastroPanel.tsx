@@ -29,7 +29,7 @@ export const CadastroPanel: React.FC<CadastroPanelProps> = ({ settings, produtos
   }, [settings]);
 
   const tora = produtos.find((p) => p.id === toraProductId);
-  const label = 'block text-slate-300 font-semibold mb-1';
+  const label = 'field-label';
 
   const updateRow = (index: number, patch: Partial<RateRow>) => {
     setSaved(false);
@@ -66,20 +66,20 @@ export const CadastroPanel: React.FC<CadastroPanelProps> = ({ settings, produtos
   };
 
   return (
-    <form onSubmit={handleSave} className="glass-card-static p-4 space-y-5 text-xs max-w-2xl" aria-label="Cadastro da mão de obra">
+    <form onSubmit={handleSave} className="sheet p-6 space-y-5 max-w-2xl" aria-label="Cadastro da mão de obra">
       <div>
         <label htmlFor="mob-cfg-cliente" className={label}>Cliente</label>
         <input id="mob-cfg-cliente" type="text" value={clientName} onChange={(e) => { setClientName(e.target.value); setSaved(false); }} placeholder="Nome do cliente" className={MAO_DE_OBRA_INPUT_CLASS} />
-        <p className="text-[11px] text-slate-500 mt-1">Fixo: é copiado para cada lançamento novo, sem escolher a cada vez.</p>
+        <p className="text-small text-fg-secondary mt-1">Fixo: é copiado para cada lançamento novo, sem escolher a cada vez.</p>
       </div>
 
       <div>
         <label htmlFor="mob-cfg-tora" className={label}>Produto Tora (catálogo)</label>
-        <select id="mob-cfg-tora" value={toraProductId} onChange={(e) => { setToraProductId(e.target.value); setSaved(false); }} className={MAO_DE_OBRA_INPUT_CLASS}>
+        <select id="mob-cfg-tora" value={toraProductId} onChange={(e) => { setToraProductId(e.target.value); setSaved(false); }} className={`${MAO_DE_OBRA_INPUT_CLASS} field-select`}>
           <option value="">Nenhum</option>
           {produtos.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <p className="text-[11px] text-slate-500 mt-1">
+        <p className="text-small text-fg-secondary mt-1">
           {tora
             ? `Preço da tora hoje: ${formatBRL(tora.referencePrice)}/t (preço de referência do produto). Ele é gravado em cada lançamento Tora na hora de criar.`
             : 'Sem produto Tora não é possível marcar lançamentos como Tora.'}
@@ -91,26 +91,26 @@ export const CadastroPanel: React.FC<CadastroPanelProps> = ({ settings, produtos
         <div className="space-y-2">
           {rows.map((row, i) => (
             <div key={i} className="flex items-center gap-2">
-              <span className="text-slate-400 w-16">A partir de</span>
-              <input type="date" aria-label="Início da vigência" value={row.from} onChange={(e) => updateRow(i, { from: e.target.value })} className={`${MAO_DE_OBRA_INPUT_CLASS} max-w-[170px]`} />
-              <input type="text" inputMode="decimal" aria-label="Valor por tonelada" value={row.rate} onChange={(e) => updateRow(i, { rate: e.target.value })} className={`${MAO_DE_OBRA_INPUT_CLASS} max-w-[130px] font-mono`} />
-              <span className="text-slate-500">/t</span>
-              <button type="button" disabled={rows.length === 1} onClick={() => { setRows((prev) => prev.filter((_, idx) => idx !== i)); setSaved(false); }} className="p-1 text-slate-400 hover:text-rose-400 disabled:opacity-30" title="Remover faixa">
-                <Trash2 className="w-3.5 h-3.5" />
+              <span className="text-fg-secondary w-20 shrink-0">A partir de</span>
+              <input type="date" aria-label="Início da vigência" value={row.from} onChange={(e) => updateRow(i, { from: e.target.value })} className={`${MAO_DE_OBRA_INPUT_CLASS} field-date max-w-[170px]`} />
+              <input type="text" inputMode="decimal" aria-label="Valor por tonelada" value={row.rate} onChange={(e) => updateRow(i, { rate: e.target.value })} className={`${MAO_DE_OBRA_INPUT_CLASS} max-w-[130px]`} />
+              <span className="text-fg-secondary">/t</span>
+              <button type="button" disabled={rows.length === 1} onClick={() => { setRows((prev) => prev.filter((_, idx) => idx !== i)); setSaved(false); }} className="row-action" title="Remover faixa">
+                <Trash2 className="w-4 h-4" />
               </button>
             </div>
           ))}
         </div>
-        <button type="button" onClick={() => { setRows((prev) => [...prev, { from: '', rate: '' }]); setSaved(false); }} className="mt-2 inline-flex items-center gap-1 text-[11px] text-blue-400 hover:underline">
-          <Plus className="w-3 h-3" /> Nova faixa
+        <button type="button" onClick={() => { setRows((prev) => [...prev, { from: '', rate: '' }]); setSaved(false); }} className="text-action mt-2 inline-flex items-center gap-1">
+          <Plus className="w-3.5 h-3.5" /> Nova faixa
         </button>
-        <p className="text-[11px] text-slate-500 mt-1">O valor vale pela data do ticket. Lançamentos antigos guardam o preço da época e nunca mudam.</p>
+        <p className="text-small text-fg-secondary mt-1">O valor vale pela data do ticket. Lançamentos antigos guardam o preço da época e nunca mudam.</p>
       </div>
 
-      {error && <p role="alert" className="text-[11px] font-semibold text-rose-400">{error}</p>}
-      {saved && <p role="status" className="text-[11px] font-semibold text-emerald-400">Cadastro salvo.</p>}
+      {error && <p role="alert" className="text-small font-medium text-danger">{error}</p>}
+      {saved && <p role="status" className="text-small text-fg-secondary">Cadastro salvo.</p>}
       <div className="flex justify-end">
-        <button type="submit" className="mac-button-primary">Salvar cadastro</button>
+        <button type="submit" className="btn-primary">Salvar cadastro</button>
       </div>
     </form>
   );

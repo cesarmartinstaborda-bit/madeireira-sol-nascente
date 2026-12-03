@@ -70,7 +70,7 @@ export function SaleModal({ model }: Props) {
         <div className="modal-backdrop">
           <div className="modal max-w-md">
             <h3 className="text-lg font-semibold text-fg mb-5">
-              {editingVenda ? 'Editar Lançamento de Venda' : 'Lançar Nova Venda'}
+              {editingVenda ? 'Editar lançamento de venda' : 'Lançar nova venda'}
             </h3>
             <form onSubmit={handleSaveVendaModal} className="space-y-4">
               <div>
@@ -231,7 +231,7 @@ export function SaleModal({ model }: Props) {
                               <option value="">Selecione um motorista...</option>
                               {displayDrivers.map((d) => (
                                 <option key={d.id} value={d.id}>
-                                  {d.name} — Placa: {d.licensePlate} {d.status === 'INACTIVE' ? '(INATIVO)' : ''}
+                                  {d.name} — Placa: {d.licensePlate} {d.status === 'INACTIVE' ? '(inativo)' : ''}
                                 </option>
                               ))}
                             </select>
