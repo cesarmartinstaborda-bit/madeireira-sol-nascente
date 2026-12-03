@@ -92,8 +92,8 @@ export const CadastroPanel: React.FC<CadastroPanelProps> = ({ settings, produtos
           {rows.map((row, i) => (
             <div key={i} className="flex items-center gap-2">
               <span className="text-fg-secondary w-20 shrink-0">A partir de</span>
-              <input type="date" aria-label="Início da vigência" value={row.from} onChange={(e) => updateRow(i, { from: e.target.value })} className={`${MAO_DE_OBRA_INPUT_CLASS} field-date max-w-[170px]`} />
-              <input type="text" inputMode="decimal" aria-label="Valor por tonelada" value={row.rate} onChange={(e) => updateRow(i, { rate: e.target.value })} className={`${MAO_DE_OBRA_INPUT_CLASS} max-w-[130px]`} />
+              <input type="date" aria-label="Início da vigência" value={row.from} onChange={(e) => updateRow(i, { from: e.target.value })} className={`${MAO_DE_OBRA_INPUT_CLASS} field-date max-w-field-date`} />
+              <input type="text" inputMode="decimal" aria-label="Valor por tonelada" value={row.rate} onChange={(e) => updateRow(i, { rate: e.target.value })} className={`${MAO_DE_OBRA_INPUT_CLASS} max-w-field-rate`} />
               <span className="text-fg-secondary">/t</span>
               <button type="button" disabled={rows.length === 1} onClick={() => { setRows((prev) => prev.filter((_, idx) => idx !== i)); setSaved(false); }} className="row-action" title="Remover faixa">
                 <Trash2 className="w-4 h-4" />

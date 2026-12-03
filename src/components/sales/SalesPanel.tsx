@@ -188,7 +188,7 @@ export function SalesPanel({ model }: Props) {
                                 {hasFreight ? (
                                   <>
                                     {formatCurrency(v.freightCost || 0)}
-                                    <span className="cell-sub truncate max-w-[180px]" title={v.driverPlate || undefined}>
+                                    <span className="cell-sub truncate max-w-45" title={v.driverPlate || undefined}>
                                       {!freightPaid && <span className="status-dot-warning inline-block mr-1.5 align-middle" aria-hidden="true" />}
                                       {freightPaid ? 'Pago' : 'Pendente'}
                                       {v.driverPlate ? ` · ${v.driverPlate}` : ''}

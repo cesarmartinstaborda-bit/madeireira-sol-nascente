@@ -605,8 +605,7 @@ export default function App() {
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-[60] bg-[#16191f] text-slate-100 text-xs font-semibold px-4 py-3 rounded-xl shadow-2xl border border-[var(--graphite-border-base)] flex items-center space-x-2.5">
-          <div className="w-2 h-2 rounded-full bg-[var(--graphite-accent-blue)] animate-pulse" />
+        <div className="toast fixed bottom-5 right-5 z-60 floating-surface">
           <span>{toastMessage}</span>
         </div>
       )}

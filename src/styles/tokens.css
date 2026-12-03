@@ -132,6 +132,10 @@
   --ds-cell-pad-y: 11px;
   --ds-cell-pad-x: 16px;
   --ds-dot-size: 6px;
+
+  /* Larguras de campos estreitos em linhas editáveis (faixa de vigência) */
+  --ds-width-field-date: 170px;
+  --ds-width-field-rate: 130px;
 }
 
 /* Utilitários Tailwind: bg-page, bg-surface, text-fg-secondary, rounded-pill, shadow-sheet, text-title etc. */
@@ -154,6 +158,10 @@
   --color-divider: var(--ds-divider);
   --color-divider-strong: var(--ds-divider-strong);
   --color-border-field: var(--ds-border-field);
+  --color-row-hover: var(--ds-row-hover);
+
+  --container-field-date: var(--ds-width-field-date);
+  --container-field-rate: var(--ds-width-field-rate);
 
   --radius-pill: var(--ds-radius-pill);
   --radius-sheet: var(--ds-radius-sheet);

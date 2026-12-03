@@ -474,6 +474,30 @@ uma folha própria, uma abaixo da outra, sem cartão externo. Modelo:
   botão, com `aria-pressed`) e um ✓ neutro na escolhida.
 - Seletor de arquivo nativo fica escondido e é acionado por um `btn-secondary`.
 
+### Aviso flutuante (toast)
+
+```tsx
+<div className="toast fixed bottom-5 right-5 z-60 floating-surface">
+  <span>{toastMessage}</span>
+</div>
+```
+
+- Superfície branca (`floating-surface`), borda fina `divider-strong` no lugar
+  de sombra e raio `--ds-radius-field` (12px). Não use pílula, porque há
+  mensagens longas.
+- Texto primário, 13px, peso médio. Sem ponto, ícone ou cor de destaque.
+- Fica no canto inferior direito, acima dos modais (`z-60`).
+- Hoje todo aviso é neutro: `showToast` não informa o tipo. Para usar o token de
+  erro, é preciso antes criar um tipo de aviso (erro, sucesso).
+
+### Larguras de campos estreitos
+
+- Campos estreitos em linhas editáveis usam tokens de largura, não valores
+  soltos: `max-w-field-date` (`--ds-width-field-date`, 170px) e
+  `max-w-field-rate` (`--ds-width-field-rate`, 130px).
+- Para limites que caem na escala de 4px, use a escala do Tailwind
+  (`max-w-45` = 180px).
+
 ## Apelidos legados: remover na etapa de limpeza
 
 Para o app mudar de tema sem reescrever as telas de uma vez, existem dois tipos

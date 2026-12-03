@@ -33,7 +33,7 @@ export function ApplicationSettingsPanel({ model }: Props) {
         type="button"
         onClick={() => handleStartupPreferenceChange(value)}
         aria-pressed={selected}
-        className="setting-row w-full text-left cursor-pointer hover:bg-[var(--ds-row-hover)]"
+        className="setting-row w-full text-left cursor-pointer hover:bg-row-hover"
       >
         <span className="setting-text">
           <span className="setting-label">{title}</span>

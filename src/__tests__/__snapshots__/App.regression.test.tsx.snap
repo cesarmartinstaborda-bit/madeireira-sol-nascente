@@ -187,7 +187,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "b37a528050269e7e993371a70a722aea3de7cc6a3af9854dfb81508831237608",
+  "html": "2d6a267ca438177be3fe698ddcb05cf0135f13834c852ec804203b8322c6a149",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesInformações do aplicativoNome do sistemaMadeireira Sol NascenteVersão da aplicaçãov0.0.0Ambiente de execuçãoWebArmazenamento localDisponívelPreferências de inicializaçãoAo abrir o aplicativo:Defina qual tela deve ser apresentada ao abrir a aplicação neste dispositivoPainel Consolidado (padrão)Inicia sempre no Dashboard com visão geral dos indicadores operacionais e financeiros.Último módulo utilizadoReabre automaticamente o último módulo visualizado (Klabin, Clientes, Motoristas ou Ajustes).Madeireira Sol Nascente · Sistema de gestão operacional e controle financeiro · Versão 0.0.0 • Madeireira V3",
 }
 `;
@@ -369,7 +369,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "a1fe71b6c4b27d981c3a63da965af547065519ea3c2d91fedbb008cbb9b76308",
+  "html": "a5f3131c79dd589c117957abfe64ab664dacc6daea3f758ab4c2adc99c483faf",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher todosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitar",
 }
 `;
@@ -456,7 +456,7 @@ exports[`App — contratos entre abas > preserva modais e rascunhos de configura
       "value": "",
     },
   ],
-  "html": "c7f99a9f7a315d4305eb6497a419fa2876c6b57e80abf0e553b338cd430d56ac",
+  "html": "61c58c666f1c1574d1aae64b9e4a6e44b1f5b15249f4979162fa1f0529b0dbcc",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher todosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitarLançar nova vendaData da Venda *Cliente *Cliente TesteProduto Vendido *Pinus Teste  — R$ 100/tonQuantidade *Preço Unitário (R$) *Total da Venda (Qtd × Preço):R$ 100,00Frete desta VendaNão (sem frete)Sim (frete a pagar)ObservaçõesCancelarSalvar Venda",
 }
 `;

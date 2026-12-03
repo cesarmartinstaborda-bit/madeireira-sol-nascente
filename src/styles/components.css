@@ -785,6 +785,18 @@
     border-top: 1px solid var(--ds-divider-strong);
   }
 
+  /* Aviso flutuante: superfície branca, borda fina no lugar da sombra, texto neutro */
+  .toast {
+    display: flex;
+    align-items: center;
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border: 1px solid var(--ds-divider-strong);
+    border-radius: var(--ds-radius-field);
+    color: var(--ds-text-primary);
+    font-size: var(--ds-text-label);
+    font-weight: var(--ds-weight-medium);
+  }
+
   /* Linha secundária abaixo dos números de destaque */
   .stat-footnote {
     margin-top: var(--ds-space-3);
