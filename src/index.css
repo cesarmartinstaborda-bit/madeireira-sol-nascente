@@ -5,6 +5,7 @@
 @import "./styles/components/base.css";
 @import "./styles/components/shell.css";
 @import "./styles/components/screen.css";
+@import "./styles/components/glass.css";
 
 @layer base {
   body {

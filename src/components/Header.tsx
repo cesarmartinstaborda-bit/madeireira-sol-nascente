@@ -6,6 +6,7 @@ import { User } from 'firebase/auth';
 import { initAuth, googleSignIn, googleSignOut, getCurrentGoogleUser } from '../utils/googleAuth';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { TopBarTarget } from './shell/TopBar';
+import { TopBarGlass } from './shell/GlassSurface';
 import { showsBalanceStat } from './shell/screenRoutes';
 import { GOOGLE_DRIVE_UI_VISIBLE } from '../config/hiddenFeatures';
 
@@ -25,6 +26,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [googleUser, setGoogleUser] = useState<User | null>(() => getCurrentGoogleUser());
   const [googleToken, setGoogleToken] = useState<string | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(false);
+  const [headerEl, setHeaderEl] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     const unsub = initAuth(
@@ -70,7 +72,8 @@ export const Header: React.FC<HeaderProps> = ({
   const canExport = activeTable !== 'Dashboard' && activeTable !== 'Configuracoes' && activeTable !== 'Historico';
 
   return (
-    <header className="topbar">
+    <header className="topbar" ref={setHeaderEl}>
+      <TopBarGlass header={headerEl} />
       <div className="topbar-start">
         <TopBarTarget side="start" />
       </div>

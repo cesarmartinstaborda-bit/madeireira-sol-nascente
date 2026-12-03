@@ -124,6 +124,23 @@
   --ds-capsule-gap: 8px;
   --ds-search-width: 200px;
 
+  /*
+   * Liquid Glass: material do menu e das cápsulas quando a .app-shell tem
+   * data-glass (ver src/config/glass.ts e DESIGN.md). Sem o atributo, nada
+   * disto é usado e vale o branco sólido de --ds-floating-bg.
+   */
+  --ds-glass-bg: rgba(255, 255, 255, 0.46);
+  --ds-glass-filter: blur(24px) saturate(1.9);
+  --ds-glass-border: rgba(255, 255, 255, 0.8);
+  --ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --ds-glass-shadow: 0 8px 24px rgba(40, 30, 20, 0.08);
+  --ds-glass-active: rgba(255, 255, 255, 0.9);
+  --ds-glass-text-secondary: var(--ds-text-tertiary);
+  --ds-glass-primary-bg: rgba(0, 102, 204, 0.9);
+  --ds-glass-primary-hover: rgba(0, 88, 176, 0.9);
+  --ds-glass-primary-border: rgba(255, 255, 255, 0.35);
+  --ds-glass-primary-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+
   /* Padrão de tela: cabeçalho, números de destaque e tabela de dados */
   --ds-text-label: 13px;
   --ds-stat-gap: 56px;

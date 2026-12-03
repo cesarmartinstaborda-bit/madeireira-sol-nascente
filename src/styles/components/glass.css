@@ -1,0 +1,104 @@
+/*
+ * Liquid Glass do menu lateral e das cápsulas da faixa.
+ *
+ * Só vale quando a .app-shell tem data-glass="css" ou data-glass="library"
+ * (src/config/glass.ts). No modo "solid" o atributo não existe e nenhuma regra
+ * daqui se aplica: fica o branco sólido de .floating-surface.
+ *
+ * Fora de @layer de propósito: regras sem camada vencem as utilidades do
+ * Tailwind (por exemplo text-fg-secondary dentro das cápsulas), e todas estão
+ * presas a [data-glass], então não vazam para o resto do app.
+ *
+ * A borda é desenhada com box-shadow inset para não mudar a medida de nada.
+ * Sombra suave só existe aqui, em superfície de vidro.
+ */
+@media (prefers-reduced-transparency: no-preference) {
+  [data-glass] .floating-surface {
+    background-color: var(--ds-glass-bg);
+    -webkit-backdrop-filter: var(--ds-glass-filter);
+    backdrop-filter: var(--ds-glass-filter);
+    box-shadow:
+      inset 0 0 0 1px var(--ds-glass-border),
+      var(--ds-glass-highlight),
+      var(--ds-glass-shadow);
+  }
+
+  [data-glass] .capsule-primary {
+    background-color: var(--ds-glass-primary-bg);
+    -webkit-backdrop-filter: var(--ds-glass-filter);
+    backdrop-filter: var(--ds-glass-filter);
+    box-shadow:
+      inset 0 0 0 1px var(--ds-glass-primary-border),
+      var(--ds-glass-primary-highlight),
+      var(--ds-glass-shadow);
+  }
+
+  [data-glass] .capsule-primary:hover {
+    background-color: var(--ds-glass-primary-hover);
+  }
+
+  /* Item ativo do menu e aba ativa da faixa: branco quase opaco sobre o vidro */
+  [data-glass] .sidebar .nav-item-active,
+  [data-glass] .sidebar .nav-item-active:hover,
+  [data-glass] .segmented.floating-surface .segmented-item-active {
+    background-color: var(--ds-glass-active);
+  }
+
+  /* Texto secundário sobre o vidro: cor terciária, para manter contraste de 4,5:1 */
+  [data-glass] .floating-surface .text-fg-secondary,
+  [data-glass] .floating-surface .nav-count,
+  [data-glass] .segmented.floating-surface .segmented-item:not(.segmented-item-active):not(:hover),
+  [data-glass] .floating-surface::placeholder {
+    color: var(--ds-glass-text-secondary);
+  }
+
+  /*
+   * Modo "library": a cápsula com camada da biblioteca por trás perde o próprio
+   * desfoque e a sombra externa (a camada já desfoca, refrata e faz a sombra).
+   * Mantém fundo, borda e realce. Cápsula sem camada continua no vidro CSS.
+   */
+  [data-glass='library'] .floating-surface[data-glass-layer] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: inset 0 0 0 1px var(--ds-glass-border), var(--ds-glass-highlight);
+  }
+
+  [data-glass='library'] .capsule-primary[data-glass-layer] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: inset 0 0 0 1px var(--ds-glass-primary-border), var(--ds-glass-primary-highlight);
+  }
+
+  /* Camada da biblioteca: atrás das cápsulas, sem receber clique */
+  [data-glass='library'] .topbar {
+    position: relative;
+  }
+
+  [data-glass='library'] .topbar-start,
+  [data-glass='library'] .topbar-end {
+    position: relative;
+    z-index: 1;
+  }
+
+  [data-glass='library'] .glass-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    isolation: isolate;
+    pointer-events: none;
+  }
+
+  /* A biblioteca grava uma sombra forte direto no elemento; troca pela da referência */
+  [data-glass='library'] .glass-layer .glass {
+    box-shadow: var(--ds-glass-shadow) !important;
+  }
+
+  /*
+   * Camadas de escurecimento da biblioteca (só usadas com overLight). Ela as
+   * apaga com opacity-0, que o nosso Tailwind não gera; se bg-black passar a
+   * ser gerado, ficariam pretas. Escondidas aqui por precaução.
+   */
+  [data-glass='library'] .glass-layer > .bg-black {
+    display: none;
+  }
+}

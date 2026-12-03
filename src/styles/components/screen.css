@@ -152,6 +152,10 @@
   }
 
   /* Aviso flutuante: superfície branca, borda fina no lugar da sombra, texto neutro */
+  .toast-surface {
+    background-color: var(--ds-surface);
+  }
+
   .toast {
     display: flex;
     align-items: center;

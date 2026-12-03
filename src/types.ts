@@ -10,8 +10,7 @@ export type TableType =
   | 'Depositos_Klabin'
   | 'Gestao_Clientes'
   | 'Vendas'
-  | 'Produtos'
-  | 'Frete';
+  | 'Produtos';
 
 /**
  * PDF anexado a uma carga. Vive somente neste computador (pasta de dados do aplicativo) e NÃO

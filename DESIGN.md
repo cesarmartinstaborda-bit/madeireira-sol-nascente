@@ -115,10 +115,13 @@ mudar a janela em `electron.js`.
 
 ### Superfície flutuante
 
-O material do menu, das cápsulas e do aviso flutuante vem só de
-`floating-surface`, hoje branco sólido (`--ds-floating-bg`). As outras classes
-(`sidebar`, `capsule`, `segmented`, `search`, `toast`) cuidam só da geometria.
-Não repita `background-color`, sombra ou `backdrop-filter` nelas.
+O material do menu e das cápsulas vem só de `floating-surface` (e de
+`capsule-primary` na cápsula azul). No modo sólido é branco (`--ds-floating-bg`);
+com o vidro ligado, as regras de `src/styles/components/glass.css` trocam esse
+material (veja "Liquid Glass"). As outras classes (`sidebar`, `capsule`,
+`segmented`, `search`) cuidam só da geometria. Não repita `background-color`,
+sombra ou `backdrop-filter` nelas. O aviso flutuante não usa `floating-surface`:
+tem `toast-surface`, sempre sólido.
 
 ### Cápsulas da faixa
 
@@ -336,13 +339,14 @@ Sucesso em texto secundário, sem verde; erro em `text-danger`; alerta real em
 ### Aviso flutuante (toast)
 
 ```tsx
-<div className="toast fixed bottom-5 right-5 z-60 floating-surface">
+<div className="toast toast-surface fixed bottom-5 right-5 z-60">
   <span>{toastMessage}</span>
 </div>
 ```
 
-- Superfície flutuante branca, borda fina `divider-strong` no lugar de sombra,
-  raio de campo (12px; pílula não serve para mensagens longas).
+- Superfície branca e sólida (`toast-surface`), mesmo com o vidro ligado; borda
+  fina `divider-strong` no lugar de sombra; raio de campo (12px; pílula não
+  serve para mensagens longas).
 - Texto primário, 13px, peso médio. Sem ponto, ícone ou cor.
 - Canto inferior direito, acima dos modais (`z-60`), por 3,5 segundos.
 - Todo aviso é neutro: `showToast` não informa o tipo. Para usar o token de
@@ -358,7 +362,7 @@ Sucesso em texto secundário, sem verde; erro em `text-danger`; alerta real em
 - Rótulos em maiúsculas ou com espaçamento entre letras (`uppercase`,
   `tracking-*`).
 - Card dentro de card. Dentro de uma folha, use divisórias e espaço.
-- Sombras fora da folha principal e da aba ativa.
+- Sombras fora da folha principal, da aba ativa e das superfícies de vidro.
 - Vidro, transparência ou `backdrop-filter` fora de `floating-surface`.
 - Gradientes ou brilhos decorativos fora do fundo global.
 - `font-mono` para números.
@@ -408,11 +412,89 @@ Fora do escopo do design também: os utilitários de PDF e imagem
 (`src/utils/pdfVisualStyle.ts`, `src/utils/maoDeObraImage.ts`), os PDFs e o
 DANFE, que têm paleta própria.
 
-## Próxima etapa: Liquid Glass
+## Liquid Glass
 
-A Parte A (interface no tema claro) está concluída. A próxima etapa aplica o
-Liquid Glass só à classe `floating-surface`: menu lateral, cápsulas da faixa e
-aviso flutuante. Folhas, tabelas, campos e diálogos continuam brancos e
-sólidos. Como o material está concentrado nessa classe, a troca deve mexer só
-na regra de `floating-surface` em `src/styles/components/shell.css` e nos
-tokens de que ela precisar.
+Vidro translúcido só no menu lateral e nas cápsulas da faixa (aba segmentada,
+busca, cápsulas brancas e a cápsula primária azul). Folhas, tabelas, campos,
+diálogos, o aviso flutuante e o fundo continuam sólidos.
+
+### Interruptor
+
+`GLASS_MODE` em `src/config/glass.ts`:
+
+| Modo | O que faz |
+|---|---|
+| `solid` | Branco sólido, idêntico ao visual anterior ao vidro. Padrão nos testes. |
+| `css` | Vidro só com `backdrop-filter`, nos valores abaixo. |
+| `library` | Vidro CSS mais uma camada decorativa da `liquid-glass-react` atrás de cada cápsula da faixa. O menu fica no vidro CSS. Padrão fora dos testes. |
+
+- Para gerar o app num modo sem editar código:
+  `VITE_GLASS_MODE=css npm run build` (aceita `solid`, `css` e `library`;
+  valor inválido vira `library`). Nos testes o modo é sempre `solid`.
+- Para voltar ao sólido de vez, troque o padrão em `resolveGlassMode` para
+  `'solid'`. Nada de layout muda: o modo só liga ou desliga regras.
+- Como funciona: fora do modo `solid`, a `.app-shell` ganha `data-glass="css"`
+  ou `data-glass="library"`. Todas as regras de vidro ficam presas a esse
+  atributo e dentro de `@media (prefers-reduced-transparency: no-preference)`.
+  Quem pede menos transparência no sistema vê o sólido.
+
+### Valores (tokens `--ds-glass-*` em `tokens.css`)
+
+| Uso | Valor |
+|---|---|
+| Fundo | `rgba(255,255,255,0.46)` |
+| Filtro | `blur(24px) saturate(1.9)` |
+| Borda | 1px `rgba(255,255,255,0.8)`, desenhada com `box-shadow` inset para não mudar medidas |
+| Realce interno | `inset 0 1px 0 rgba(255,255,255,0.95)` |
+| Sombra | `0 8px 24px rgba(40,30,20,0.08)` |
+| Item ativo do menu e aba ativa | `rgba(255,255,255,0.9)` |
+| Texto secundário sobre o vidro | cor terciária `#515154` (`--ds-glass-text-secondary`) |
+| Cápsula primária | fundo `rgba(0,102,204,0.9)` (hover `rgba(0,88,176,0.9)`), borda e realce `rgba(255,255,255,0.35)` |
+
+Sombra suave só existe em superfície de vidro. Folhas continuam com
+`--ds-shadow-sheet`; nada mais ganha sombra.
+
+### Contraste (pior caso)
+
+Atrás do vidro só há o fundo da página com os três brilhos: o conteúdo não
+passa por baixo do menu nem da faixa. Calculado com o vidro a 46% e
+`saturate(1.9)` sobre o fundo com o brilho âmbar, o azul e a sobreposição dos
+dois:
+
+| Texto | Pior contraste |
+|---|---|
+| Primário `#1d1d1f` | 13,1:1 |
+| Terciário `#515154` (rótulos do menu e texto secundário sobre o vidro) | 6,2:1 |
+| Secundário `#6e6e73` (não usado sobre o vidro) | 3,9:1, reprovado; por isso a troca |
+| Branco na cápsula azul a 90% | 4,7:1 |
+| Primário sobre o item ativo a 90% | 16,1:1 |
+
+### Camada da biblioteca (modo `library`)
+
+- `TopBarGlass` (`src/components/shell/GlassSurface.tsx`), montado no `Header`,
+  acha as cápsulas dentro de `.topbar-start` e `.topbar-end` e põe uma
+  instância da biblioteca atrás de cada uma, numa camada `aria-hidden` que não
+  recebe clique. As telas não mudam e as cápsulas continuam sendo os mesmos
+  elementos, com o mesmo foco e eventos.
+- Uma instância por cápsula visível (normalmente de 4 a 7). Uma por grupo
+  pintaria vidro também nos espaços entre as cápsulas.
+- A biblioteca centraliza o vidro com `translate(-50%, -50%)` e só mede o
+  próprio tamanho ao montar. Por isso recebe o centro da cápsula e é recriada
+  quando o tamanho muda. Um `ResizeObserver` por cápsula e um
+  `MutationObserver` na faixa disparam uma única medição por quadro; os dois
+  são desligados ao desmontar. Cápsula cortada pelo fim de `.topbar-start` não
+  ganha camada.
+- Mouse parado (`globalMousePos` e `mouseOffset` fixos em zero): nenhuma
+  instância escuta o mouse. `elasticity` 0 e sem `onClick`: sem deformação nem
+  brilho de clique.
+- A cápsula com camada perde o próprio `backdrop-filter` e a sombra externa (a
+  camada já desfoca, refrata e faz a sombra) e fica com fundo, borda e realce.
+  Se a biblioteca não aparecer, a cápsula continua legível.
+- A sombra que a biblioteca grava no elemento é trocada pela de
+  `--ds-glass-shadow` com `!important`, só dentro de `.glass-layer`.
+- Parâmetros em `GLASS_LIBRARY_PARAMS`: `blurAmount` 0,625 (24px),
+  `saturation` 190, `displacementScale` 20, `aberrationIntensity` 0,5,
+  `elasticity` 0, `mode` `standard`, `overLight` falso, `padding` 0,
+  `cornerRadius` 999. São provisórios até o teste visual no app.
+- O menu fica no vidro CSS: é alto e fixo, e a biblioteca teria de ser recriada
+  a cada redimensionamento da janela.

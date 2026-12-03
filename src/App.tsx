@@ -5,6 +5,7 @@ import { ConfirmModal } from './components/ConfirmModal';
 import { DashboardOverview } from './components/DashboardOverview';
 import { Header } from './components/Header';
 import { TopBarProvider } from './components/shell/TopBar';
+import { glassRootProps } from './config/glass';
 import { getPendingFreightTotal } from './utils/freightUtils';
 import { HistoricoDashboard } from './components/HistoricoDashboard';
 import { KlabinDashboard } from './components/KlabinDashboard';
@@ -376,7 +377,7 @@ export default function App() {
   return (
     <AttachmentHandlersContext.Provider value={attachmentHandlers}>
     <TopBarProvider>
-    <div className="app-shell">
+    <div className="app-shell" {...glassRootProps()}>
       {/* Left Sidebar Navigation - 5 Modules Only */}
       <Sidebar
         activeTable={activeTable}
@@ -584,7 +585,7 @@ export default function App() {
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="toast fixed bottom-5 right-5 z-60 floating-surface">
+        <div className="toast toast-surface fixed bottom-5 right-5 z-60">
           <span>{toastMessage}</span>
         </div>
       )}
