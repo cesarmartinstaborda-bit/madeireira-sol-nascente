@@ -88,10 +88,10 @@ describe('Histórico — separação por competência do módulo Klabin', () => 
     // Histórico agora lista a competência fechada com os totais corretos.
     navigate(/^Histórico/);
     expect(within(document.querySelector('aside')!).getByRole('button', { name: /^Histórico/ }).textContent).toContain('2');
-    const card = screen.getByText('Agosto de 2026').closest('button')!;
+    const card = screen.getByText('Agosto de 2026').closest('tr')!;
     expect(within(card).getByText('R$ 800,00')).toBeTruthy(); // saldo da competência: 1000 depósito - 200 abatido
     fireEvent.click(card);
-    expect(screen.getByText('Registro de Cargas (1)')).toBeTruthy();
+    expect(screen.getByText('Registro de cargas (1)')).toBeTruthy();
     expect(screen.getAllByText('Depósitos Klabin (1)').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Adicionar Carga' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Novo Depósito' })).toBeNull();

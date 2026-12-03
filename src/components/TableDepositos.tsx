@@ -43,7 +43,7 @@ export const TableDepositos: React.FC<TableDepositosProps> = ({
         <h2 className="sheet-heading">
           <span>Depósitos Klabin ({filtered.length})</span>
           <span className="font-normal text-fg-secondary">
-            Total Depósitos e Adiantamentos Recebidos{' '}
+            Total de depósitos e adiantamentos recebidos{' '}
             <span className="font-semibold text-fg tabular-nums">{formatCurrency(totalDeposits)}</span>
           </span>
         </h2>

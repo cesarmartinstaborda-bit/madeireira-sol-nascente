@@ -375,7 +375,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
                     {!selectedProductId && <option value="">Selecione um produto...</option>}
                     {displayProducts.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} {p.status === 'INACTIVE' ? '(INATIVO)' : ''} — R$ {p.referencePrice}/{p.unitOfMeasure || 'ton'}
+                        {p.name} {p.status === 'INACTIVE' ? '(inativo)' : ''} — R$ {p.referencePrice}/{p.unitOfMeasure || 'ton'}
                       </option>
                     ))}
                   </select>
@@ -436,7 +436,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
                       <option value="">Selecione um motorista cadastrado...</option>
                       {displayDrivers.map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.name} — Placa: {d.licensePlate} {d.status === 'INACTIVE' ? '(INATIVO)' : ''}
+                          {d.name} — Placa: {d.licensePlate} {d.status === 'INACTIVE' ? '(inativo)' : ''}
                         </option>
                       ))}
                     </select>

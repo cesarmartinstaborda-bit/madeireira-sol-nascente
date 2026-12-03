@@ -114,7 +114,7 @@ describe('App — contratos entre abas', () => {
     click('Salvar Carga');
     expect(JSON.parse(localStorage.getItem('klabin_base_app_database_v1')!).Cargas).toHaveLength(2);
     navigate(/Painel Consolidado/);
-    expect(screen.getByText('Últimas Movimentações Operacionais')).toBeTruthy();
+    expect(screen.getByText('Últimas movimentações operacionais')).toBeTruthy();
   });
 
   it('quitação e reversão de venda persistem ao navegar e recarregar', () => {
@@ -180,7 +180,7 @@ describe('App — contratos entre abas', () => {
     view.unmount();
     localStorage.setItem('app_last_active_table', 'inexistente');
     render(<App />);
-    expect(screen.getByText('Últimas Movimentações Operacionais')).toBeTruthy();
+    expect(screen.getByText('Últimas movimentações operacionais')).toBeTruthy();
   });
 });
 

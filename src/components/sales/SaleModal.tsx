@@ -130,7 +130,7 @@ export function SaleModal({ model }: Props) {
                       {!vendaProductId && <option value="">Selecione um produto...</option>}
                       {displayVendaProducts.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.name} {p.status === 'INACTIVE' ? '(INATIVO)' : ''} — R$ {p.referencePrice}/{p.unitOfMeasure || 'ton'}
+                          {p.name} {p.status === 'INACTIVE' ? '(inativo)' : ''} — R$ {p.referencePrice}/{p.unitOfMeasure || 'ton'}
                         </option>
                       ))}
                     </select>

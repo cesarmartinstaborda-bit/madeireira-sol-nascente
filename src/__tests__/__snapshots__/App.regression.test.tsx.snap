@@ -268,8 +268,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "7414e31b9a4bc0e31d6d95893dd3b533805df87a2e161c7026a1e64c297b053e",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00Painel ConsolidadoVisão unificada de saldos, cargas, fretes e movimentaçõesSaldo Operacional Livre KlabinR$ 800,00Total Depósitos (R$ 1.000,00) − Total Cargas Abatidas (R$ 200,00)Módulo KlabinClientes & VendasVolume Florestal2,00 Ton1 cargas lançadasTotal de CargasR$ 200,00Abatido: R$ 200,00Depósitos KlabinR$ 1.000,001 adiantamentos creditadosFretes a PagarR$ 75,00Quitados: R$ 0,00Visão IntegradaDemonstrativo de CaixaVolumes por MadeiraConsolidação Operacional & FinanceiraFechamento de CompetênciasBloqueie meses encerrados para proteger lançamentos de cargas e depósitos contra alterações.setembro de 2026Abertoagosto de 2026AbertoÚltimas Movimentações OperacionaisVenda Direta: Cliente TestePinus Teste (3 un/ton)R$ 300,0022/08/2026Depósito / Adiantamento KlabinDepósito de testeR$ 1.000,0021/08/2026Carga: Klabin (Pinus Teste)2,00 Ton - NF S/NR$ 200,0020/08/2026",
+  "html": "983d526b03f3d8f73b90c53a0262f3ce8e6c929ff588cf5708e8df2d19bc56d0",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVisão integradaDemonstrativo de caixaVolumes por madeiraClientes & ProdutosKlabinPainel ConsolidadoSaldo livreR$ 800,00KlabinDepósitosR$ 1.000,00Total de cargasR$ 200,00AbatidoR$ 200,00FretesFretes a pagarR$ 75,00Fretes quitadosR$ 0,00VolumeVolume florestal2,00 TonCargas lançadas11 adiantamentos creditadosFechamento de competênciasBloqueie meses encerrados para proteger lançamentos de cargas e depósitos contra alterações.setembro de 2026Abertoagosto de 2026AbertoÚltimas movimentações operacionaisVenda Direta: Cliente TestePinus Teste (3 un/ton)R$ 300,0022/08/2026Depósito / Adiantamento KlabinDepósito de testeR$ 1.000,0021/08/2026Carga: Klabin (Pinus Teste)2,00 Ton - NF S/NR$ 200,0020/08/2026",
 }
 `;
 

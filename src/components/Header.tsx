@@ -6,7 +6,7 @@ import { User } from 'firebase/auth';
 import { initAuth, googleSignIn, googleSignOut, getCurrentGoogleUser } from '../utils/googleAuth';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { TopBarTarget } from './shell/TopBar';
-import { isKlabinRoute } from './shell/screenRoutes';
+import { showsBalanceStat } from './shell/screenRoutes';
 import { GOOGLE_DRIVE_UI_VISIBLE } from '../config/hiddenFeatures';
 
 interface HeaderProps {
@@ -92,7 +92,7 @@ export const Header: React.FC<HeaderProps> = ({
         )}
 
         {/* Klabin Free Balance — na tela Klabin o saldo já aparece no número de destaque */}
-        {!isKlabinRoute(activeTable) && (
+        {!showsBalanceStat(activeTable) && (
           <div className="capsule floating-surface">
             <Wallet className="w-4 h-4 text-fg-secondary" />
             <span className="text-fg-secondary">Saldo Livre Klabin</span>

@@ -282,6 +282,43 @@ de destaque e a folha com a tabela.
   `ScreenHeader`: uma linha de 13px em cor secundária abaixo do grupo
   (`stat-footnote`). Exemplo: "30,00 t · Mão de obra R$ 3.200,00 · Tora R$ 3.400,00".
 - `testId` num item vira `data-testid` do valor, para testes que conferem o número.
+- O saldo livre é número de destaque na Klabin e no Painel. Nessas telas a
+  cápsula global de saldo some (`showsBalanceStat`, em `shell/screenRoutes.ts`),
+  para o saldo aparecer uma única vez.
+
+### Grupos de números secundários
+
+Para telas com muitos números (o Painel), use `sections` do `ScreenHeader`
+abaixo do número principal:
+
+```tsx
+<ScreenHeader
+  title="Painel Consolidado"
+  stats={[{ label: 'Saldo livre', value: formatBRL(saldo), size: 'lg' }]}
+  sections={[
+    {
+      label: 'Fretes',
+      onOpen: () => onNavigate('Motoristas'),
+      openLabel: 'Abrir Gestão de Motoristas',
+      items: [
+        { label: 'Fretes a pagar', value: formatBRL(aPagar), size: 'md' },
+        { label: 'Fretes quitados', value: formatBRL(quitados), size: 'md' },
+      ],
+    },
+  ]}
+/>
+```
+
+- Cada grupo tem o rótulo do assunto em sentence case (13px, semibold, com
+  divisória abaixo) e valores de 28px (`stat-sections`, `stat-section`).
+- Os grupos ficam lado a lado e quebram linha sozinhos. Sem cartão, sem ícone e
+  sem cor de significado.
+- Com `onOpen`, o grupo inteiro vira um botão que leva à tela de origem dos
+  números. O indicativo é discreto: sublinhado no rótulo e seta em cor secundária
+  ao passar o mouse, com contorno azul no foco de teclado. Dê um `openLabel`.
+- Contagens e números de apoio continuam no `footnote`.
+- `before` coloca uma ação discreta acima do título, como "Voltar ao Histórico"
+  em `text-action`.
 
 ### Folha com tabela
 

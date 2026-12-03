@@ -83,16 +83,17 @@ afterEach(() => {
 });
 
 describe('Saldo Livre Klabin — mesma fonte em todos os consumidores', () => {
-  it('Header, card do Klabin e Configurações mostram o mesmo valor, ignorando a competência trancada', () => {
+  it('Painel, Klabin e Configurações mostram o mesmo valor, ignorando a competência trancada', () => {
     localStorage.setItem('klabin_base_app_database_v1', JSON.stringify(twoCompetencyDatabase(['2026-08'])));
     render(<App />);
 
     // O valor do bug (banco inteiro) não deve aparecer em lugar nenhum da UI.
     expect(screen.queryAllByText(WHOLE_DATABASE_BUG_VALUE)).toHaveLength(0);
 
-    // Cabeçalho (sempre montado).
+    // Painel: o saldo aparece uma única vez, no número de destaque (a cápsula da faixa fica escondida).
     const header = document.querySelector('header')!;
-    expect(within(header).getByText(OPEN_ONLY)).toBeTruthy();
+    expect(statValues(OPEN_ONLY)).toHaveLength(1);
+    expect(within(header).queryByText(OPEN_ONLY)).toBeNull();
 
     // Card do módulo Klabin.
     navigate(/^Klabin/);
@@ -118,8 +119,10 @@ describe('Saldo Livre Klabin — mesma fonte em todos os consumidores', () => {
     localStorage.setItem('klabin_base_app_database_v1', JSON.stringify(twoCompetencyDatabase(['2026-08'])));
     render(<App />);
 
+    // Painel: saldo só no número de destaque.
     const header = document.querySelector('header')!;
-    expect(within(header).getByText(OPEN_ONLY)).toBeTruthy();
+    expect(statValues(OPEN_ONLY)).toHaveLength(1);
+    expect(within(header).queryByText(OPEN_ONLY)).toBeNull();
 
     // Reabre agosto via Configurações > Ciclos (mesmo fluxo real do usuário).
     navigate(/Configurações e Ajustes/);
@@ -131,7 +134,7 @@ describe('Saldo Livre Klabin — mesma fonte em todos os consumidores', () => {
     const confirmButtons = screen.getAllByRole('button', { name: 'Reabrir ciclo' });
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 
-    // Com tudo aberto, o saldo correto passa a ser a soma das duas competências.
+    // Com tudo aberto, o saldo correto passa a ser a soma das duas competências (cápsula visível em Configurações).
     expect(within(header).getByText(ALL_OPEN)).toBeTruthy();
 
     navigate(/^Klabin/);

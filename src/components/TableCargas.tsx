@@ -64,7 +64,7 @@ export const TableCargas: React.FC<TableCargasProps> = ({
   return (
     <div>
       <div className="sheet overflow-x-auto">
-        {readOnly && <h2 className="sheet-heading">Registro de Cargas ({filteredRecords.length})</h2>}
+        {readOnly && <h2 className="sheet-heading">Registro de cargas ({filteredRecords.length})</h2>}
         <table className="data-table">
           <thead>
             <tr className="table-head">
