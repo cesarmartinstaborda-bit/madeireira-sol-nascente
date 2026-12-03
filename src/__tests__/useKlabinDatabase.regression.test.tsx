@@ -91,7 +91,8 @@ it('no login, refaz a restauração pendente com o banco local antes de qualquer
   });
   renderHook(() => useKlabinDatabase());
   await vi.waitFor(() => expect(cloud.flush).toHaveBeenCalledTimes(1));
-  expect(cloud.restore).toHaveBeenCalledWith(expect.objectContaining({ Cargas: sanitizeDatabase(regressionDatabase()).Cargas }));
+  // Marcador antigo (só a data): sem escopo, a nova tentativa vale para todas as coleções.
+  expect(cloud.restore).toHaveBeenCalledWith(expect.objectContaining({ Cargas: sanitizeDatabase(regressionDatabase()).Cargas }), undefined);
   expect(cloud.seed).not.toHaveBeenCalled();
 });
 

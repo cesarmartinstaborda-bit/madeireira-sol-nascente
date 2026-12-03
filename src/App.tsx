@@ -29,7 +29,9 @@ import { formatMonthYearBR, isMonthLocked } from './utils/formatters';
 import { filterTicketsByStatus } from './utils/maoDeObra';
 import { splitKlabinRecordsByCompetency } from './utils/klabinBalance';
 import { mergeAppSettings } from './utils/settings/mergeAppSettings';
-import { createAutoBackup, saveDatabase, validateAndSanitizeBackupJSON } from './utils/storage';
+import { createAutoBackup, saveDatabase } from './utils/storage';
+import type { ParsedBackup } from './utils/backup/backupFile';
+import { performRestore, type RestoreOutcome } from './utils/backup/backupRestore';
 
 type CadastroKind = 'cliente' | 'produto' | 'motorista';
 const CADASTRO_LABELS: Record<CadastroKind, string> = {
@@ -286,49 +288,19 @@ export default function App() {
     else handleDeleteDriver(target.id);
   };
 
-  // Authoritative Restore Backup (invoked from Configuracoes auto-backups)
-  const handleRestoreBackup = async (
-    importedData: any,
-    backupInfo?: { filename?: string; timestamp?: string; skipConfirm?: boolean }
-  ) => {
-    const result = validateAndSanitizeBackupJSON(importedData);
-    if (!result.isValid || !result.sanitizedDb) {
-      showToast(`Erro na validação do backup: ${result.errorMessage || 'Formato de arquivo inválido.'}`);
-      return;
-    }
-
-    if (!backupInfo?.skipConfirm) {
-      const dateStr = backupInfo?.timestamp
-        ? new Date(backupInfo.timestamp).toLocaleString('pt-BR')
-        : (backupInfo?.filename || 'no arquivo selecionado');
-
-      const confirmed = window.confirm(
-        `Restaurar este backup substituirá os dados atuais pelo estado salvo em ${dateStr}.\n\nDeseja continuar?`
-      );
-      if (!confirmed) return;
-    }
-
-    // Save a safety backup of current state BEFORE applying restore
-    createAutoBackup(database, { force: true });
-
-    // Backups anteriores ao módulo Mão de Obra não têm essas listas: a restauração
-    // mantém os dados atuais do módulo em vez de apagá-los (inclusive na nuvem).
-    const cleanDb = { ...result.sanitizedDb };
-    for (const key of ['MaoDeObra_Tickets'] as const) {
-      if (!Array.isArray(importedData?.[key])) (cleanDb as any)[key] = database[key] || [];
-    }
-
-    // Apply local state without triggering additional auto-backup
-    saveDatabase(cleanDb, { createBackup: false });
-    setDatabase(cleanDb);
-
-    // Authoritatively sync with Firestore (deleting remote orphaned docs, updating existing)
-    const syncRes = await restoreFirestoreAuthoritatively(cleanDb);
-    if (syncRes.success) {
-      showToast('Backup restaurado com sucesso.');
-    } else {
-      showToast('Os dados foram restaurados localmente, mas ocorreu uma falha ao sincronizar com o Firebase. A sincronização será refeita automaticamente no próximo login.');
-    }
+  // Restauração de backup (arquivo, cópias automáticas e Google Drive). A validação, a
+  // montagem e a ordem segura das etapas ficam em utils/backup/backupRestore.
+  const handleRestoreBackup = async (backup: ParsedBackup): Promise<RestoreOutcome> => {
+    const outcome = await performRestore({
+      current: database,
+      backup,
+      createSafetyBackup: (current) => createAutoBackup(current, { force: true }),
+      persist: (restored) => saveDatabase(restored, { createBackup: false }),
+      apply: setDatabase,
+      syncCloud: (restored, scope) => restoreFirestoreAuthoritatively(restored, scope),
+    });
+    showToast(outcome.message);
+    return outcome;
   };
 
   // Export CSV for active table

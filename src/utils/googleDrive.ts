@@ -1,5 +1,6 @@
 import { getAccessToken } from './googleAuth';
 import { KlabinDatabase } from '../types';
+import { withBackupMarker } from './backup/backupFile';
 
 export interface DriveFileItem {
   id: string;
@@ -269,7 +270,7 @@ export async function uploadBackupToDrive(database: KlabinDatabase): Promise<Dri
   const payload = {
     version: '1.0.0',
     exportTimestamp: now.toISOString(),
-    database,
+    database: withBackupMarker(database, now),
     metadata: {
       generatedBy: 'Madeireira Sol Nascente - Google Drive Sync',
       environment: 'Web / Cloud',

@@ -1,6 +1,7 @@
 import { AlertCircle, AlertTriangle, CheckCircle2, Clock, Download, FileText, Globe, HardDrive, Plus, RefreshCw, Upload, Wifi, WifiOff, XCircle } from 'lucide-react';
 import { formatDateTimeBR } from '../../utils/formatters';
 import { downloadBackupEntry } from '../../utils/storage';
+import { inspectAutoBackupEntry } from '../../utils/backup/backupFile';
 import type { useSettingsController } from './useSettingsController';
 
 type Props = {
@@ -268,7 +269,7 @@ export function BackupSettingsPanel({ model }: Props) {
                           prepareRestoreModal(
                             'Restaurar Backup Automático',
                             `Cópia de ${formatDateTimeBR(b.timestamp)}`,
-                            b.data
+                            inspectAutoBackupEntry(b)
                           )
                         }
                         className="px-3 py-1.5 bg-amber-950/40 hover:bg-amber-900/50 text-amber-300 border border-amber-800/60 rounded-lg text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer"

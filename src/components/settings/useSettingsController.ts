@@ -2,6 +2,8 @@ import { Building2, CalendarDays, Database, HardDrive, Smartphone, Trees, Truck 
 import React, { useEffect, useRef, useState } from 'react';
 import { AppSettings, CompanySettings, CyclesSettings, FreightSettings, KlabinDatabase, KlabinSettings, MotoristaRecord, } from '../../types';
 import { formatBRLCurrencyInput, formatMonthYearBR, maskCNPJ, parseBRLCurrency } from '../../utils/formatters';
+import type { ParsedBackup } from '../../utils/backup/backupFile';
+import type { RestoreOutcome } from '../../utils/backup/backupRestore';
 import { useBackupSettings } from './useBackupSettings';
 
 export type SettingsSubTab =
@@ -50,7 +52,7 @@ export interface ConfiguracoesAjustesProps {
   onUpdateCustomLogo: (logoBase64: string | undefined) => void;
   onToggleLockMonth?: (monthKey: string) => void;
   freightRatePerTon?: number;
-  onRestoreBackup?: (backupData: KlabinDatabase, backupInfo?: { filename?: string; timestamp?: string; skipConfirm?: boolean }) => void | Promise<void>;
+  onRestoreBackup?: (backup: ParsedBackup) => Promise<RestoreOutcome>;
 }
 
 

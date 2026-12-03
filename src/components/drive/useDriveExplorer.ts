@@ -5,11 +5,15 @@ import { generateConsolidatedReportPdf } from '../../utils/consolidatedReportPdf
 import { buildDriveCSVExports } from '../../utils/exports/driveCSVExports';
 import { getCurrentGoogleUser, googleSignIn, googleSignOut, initAuth, } from '../../utils/googleAuth';
 import { deleteDriveFile, downloadDriveFileText, DRIVE_FOLDERS, DriveFileItem, listDriveFiles, uploadBackupToDrive, uploadFileToDrive } from '../../utils/googleDrive';
-import { validateAndSanitizeBackupJSON } from '../../utils/storage';
+import { parseBackupText, type ParsedBackup } from '../../utils/backup/backupFile';
 
 export interface GoogleDriveExplorerProps {
   database: KlabinDatabase;
-  onRestoreDatabase: (restoredDb: KlabinDatabase) => void;
+  /**
+   * Recebe um backup já baixado e validado; a confirmação e a restauração ficam com quem
+   * chama. Devolve o motivo quando o backup é recusado.
+   */
+  onReviewBackup: (backup: ParsedBackup, fileName: string) => string | null;
   onShowToast: (message: string) => void;
 }
 
@@ -17,7 +21,7 @@ export interface GoogleDriveExplorerProps {
 /** Keeps state and effects mounted for the same lifetime as GoogleDriveExplorer. */
 export function useDriveExplorer({
   database,
-  onRestoreDatabase,
+  onReviewBackup,
   onShowToast,
 }: GoogleDriveExplorerProps) {
   const [user, setUser] = useState<User | null>(() => getCurrentGoogleUser());
@@ -32,6 +36,8 @@ export function useDriveExplorer({
   const [isUploadingCustom, setIsUploadingCustom] = useState<boolean>(false);
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<DriveFileItem | null>(null);
   const [restoreConfirmTarget, setRestoreConfirmTarget] = useState<DriveFileItem | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  useEffect(() => setRestoreError(null), [restoreConfirmTarget]);
   const [appFolderId, setAppFolderId] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<'ALL' | 'BACKUPS' | 'DOCS'>('ALL');
 
@@ -231,26 +237,25 @@ export function useDriveExplorer({
     }
   };
 
-  // Restore database from Drive JSON file
+  // Baixa e valida o backup; a restauração só acontece depois, no diálogo de confirmação.
   const handleConfirmRestore = async () => {
     if (!restoreConfirmTarget) return;
 
+    setRestoreError(null);
     try {
       const jsonText = await downloadDriveFileText(restoreConfirmTarget.id);
-      const parsed = JSON.parse(jsonText);
-      const dbPayload = parsed.database || parsed;
-
-      const validation = validateAndSanitizeBackupJSON(dbPayload);
-      if (!validation.isValid || !validation.sanitizedDb) {
-        onShowToast(`Falha ao restaurar backup: ${validation.errorMessage || 'Formato de arquivo inválido.'}`);
+      const parsed = parseBackupText(jsonText);
+      const rejection = parsed.ok ? onReviewBackup(parsed.backup, restoreConfirmTarget.name) : parsed.error;
+      if (rejection) {
+        setRestoreError(`Backup recusado: ${rejection}`);
+        onShowToast(`Backup recusado: ${rejection}`);
         return;
       }
-      onRestoreDatabase(validation.sanitizedDb);
-      onShowToast(`Banco de dados restaurado com sucesso a partir de "${restoreConfirmTarget.name}"!`);
       setRestoreConfirmTarget(null);
     } catch (err: any) {
-      console.error('[GoogleDrive] Erro ao restaurar:', err);
-      onShowToast(`Falha ao restaurar backup: ${err.message}`);
+      console.error('[GoogleDrive] Erro ao baixar backup:', err);
+      setRestoreError(`Falha ao baixar o backup: ${err.message}`);
+      onShowToast(`Falha ao baixar o backup: ${err.message}`);
     }
   };
 
@@ -314,6 +319,7 @@ export function useDriveExplorer({
     deleteConfirmTarget,
     handleConfirmDelete,
     restoreConfirmTarget,
+    restoreError,
     handleConfirmRestore,
   };
 }

@@ -1,6 +1,7 @@
 import { KlabinDatabase } from '../types';
 import { initialKlabinData } from '../data/initialData';
 import { sanitizeDatabase } from './storage/sanitizeDatabase';
+import { withBackupMarker } from './backup/backupFile';
 export { sanitizeDatabase } from './storage/sanitizeDatabase';
 
 const STORAGE_KEY = 'klabin_base_app_database_v1';
@@ -87,12 +88,14 @@ let lastAutoBackupAt = 0;
  * Saves a timestamped backup copy and maintains only the last 5 backups.
  * Throttled to at most one write per AUTO_BACKUP_MIN_INTERVAL_MS unless forced.
  * Prevents duplicate backups when state is identical to the latest backup.
+ * Returns `false` only when the copy could not be written; a skipped duplicate or a
+ * throttled call returns `true` because an equal copy already exists or none was due.
  */
-export function createAutoBackup(cleanData: KlabinDatabase, options: { force?: boolean } = {}): void {
+export function createAutoBackup(cleanData: KlabinDatabase, options: { force?: boolean } = {}): boolean {
   try {
     const nowMs = Date.now();
     if (!options.force && nowMs - lastAutoBackupAt < AUTO_BACKUP_MIN_INTERVAL_MS) {
-      return;
+      return true;
     }
     lastAutoBackupAt = nowMs;
 
@@ -104,7 +107,7 @@ export function createAutoBackup(cleanData: KlabinDatabase, options: { force?: b
     if (currentBackups.length > 0) {
       const latestCanonical = getCanonicalDatabaseString(currentBackups[0].data);
       if (latestCanonical === currentCanonical) {
-        return;
+        return true;
       }
     }
 
@@ -120,8 +123,10 @@ export function createAutoBackup(cleanData: KlabinDatabase, options: { force?: b
     const updatedBackups = [newEntry, ...currentBackups.filter((b) => b.filename !== filename)].slice(0, 5);
 
     localStorage.setItem(AUTO_BACKUPS_KEY, JSON.stringify(updatedBackups));
+    return true;
   } catch (error) {
     console.error('Failed to create automatic backup:', error);
+    return false;
   }
 }
 
@@ -182,18 +187,21 @@ export function loadDatabase(): KlabinDatabase {
   }
 }
 
+/** Returns `false` when the database could not be written to localStorage. */
 export function saveDatabase(
   data: KlabinDatabase,
   options: { createBackup?: boolean } = {}
-): void {
+): boolean {
   try {
     const clean = sanitizeDatabase(data);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
     if (options.createBackup) {
       createAutoBackup(clean);
     }
+    return true;
   } catch (error) {
     console.error('Failed to save database to localStorage:', error);
+    return false;
   }
 }
 
@@ -207,8 +215,7 @@ export function resetDatabaseToDefault(): KlabinDatabase {
  * Downloads the exact content and filename of a specific historical backup entry
  */
 export function downloadBackupEntry(backup: AutoBackupEntry): void {
-  const cleanExport = sanitizeDatabase(backup.data);
-  const jsonStr = JSON.stringify(cleanExport, null, 2);
+  const jsonStr = JSON.stringify(withBackupMarker(backup.data, backup.timestamp), null, 2);
   const blob = new Blob([jsonStr], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -220,8 +227,7 @@ export function downloadBackupEntry(backup: AutoBackupEntry): void {
 
 export function exportDatabaseJSON(data: KlabinDatabase): void {
   // Clean & normalize core entities for JSON export with standard Madeireira filename
-  const cleanExport = sanitizeDatabase(data);
-  const jsonStr = JSON.stringify(cleanExport, null, 2);
+  const jsonStr = JSON.stringify(withBackupMarker(data, new Date()), null, 2);
   const blob = new Blob([jsonStr], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

@@ -26,7 +26,7 @@ beforeEach(() => {
 afterEach(cleanup);
 describe('Google Drive — operações da tela com fronteiras simuladas', () => {
   it('preserva login cancelado, lista sem duplicação, filtros, logout e unsubscribe', async () => {
-    const view = render(<GoogleDriveExplorer database={regressionDatabase()} onRestoreDatabase={restore} onShowToast={toast} />);
+    const view = render(<GoogleDriveExplorer database={regressionDatabase()} onReviewBackup={restore} onShowToast={toast} />);
     auth.signIn.mockRejectedValueOnce({ code: 'auth/popup-closed-by-user' });
     click('Conectar Google Drive');
     await waitFor(() => expect(auth.signIn).toHaveBeenCalledTimes(1));
@@ -43,19 +43,20 @@ describe('Google Drive — operações da tela com fronteiras simuladas', () => 
     view.unmount(); expect(auth.unsubscribe).toHaveBeenCalledTimes(1);
   });
   it('exporta os cinco CSVs na ordem, pasta e formato existentes e atualiza listagem', async () => {
-    render(<GoogleDriveExplorer database={regressionDatabase()} onRestoreDatabase={restore} onShowToast={toast} />); await connect();
+    render(<GoogleDriveExplorer database={regressionDatabase()} onReviewBackup={restore} onShowToast={toast} />); await connect();
     click(/Exportar CSVs Operacionais/);
     await waitFor(() => expect(drive.upload).toHaveBeenCalledTimes(6));
     const calls = drive.upload.mock.calls.map(([args]) => ({ ...args, name: args.name.replace(/\d{4}-\d{2}-\d{2}/g, 'DATE'), description: args.description.replace(/\d{4}-\d{2}-\d{2}/g, 'DATE') }));
     expect(calls).toMatchSnapshot();
     await waitFor(() => expect(drive.list).toHaveBeenCalledTimes(4));
   });
-  it('restaura JSON envelopado somente após confirmação e mantém exclusão em duas etapas', async () => {
-    render(<GoogleDriveExplorer database={regressionDatabase()} onRestoreDatabase={restore} onShowToast={toast} />); await connect();
+  it('confere JSON envelopado somente após confirmação e mantém exclusão em duas etapas', async () => {
+    render(<GoogleDriveExplorer database={regressionDatabase()} onReviewBackup={restore} onShowToast={toast} />); await connect();
     click('Restaurar'); expect(restore).not.toHaveBeenCalled();
-    click('Confirmar Restauração');
+    click('Baixar e conferir');
     await waitFor(() => expect(restore).toHaveBeenCalledTimes(1));
-    expect(restore.mock.calls[0][0].Depositos_Klabin[0].value).toBe(1000);
+    expect(restore.mock.calls[0][0].data.Depositos_Klabin[0].value).toBe(1000);
+    expect(restore.mock.calls[0][1]).toBe('copia.json');
     fireEvent.click(screen.getAllByTitle('Excluir arquivo do Google Drive')[0]);
     expect(drive.remove).not.toHaveBeenCalled(); click('Cancelar');
     fireEvent.click(screen.getAllByTitle('Excluir arquivo do Google Drive')[0]); click('Sim, Excluir Arquivo');
@@ -65,9 +66,9 @@ describe('Google Drive — operações da tela com fronteiras simuladas', () => 
   it('informa falha ao restaurar JSON inválido sem alterar banco', async () => {
     drive.download.mockResolvedValueOnce('invalido');
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    render(<GoogleDriveExplorer database={regressionDatabase()} onRestoreDatabase={restore} onShowToast={toast} />); await connect();
-    click('Restaurar'); click('Confirmar Restauração');
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringContaining('Falha ao restaurar backup:')));
+    render(<GoogleDriveExplorer database={regressionDatabase()} onReviewBackup={restore} onShowToast={toast} />); await connect();
+    click('Restaurar'); click('Baixar e conferir');
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringContaining('Backup recusado:')));
     expect(restore).not.toHaveBeenCalled();
     vi.restoreAllMocks();
   });
@@ -77,7 +78,7 @@ it.each([true, false])('backup no Drive trata sucesso %s sem alterar o banco loc
   const database = regressionDatabase(); const before = JSON.stringify(database);
   if (!success) drive.backup.mockRejectedValueOnce(new Error('offline simulado'));
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-  render(<GoogleDriveExplorer database={database} onRestoreDatabase={restore} onShowToast={toast} />);
+  render(<GoogleDriveExplorer database={database} onReviewBackup={restore} onShowToast={toast} />);
   await connect(); click(/Salvar Backup JSON/);
   await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringContaining(success ? 'Backup salvo com sucesso' : 'Erro ao salvar backup')));
   expect(drive.backup).toHaveBeenCalledWith(database);
@@ -87,7 +88,7 @@ it.each([true, false])('backup no Drive trata sucesso %s sem alterar o banco loc
 it('erro na listagem informa falha e permite nova tentativa', async () => {
   drive.list.mockRejectedValueOnce(new Error('offline simulado'));
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-  render(<GoogleDriveExplorer database={regressionDatabase()} onRestoreDatabase={restore} onShowToast={toast} />);
+  render(<GoogleDriveExplorer database={regressionDatabase()} onReviewBackup={restore} onShowToast={toast} />);
   await act(async () => auth.listener({ email: 'teste@example.invalid' }, 'fake-token'));
   await waitFor(() => expect(toast).toHaveBeenCalledWith('Erro no Google Drive: offline simulado'));
   fireEvent.click(screen.getByTitle('Atualizar lista do Google Drive'));

@@ -31,6 +31,8 @@ import {
   pendingDeleteIds,
   queueFirestoreDelete,
   readPendingFirestoreDeletes,
+  widenWithPendingRestoreScope,
+  type FirestoreRestoreScope,
 } from './firestorePendingOps';
 import firebaseConfigJson from '../../firebase-applet-config.json';
 
@@ -685,33 +687,42 @@ export function subscribeToFirestore(
  * 7. Resumes snapshot listeners.
  */
 export async function restoreFirestoreAuthoritatively(
-  database: KlabinDatabase
+  database: KlabinDatabase,
+  requestedScope?: FirestoreRestoreScope
 ): Promise<{ success: boolean; error?: any }> {
   // The restored database is the new explicit source of truth. The restore is
   // marked as pending until the server confirms it: without login or connection,
   // local data and queued operations are kept and the restore is retried on the
   // next login (see useKlabinDatabase) instead of being lost.
+  // A scope limits the restore to the collections and settings fields present in the
+  // backup: absent collections are never read, deleted or rewritten. A restore still
+  // pending from before widens the scope so its collections are not forgotten.
+  const scope = widenWithPendingRestoreScope(requestedScope);
+  const inScope = (collectionKey: string) => !scope || scope.collections.includes(collectionKey);
   const firestore = getFirestoreDb();
   if (!firestore) {
     // Local-only mode: there is no cloud to reconcile.
-    writePendingFirestoreUpserts([]);
-    clearAllPendingFirestoreDeletes();
+    writePendingFirestoreUpserts(readPendingFirestoreUpserts().filter((item) => !inScope(item.collection)));
+    for (const item of readPendingFirestoreDeletes()) {
+      if (inScope(item.collection)) clearPendingFirestoreDelete(item.collection, item.id);
+    }
+    if (!scope) clearAllPendingFirestoreDeletes();
     clearPendingFirestoreRestore();
     return { success: true };
   }
-  markPendingFirestoreRestore();
+  markPendingFirestoreRestore(scope);
   // Operations already queued are part of `database` and are written by this restore;
-  // only those may be dropped on success. Newer ones made meanwhile stay queued.
-  const upsertsAtStart = new Set(readPendingFirestoreUpserts().map((item) => JSON.stringify(item)));
-  const deletesAtStart = readPendingFirestoreDeletes();
+  // only those may be dropped on success. Newer ones made meanwhile stay queued, and so
+  // do queued operations of collections outside the scope, which this restore never writes.
+  const upsertsAtStart = new Set(
+    readPendingFirestoreUpserts().filter((item) => inScope(item.collection)).map((item) => JSON.stringify(item))
+  );
+  const deletesAtStart = readPendingFirestoreDeletes().filter((item) => inScope(item.collection));
 
   setFirestoreSyncSuspended(true);
 
   try {
-    const collectionsToSync: {
-      key: FirestoreCollectionKey;
-      records: any[];
-    }[] = [
+    const collectionsToSync = ([
       { key: 'cargas', records: database.Cargas || [] },
       { key: 'depositos', records: database.Depositos_Klabin || [] },
       { key: 'clientes', records: database.Clientes || [] },
@@ -719,18 +730,19 @@ export async function restoreFirestoreAuthoritatively(
       { key: 'produtos', records: database.Produtos || [] },
       { key: 'motoristas', records: database.Motoristas || [] },
       { key: 'maoDeObraTickets', records: database.MaoDeObra_Tickets || [] },
-    ];
+    ] as { key: FirestoreCollectionKey; records: any[] }[]).filter((col) => inScope(col.key));
 
     interface QueuedOp {
       type: 'set' | 'delete';
       colKey: string;
       docId: string;
       data?: any;
+      mergeFields?: string[];
     }
 
     const operations: QueuedOp[] = [];
 
-    // 1. Process all 6 entity collections
+    // 1. Process the entity collections in scope
     for (const col of collectionsToSync) {
       const snap = await getDocs(collection(firestore, col.key));
       const targetIdSet = new Set(col.records.map((r) => String(r.id)));
@@ -768,13 +780,17 @@ export async function restoreFirestoreAuthoritatively(
     // 2. Process Settings (global doc)
     const cleanSettings: Record<string, any> = {};
     if (database.appSettings !== undefined) cleanSettings.appSettings = database.appSettings;
-    if (database.customLogo !== undefined) cleanSettings.customLogo = database.customLogo || null;
-    operations.push({
-      type: 'set',
-      colKey: 'settings',
-      docId: 'global',
-      data: stripUndefinedDeep(cleanSettings),
-    });
+    if (database.customLogo !== undefined || scope) cleanSettings.customLogo = database.customLogo || null;
+    const settingsData = stripUndefinedDeep(cleanSettings);
+    if (!scope) {
+      operations.push({ type: 'set', colKey: 'settings', docId: 'global', data: settingsData });
+    } else {
+      // mergeFields replaces exactly these paths and leaves every other remote field alone.
+      const mergeFields = scope.settingsFields.filter((path) => readFieldPath(settingsData, path) !== undefined);
+      if (mergeFields.length > 0) {
+        operations.push({ type: 'set', colKey: 'settings', docId: 'global', data: settingsData, mergeFields });
+      }
+    }
 
     // 3. Execute queued operations in batches of max 400 (Firestore limit is 500)
     const BATCH_SIZE = 400;
@@ -787,7 +803,7 @@ export async function restoreFirestoreAuthoritatively(
         if (op.type === 'delete') {
           batch.delete(docRef);
         } else {
-          batch.set(docRef, op.data, { merge: true });
+          batch.set(docRef, op.data, op.mergeFields ? { mergeFields: op.mergeFields } : { merge: true });
         }
       }
 
@@ -804,4 +820,9 @@ export async function restoreFirestoreAuthoritatively(
     console.error('[Firestore Error] Falha durante restauração autoritativa:', error);
     return { success: false, error };
   }
+}
+
+/** Reads a dotted Firestore field path such as `appSettings.cycles.lockedMonths`. */
+function readFieldPath(data: Record<string, any>, path: string): unknown {
+  return path.split('.').reduce<any>((value, key) => (value == null ? undefined : value[key]), data);
 }

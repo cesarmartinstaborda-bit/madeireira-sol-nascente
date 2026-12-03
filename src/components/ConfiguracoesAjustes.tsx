@@ -15,7 +15,7 @@ export type { SettingsSubTab } from './settings/useSettingsController';
 
 export const ConfiguracoesAjustes: React.FC<ConfiguracoesAjustesProps> = (props) => {
   const model = useSettingsController(props);
-  const { tabs, activeTab, setActiveTab, database, onRestoreBackup, setBackupFeedback } = model;
+  const { tabs, activeTab, setActiveTab, database, prepareRestoreModal, setBackupFeedback } = model;
   return (<div className="space-y-6">
       {/* Module Title Header */}
       <div className="glass-card-static p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -79,13 +79,9 @@ export const ConfiguracoesAjustes: React.FC<ConfiguracoesAjustesProps> = (props)
       {activeTab === 'GOOGLE_DRIVE' && (
         <GoogleDriveExplorer
           database={database || ({} as KlabinDatabase)}
-          onRestoreDatabase={(restoredDb) => {
-            if (onRestoreBackup) {
-              onRestoreBackup(restoredDb, {
-                filename: 'Google Drive Cloud Backup',
-              });
-            }
-          }}
+          onReviewBackup={(backup, fileName) =>
+            prepareRestoreModal('Restaurar Backup do Google Drive', `Arquivo: ${fileName}`, { ok: true, backup })
+          }
           onShowToast={(msg) => {
             setBackupFeedback({ type: 'success', message: msg });
             setTimeout(() => setBackupFeedback(null), 4500);

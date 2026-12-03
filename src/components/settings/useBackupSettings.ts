@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { KlabinDatabase } from '../../types';
 import { FirebaseSyncStatus, getFirebaseSyncState, testFirebaseConnection } from '../../utils/firebaseSync';
-import { AutoBackupEntry, createAutoBackup, exportDatabaseJSON, getAutoBackups, validateAndSanitizeBackupJSON } from '../../utils/storage';
+import { AutoBackupEntry, createAutoBackup, exportDatabaseJSON, getAutoBackups } from '../../utils/storage';
+import { type BackupParseResult, checkBackupFileSize, parseBackupText, type ParsedBackup } from '../../utils/backup/backupFile';
+import { type RestoreSummaryRow, summarizeRestore } from '../../utils/backup/backupRestore';
 import type { ConfiguracoesAjustesProps, SettingsSubTab } from './useSettingsController';
 
 type Params = Pick<ConfiguracoesAjustesProps, 'database' | 'onRestoreBackup'> & { activeTab: SettingsSubTab };
@@ -24,16 +26,10 @@ export function useBackupSettings({ database, onRestoreBackup, activeTab }: Para
     isOpen: boolean;
     title: string;
     sourceDescription: string;
-    data: KlabinDatabase;
-    summary: {
-      cargas: number;
-      depositos: number;
-      clientes: number;
-      vendas: number;
-      produtos: number;
-      motoristas: number;
-    };
-    warnings?: string[];
+    backup: ParsedBackup;
+    rows: RestoreSummaryRow[];
+    exportedAt: string | null;
+    warnings: string[];
   } | null>(null);
 
   const importFileInputRef = useRef<HTMLInputElement>(null);
@@ -78,10 +74,12 @@ export function useBackupSettings({ database, onRestoreBackup, activeTab }: Para
       return;
     }
 
-    createAutoBackup(database, { force: true });
+    const created = createAutoBackup(database, { force: true });
     const updatedList = getAutoBackups();
     setAutoBackups(updatedList);
-    setBackupFeedback({ type: 'success', message: 'Backup automático criado com sucesso.' });
+    setBackupFeedback(created
+      ? { type: 'success', message: 'Backup automático criado com sucesso.' }
+      : { type: 'error', message: 'Não foi possível gravar o backup automático neste computador.' });
     setTimeout(() => setBackupFeedback(null), 4000);
   };
 
@@ -97,29 +95,35 @@ export function useBackupSettings({ database, onRestoreBackup, activeTab }: Para
     setTimeout(() => setBackupFeedback(null), 4000);
   };
 
+  /**
+   * Abre a confirmação só para backups válidos. Um arquivo recusado mostra o erro e não
+   * abre nada; o motivo é devolvido para quem chamou de fora desta aba (Google Drive).
+   */
   const prepareRestoreModal = (
     title: string,
     sourceDescription: string,
-    targetDb: KlabinDatabase,
-    warnings?: string[]
-  ) => {
-    const summary = {
-      cargas: (targetDb.Cargas || []).length,
-      depositos: (targetDb.Depositos_Klabin || []).length,
-      clientes: (targetDb.Clientes || []).length,
-      vendas: (targetDb.Vendas || []).length,
-      produtos: (targetDb.Produtos || []).length,
-      motoristas: (targetDb.Motoristas || []).length,
-    };
-
+    parsed: BackupParseResult
+  ): string | null => {
+    if (!parsed.ok) {
+      setImportError(parsed.error);
+      return parsed.error;
+    }
+    const { rows, warnings, blockingError } = summarizeRestore(database || ({} as KlabinDatabase), parsed.backup);
+    if (blockingError) {
+      setImportError(blockingError);
+      return blockingError;
+    }
+    setImportError(null);
     setRestoreModal({
       isOpen: true,
       title,
       sourceDescription,
-      data: targetDb,
-      summary,
+      backup: parsed.backup,
+      rows,
+      exportedAt: parsed.backup.exportedAt,
       warnings,
     });
+    return null;
   };
 
   const handleSelectImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -133,29 +137,17 @@ export function useBackupSettings({ database, onRestoreBackup, activeTab }: Para
       return;
     }
 
+    const sizeError = checkBackupFileSize(file.size);
+    if (sizeError) {
+      setImportError(sizeError);
+      e.target.value = '';
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (evt) => {
-      const content = evt.target?.result as string;
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(content);
-      } catch {
-        setImportError('O arquivo selecionado não contém um JSON válido.');
-        return;
-      }
-      const validation = validateAndSanitizeBackupJSON(parsed);
-
-      if (!validation.isValid || !validation.sanitizedDb) {
-        setImportError(validation.errorMessage || 'O arquivo selecionado não contém um backup válido.');
-        return;
-      }
-
-      prepareRestoreModal(
-        'Importar Arquivo de Backup',
-        `Arquivo: ${file.name}`,
-        validation.sanitizedDb,
-        validation.warnings
-      );
+      const content = typeof evt.target?.result === 'string' ? evt.target.result : '';
+      prepareRestoreModal('Importar Arquivo de Backup', `Arquivo: ${file.name}`, parseBackupText(content));
     };
 
     reader.onerror = () => {
@@ -171,16 +163,14 @@ export function useBackupSettings({ database, onRestoreBackup, activeTab }: Para
 
     setIsRestoring(true);
     try {
-      await onRestoreBackup(restoreModal.data, {
-        filename: restoreModal.sourceDescription,
-        skipConfirm: true,
-      });
+      const outcome = await onRestoreBackup(restoreModal.backup);
       setAutoBackups(getAutoBackups());
-      setBackupFeedback({ type: 'success', message: 'Backup restaurado com sucesso.' });
-      setTimeout(() => setBackupFeedback(null), 4000);
+      const type = outcome.status === 'success' ? 'success' : outcome.status === 'failed' ? 'error' : 'info';
+      setBackupFeedback({ type, message: outcome.message });
+      setTimeout(() => setBackupFeedback(null), 6000);
     } catch (err) {
       console.error(err);
-      setBackupFeedback({ type: 'error', message: 'Ocorreu uma falha ao restaurar o backup.' });
+      setBackupFeedback({ type: 'error', message: 'Ocorreu uma falha inesperada ao restaurar o backup.' });
     } finally {
       setIsRestoring(false);
       setRestoreModal(null);

@@ -9,7 +9,7 @@ import {
   isFirebaseConfigured,
   restoreFirestoreAuthoritatively,
 } from '../utils/firebaseSync';
-import { hasPendingFirestoreRestore } from '../utils/firestorePendingOps';
+import { hasPendingFirestoreRestore, readPendingFirestoreRestore } from '../utils/firestorePendingOps';
 
 /**
  * Owns the application database state: local persistence and real-time Firestore sync.
@@ -65,7 +65,7 @@ export function useKlabinDatabase() {
       // A restauração de backup que não chegou à nuvem (sem login/conexão) é refeita
       // primeiro, com o estado local atual; snapshots ficam ignorados até ela confirmar.
       const initialSync = hasPendingFirestoreRestore()
-        ? restoreFirestoreAuthoritatively(databaseRef.current).then((result) => {
+        ? restoreFirestoreAuthoritatively(databaseRef.current, readPendingFirestoreRestore().scope).then((result) => {
             if (!result.success) throw new Error('Restauração pendente ainda não sincronizada.');
           })
         : checkAndSeedFirestoreIfEmpty(databaseRef.current).then(() => undefined);

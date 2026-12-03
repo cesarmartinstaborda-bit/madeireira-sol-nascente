@@ -60,16 +60,71 @@ export function pendingDeleteIds(collection: string): Set<string> {
 }
 
 /**
+ * Coleções do Firestore e campos de `settings/global` que uma restauração pode tocar.
+ * Sem escopo (`undefined`), a restauração vale para todas as coleções, como antes.
+ */
+export interface FirestoreRestoreScope {
+  collections: string[];
+  settingsFields: string[];
+}
+
+/**
  * Marca uma restauração de backup ainda não aplicada na nuvem. Enquanto existir, o banco
  * local é a fonte da verdade: snapshots remotos são ignorados e, no próximo login, a
- * restauração é refeita com o estado local atual.
+ * restauração é refeita com o estado local atual, limitada ao mesmo escopo.
  */
-export function markPendingFirestoreRestore(): void {
+export function markPendingFirestoreRestore(scope?: FirestoreRestoreScope): void {
   try {
-    localStorage.setItem(PENDING_RESTORE_KEY, new Date().toISOString());
+    const at = new Date().toISOString();
+    localStorage.setItem(PENDING_RESTORE_KEY, scope ? JSON.stringify({ at, scope }) : at);
   } catch (error) {
     console.error('[Firestore] Falha ao registrar restauração pendente:', error);
   }
+}
+
+/**
+ * Restauração pendente e seu escopo. O marcador antigo (só a data) e qualquer valor
+ * ilegível valem para todas as coleções, que é o comportamento mais conservador conhecido.
+ */
+export function readPendingFirestoreRestore(): { pending: boolean; scope?: FirestoreRestoreScope } {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(PENDING_RESTORE_KEY);
+  } catch {
+    return { pending: false };
+  }
+  if (!raw) return { pending: false };
+  try {
+    const parsed = JSON.parse(raw);
+    const scope = parsed?.scope;
+    if (Array.isArray(scope?.collections) && Array.isArray(scope?.settingsFields)) {
+      return {
+        pending: true,
+        scope: {
+          collections: scope.collections.filter((c: unknown) => typeof c === 'string'),
+          settingsFields: scope.settingsFields.filter((f: unknown) => typeof f === 'string'),
+        },
+      };
+    }
+  } catch {
+    // marcador antigo: só a data
+  }
+  return { pending: true, scope: undefined };
+}
+
+/**
+ * Escopo efetivo de uma nova restauração: se outra restauração ainda está pendente, os dois
+ * escopos se somam, para que a confirmação desta não descarte a anterior sem enviá-la.
+ */
+export function widenWithPendingRestoreScope(scope?: FirestoreRestoreScope): FirestoreRestoreScope | undefined {
+  if (!scope) return undefined;
+  const pending = readPendingFirestoreRestore();
+  if (!pending.pending) return scope;
+  if (!pending.scope) return undefined;
+  return {
+    collections: [...new Set([...pending.scope.collections, ...scope.collections])],
+    settingsFields: [...new Set([...pending.scope.settingsFields, ...scope.settingsFields])],
+  };
 }
 
 export function clearPendingFirestoreRestore(): void {

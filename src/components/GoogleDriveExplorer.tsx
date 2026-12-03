@@ -48,6 +48,7 @@ export const GoogleDriveExplorer: React.FC<GoogleDriveExplorerProps> = (props) =
     deleteConfirmTarget,
     handleConfirmDelete,
     restoreConfirmTarget,
+    restoreError,
     handleConfirmRestore,
   } = model;
   return (<div className="space-y-6">
@@ -433,10 +434,16 @@ export const GoogleDriveExplorer: React.FC<GoogleDriveExplorerProps> = (props) =
               <h4 className="text-base font-bold text-white">Restaurar Banco de Dados</h4>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Você está prestes a carregar os dados contidos no arquivo{' '}
+              O arquivo{' '}
               <strong className="text-amber-300 font-semibold">{restoreConfirmTarget.name}</strong>{' '}
-              do Google Drive. Os registros atuais serão atualizados com o conteúdo desta cópia.
+              será baixado do Google Drive e conferido. Nada muda até você confirmar na próxima tela,
+              que mostra o que será substituído.
             </p>
+            {restoreError && (
+              <p className="text-xs text-rose-300 bg-rose-950/50 border border-rose-800/60 rounded-lg p-2.5 leading-relaxed">
+                {restoreError}
+              </p>
+            )}
             <div className="flex justify-end space-x-2 pt-2">
               <button
                 type="button"
@@ -451,7 +458,7 @@ export const GoogleDriveExplorer: React.FC<GoogleDriveExplorerProps> = (props) =
                 className="flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-semibold text-black bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors shadow-sm"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Confirmar Restauração</span>
+                <span>Baixar e conferir</span>
               </button>
             </div>
           </div>

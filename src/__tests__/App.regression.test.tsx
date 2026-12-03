@@ -143,7 +143,7 @@ describe('App — contratos entre abas', () => {
     expect(cloud.restore).not.toHaveBeenCalled();
     click('Restaurar backup');
     await waitFor(() => expect(cloud.restore).toHaveBeenCalledTimes(1));
-    if (!success) expect(await screen.findByText(/Os dados foram restaurados localmente/)).toBeTruthy();
+    if (!success) expect(await screen.findAllByText(/a nuvem será atualizada no próximo login/)).toBeTruthy();
     navigate(/^Klabin/); click(/Depósitos Klabin/);
     expect(screen.getAllByText(/5\.000,00/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/4\.800,00/).length).toBeGreaterThan(0);

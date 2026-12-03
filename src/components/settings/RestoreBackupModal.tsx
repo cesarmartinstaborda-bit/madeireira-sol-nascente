@@ -1,4 +1,6 @@
 import { AlertTriangle, RefreshCw, XCircle } from 'lucide-react';
+import type { RestoreSummaryRow } from '../../utils/backup/backupRestore';
+import { formatDateTimeBR } from '../../utils/formatters';
 import type { useSettingsController } from './useSettingsController';
 
 type Props = {
@@ -13,7 +15,7 @@ type Props = {
 export function RestoreBackupModal({ model }: Props) {
   const { restoreModal, setRestoreModal, isRestoring, handleConfirmRestore } = model;
   return <>{restoreModal?.isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div data-restore-modal className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="glass-card max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between border-b border-[var(--graphite-border-subtle)] pb-3">
               <div className="flex items-center space-x-3">
@@ -39,8 +41,10 @@ export function RestoreBackupModal({ model }: Props) {
             </div>
 
             <div className="space-y-3">
-              <div className="p-3 bg-amber-950/40 text-amber-300 border border-amber-800/50 rounded-xl text-xs leading-relaxed">
-                Restaurar este arquivo substituirá os dados atuais pelo conteúdo do backup selecionado.
+              <div className="p-3 bg-amber-950/40 text-amber-300 border border-amber-800/50 rounded-xl text-xs leading-relaxed space-y-1">
+                <p>As coleções presentes no backup substituem os dados atuais. O que não estiver no backup continua como está.</p>
+                {restoreModal.exportedAt && <p>Exportado em {formatDateTimeBR(restoreModal.exportedAt)}.</p>}
+                <p>Os anexos PDF das cargas não fazem parte do backup e não são alterados.</p>
               </div>
 
               {restoreModal.warnings && restoreModal.warnings.length > 0 && (
@@ -55,32 +59,11 @@ export function RestoreBackupModal({ model }: Props) {
               )}
 
               <div className="space-y-1.5 pt-1">
-                <span className="text-xs font-bold text-slate-300">Resumo dos dados contidos:</span>
+                <span className="text-xs font-bold text-slate-300">Registros atuais e do backup:</span>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <div className="p-2.5 bg-[#12151a] rounded-lg border border-[var(--graphite-border-subtle)]">
-                    <span className="text-[10px] text-[var(--graphite-text-secondary)] block">Cargas Klabin</span>
-                    <span className="text-sm font-bold text-white font-mono">{restoreModal.summary.cargas}</span>
-                  </div>
-                  <div className="p-2.5 bg-[#12151a] rounded-lg border border-[var(--graphite-border-subtle)]">
-                    <span className="text-[10px] text-[var(--graphite-text-secondary)] block">Depósitos Klabin</span>
-                    <span className="text-sm font-bold text-white font-mono">{restoreModal.summary.depositos}</span>
-                  </div>
-                  <div className="p-2.5 bg-[#12151a] rounded-lg border border-[var(--graphite-border-subtle)]">
-                    <span className="text-[10px] text-[var(--graphite-text-secondary)] block">Clientes</span>
-                    <span className="text-sm font-bold text-white font-mono">{restoreModal.summary.clientes}</span>
-                  </div>
-                  <div className="p-2.5 bg-[#12151a] rounded-lg border border-[var(--graphite-border-subtle)]">
-                    <span className="text-[10px] text-[var(--graphite-text-secondary)] block">Vendas</span>
-                    <span className="text-sm font-bold text-white font-mono">{restoreModal.summary.vendas}</span>
-                  </div>
-                  <div className="p-2.5 bg-[#12151a] rounded-lg border border-[var(--graphite-border-subtle)]">
-                    <span className="text-[10px] text-[var(--graphite-text-secondary)] block">Produtos</span>
-                    <span className="text-sm font-bold text-white font-mono">{restoreModal.summary.produtos}</span>
-                  </div>
-                  <div className="p-2.5 bg-[#12151a] rounded-lg border border-[var(--graphite-border-subtle)]">
-                    <span className="text-[10px] text-[var(--graphite-text-secondary)] block">Motoristas</span>
-                    <span className="text-sm font-bold text-white font-mono">{restoreModal.summary.motoristas}</span>
-                  </div>
+                  {restoreModal.rows.map((row) => (
+                    <RestoreRow key={row.key} row={row} />
+                  ))}
                 </div>
               </div>
             </div>
@@ -114,4 +97,35 @@ export function RestoreBackupModal({ model }: Props) {
           </div>
         </div>
       )}</>;
+}
+
+const TREND_CLASS: Record<RestoreSummaryRow['trend'], string> = {
+  zero: 'text-rose-400',
+  decrease: 'text-amber-400',
+  increase: 'text-white',
+  same: 'text-white',
+  kept: 'text-[var(--graphite-text-secondary)]',
+};
+
+const formatCount = (value: number) => value.toLocaleString('pt-BR');
+
+function RestoreRow({ row }: { row: RestoreSummaryRow }) {
+  return (
+    <div
+      data-restore-row
+      data-trend={row.trend}
+      className="p-2.5 bg-[#12151a] rounded-lg border border-[var(--graphite-border-subtle)]"
+    >
+      <span className="text-[10px] text-[var(--graphite-text-secondary)] block">{row.label}</span>
+      {row.backup === null ? (
+        <span className={`text-[11px] font-semibold ${TREND_CLASS.kept}`}>
+          Não está no backup, mantido ({formatCount(row.current)})
+        </span>
+      ) : (
+        <span className={`text-sm font-bold font-mono ${TREND_CLASS[row.trend]}`}>
+          {formatCount(row.current)} → {formatCount(row.backup)}
+        </span>
+      )}
+    </div>
+  );
 }
