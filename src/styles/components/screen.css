@@ -363,9 +363,9 @@
   }
 
   /*
-   * Coluna Ações fixa à direita: com rolagem horizontal (janela estreita) ela
-   * continua visível. O fundo cobre o que passa por baixo; a divisória à
-   * esquerda só aparece enquanto há conteúdo escondido atrás dela.
+   * Coluna Ações fixa à direita, com fundo próprio. O degradê à esquerda
+   * (::before fora da célula, sem mudar largura) só aparece enquanto há
+   * conteúdo escondido atrás dela; sem rolagem a linha do tempo fica inativa.
    */
   .data-table .cell-actions {
     position: sticky;
@@ -374,26 +374,32 @@
     background-color: var(--ds-surface);
   }
 
+  .data-table .cell-actions::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 100%;
+    bottom: 0;
+    width: var(--ds-sticky-fade-width);
+    background-image: linear-gradient(to left, var(--ds-sticky-fade), transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .table-row:hover > .cell-actions {
     background-color: var(--ds-row-hover);
   }
 
   @supports (animation-timeline: scroll()) {
-    .data-table .cell-actions {
-      animation: cell-actions-edge linear both;
+    .data-table .cell-actions::before {
+      animation: cell-actions-fade linear both;
       animation-timeline: scroll(nearest inline);
     }
   }
 
-  @keyframes cell-actions-edge {
-    0%,
-    99% {
-      box-shadow: -1px 0 0 var(--ds-divider-strong);
-    }
-
-    100% {
-      box-shadow: none;
-    }
+  @keyframes cell-actions-fade {
+    0%, 99% { opacity: 1; }
+    100% { opacity: 0; }
   }
 
   /* Título interno da folha (só quando não há abas, como no Histórico) */

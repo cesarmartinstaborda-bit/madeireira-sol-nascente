@@ -21,34 +21,33 @@
     overflow-x: hidden;
   }
 
-  /* Brilhos do fundo: presos à janela, não rolam com o conteúdo */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image:
-      radial-gradient(circle 60vmax at 0% 0%, var(--ds-glow-amber), transparent 70%),
-      radial-gradient(circle 60vmax at 100% 0%, var(--ds-glow-blue), transparent 70%),
-      radial-gradient(circle 55vmax at 50% 100%, var(--ds-glow-rose), transparent 70%);
-  }
-
+  /*
+   * Barras de rolagem finas e neutras (tabelas, conteúdo e corpo dos diálogos).
+   * Não declare scrollbar-width nem scrollbar-color em lugar nenhum: no
+   * Chromium, qualquer um dos dois (e scrollbar-color é herdado) desliga estas
+   * regras ::-webkit-scrollbar no elemento e volta a barra padrão.
+   */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: var(--ds-scrollbar-size);
+    height: var(--ds-scrollbar-size);
+    background: transparent;
   }
 
-  ::-webkit-scrollbar-track {
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
     background: transparent;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: var(--ds-scrollbar);
+    border: var(--ds-scrollbar-inset) solid transparent;
     border-radius: var(--ds-radius-pill);
+    background-color: var(--ds-scrollbar);
+    background-clip: padding-box;
   }
 
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--ds-scrollbar-hover);
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    border-width: 0;
+    background-color: var(--ds-scrollbar-hover);
   }
 }

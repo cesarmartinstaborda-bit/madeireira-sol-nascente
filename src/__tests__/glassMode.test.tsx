@@ -132,13 +132,37 @@ describe('valores do vidro', () => {
   const block = (css: string, selector: string) => css.slice(css.indexOf(`${selector} {`), css.indexOf('}', css.indexOf(`${selector} {`)));
   const tokens = read('tokens.css');
 
-  it('o modo css usa o vidro reforçado, todo em tokens', () => {
+  it('o modo css usa o vidro neutro, todo em tokens', () => {
     const root = block(tokens, ':root');
-    expect(root).toContain('--ds-glass-bg: rgba(255, 255, 255, 0.42);');
-    expect(root).toContain('--ds-glass-filter: blur(28px) saturate(2.1);');
-    expect(root).toContain('--ds-glass-border: rgba(255, 255, 255, 0.9);');
-    expect(root).toContain('--ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 1);');
-    expect(root).toContain('--ds-glass-shadow: 0 10px 30px rgba(40, 30, 20, 0.11);');
+    expect(root).toContain('--ds-glass-bg: rgba(255, 255, 255, 0.34);');
+    expect(root).toContain('--ds-glass-filter: blur(24px) saturate(1.1);');
+    expect(root).toContain('--ds-glass-border: rgba(255, 255, 255, 0.45);');
+    expect(root).toContain('--ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);');
+    expect(root).toContain('--ds-glass-edge-bottom: inset 0 -1px 0 rgba(0, 0, 0, 0.035);');
+    expect(root).toContain('--ds-glass-glow: inset 0 8px 12px -10px rgba(255, 255, 255, 0.6);');
+    expect(root).toContain('--ds-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.08);');
+  });
+
+  it('o vidro do modo css não puxa cor: saturação entre 1,0 e 1,2 e sombras pretas neutras', () => {
+    const root = block(tokens, ':root');
+    const saturate = Number(/--ds-glass-filter: blur\((\d+)px\) saturate\(([\d.]+)\)/.exec(root)?.[2]);
+    const blur = Number(/--ds-glass-filter: blur\((\d+)px\)/.exec(root)?.[1]);
+    expect(saturate).toBeGreaterThanOrEqual(1);
+    expect(saturate).toBeLessThanOrEqual(1.2);
+    expect(blur).toBeGreaterThanOrEqual(20);
+    expect(blur).toBeLessThanOrEqual(28);
+    const shadows = root.split('\n').filter((l) => /--ds-(glass-(shadow|edge-bottom|active-shadow)|shadow-sheet)/.test(l));
+    expect(shadows).toHaveLength(4);
+    for (const line of shadows) expect(line).not.toMatch(/rgba\((?!0, 0, 0,)/);
+  });
+
+  it('o modo css desenha o contorno direcional só com sombras internas', () => {
+    const glass = read('components/glass.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const surface = block(glass, "[data-glass='css'] .floating-surface");
+    expect(surface).toContain('var(--ds-glass-highlight)');
+    expect(surface).toContain('var(--ds-glass-edge-bottom)');
+    expect(surface).toContain('var(--ds-glass-glow)');
+    expect(surface).toContain('var(--ds-glass-shadow)');
   });
 
   it('o modo library mantém os valores anteriores ao reforço', () => {
@@ -146,6 +170,32 @@ describe('valores do vidro', () => {
     expect(library).toContain('--ds-glass-bg: rgba(255, 255, 255, 0.46);');
     expect(library).toContain('--ds-glass-filter: blur(24px) saturate(1.9);');
     expect(library).toContain('--ds-glass-shadow: 0 8px 24px rgba(40, 30, 20, 0.08);');
+  });
+
+  it('o fundo da página é cinza liso, sem brilhos coloridos', () => {
+    const index = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+    expect(index).not.toMatch(/radial-gradient|body::before/);
+    expect(tokens).not.toMatch(/--ds-glow-/);
+    expect(block(tokens, ':root')).toContain('--ds-bg: #f5f5f7;');
+  });
+
+  it('barras de rolagem finas e neutras, sem scrollbar-width/scrollbar-color que as desligariam', () => {
+    const all = ['tokens.css', 'components/base.css', 'components/shell.css', 'components/screen.css', 'components/glass.css']
+      .map(read).join('\n') + readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+    const code = all.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(code).not.toMatch(/scrollbar-(width|color)\s*:/);
+    expect(block(tokens, ':root')).toContain('--ds-scrollbar-size: 6px;');
+    expect(block(tokens, ':root')).toContain('--ds-scrollbar: rgba(0, 0, 0, 0.16);');
+  });
+
+  it('a coluna Ações fixa mostra o degradê só enquanto há conteúdo atrás dela', () => {
+    const screen = read('components/screen.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const fade = block(screen, '.data-table .cell-actions::before');
+    expect(fade).toContain('right: 100%;');
+    expect(fade).toContain('opacity: 0;');
+    expect(screen).toContain('animation-timeline: scroll(nearest inline);');
+    expect(screen).toMatch(/@keyframes cell-actions-fade/);
+    expect(block(screen, '.data-table .cell-actions')).not.toMatch(/width/);
   });
 
   it('as regras de vidro só valem sem pedido de menos transparência', () => {

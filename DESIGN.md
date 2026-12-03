@@ -53,10 +53,12 @@ Limites que caem na escala de 4px usam a escala do Tailwind (`max-w-45` = 180px)
 
 ### Fundo, fonte e números
 
-- O `body` tem `#f5f5f7` e três brilhos radiais presos à janela por um
-  `body::before` fixo (âmbar no alto à esquerda, azul no alto à direita, rosa na
-  base). São os únicos gradientes do app. A casca é transparente para eles
-  aparecerem.
+- O `body` tem `#f5f5f7` liso, sem brilho, gradiente nem matiz (variação
+  neutra de 3% testada: não muda o vidro, porque nada rola atrás dele).
+- Barras de rolagem (`index.css`): área de 6px (a mesma de antes, para não
+  mudar larguras), trilho transparente, polegar `rgba(0,0,0,0.16)` de 4px que
+  ocupa os 6px a `0.32` ao passar o mouse. Não declare `scrollbar-width` nem
+  `scrollbar-color`: no Chromium eles desligam o `::-webkit-scrollbar`.
 - Fonte Inter Variable, empacotada com `@fontsource-variable/inter`
   (`latin` e `latin-ext`, em `src/styles/fonts.css`). Funciona offline; sem CDN.
 - `font-variant-numeric: tabular-nums` no `body`. Números usam a mesma fonte e
@@ -260,7 +262,9 @@ fica sempre visível.
   cell-truncate-driver` (104px, title "Nome / PLACA") e só a placa em `cell-sub`.
 - `cell-wrap` (quebra livre) fica para cabeçalho longo e para a Data com anexos.
 - Coluna de ações: `cell-actions` na `<th>` e nas `<td>`. Fica fixa à direita
-  com fundo próprio; a divisória à esquerda só aparece com conteúdo atrás.
+  com fundo próprio. Um degradê neutro de 16px à esquerda (`::before`,
+  `--ds-sticky-fade`) aparece só enquanto há conteúdo atrás, por animação
+  ligada à rolagem (`animation-timeline: scroll()`), sem JavaScript.
 
 ## Folha agrupada
 
@@ -385,9 +389,10 @@ Sucesso em texto secundário, sem verde; erro em `text-danger`; alerta real em
 - Rótulos em maiúsculas ou com espaçamento entre letras (`uppercase`,
   `tracking-*`).
 - Card dentro de card. Dentro de uma folha, use divisórias e espaço.
-- Sombras fora da folha principal, da aba ativa e das superfícies de vidro.
+- Sombras fora da folha principal, da aba ativa e das superfícies de vidro;
+  sombra sempre preta neutra, nunca com tom quente.
 - Vidro, transparência ou `backdrop-filter` fora de `floating-surface`.
-- Gradientes ou brilhos decorativos fora do fundo global.
+- Gradientes ou brilhos decorativos (o fundo também é liso).
 - `font-mono` para números.
 - Checkbox, seletor ou data com a aparência padrão do navegador.
 - Cápsulas montadas dentro do conteúdo quando o lugar delas é a faixa.
@@ -461,40 +466,35 @@ diálogos, o aviso flutuante e o fundo continuam sólidos.
 
 ### Valores (tokens `--ds-glass-*` em `tokens.css`)
 
-| Uso | Valor |
+Vidro neutro, como o do iPhone parado: sem cor própria; presença pelo contorno
+de luz e pela sombra, tudo em `box-shadow` (segue os raios, sem mudar medidas).
+
+| Uso | Valor (antes, rodada 3) |
 |---|---|
-| Fundo | `rgba(255,255,255,0.42)` |
-| Filtro | `blur(28px) saturate(2.1)` |
-| Borda | 1px `rgba(255,255,255,0.9)`, desenhada com `box-shadow` inset para não mudar medidas |
-| Realce interno | `inset 0 1px 0 rgba(255,255,255,1)` |
-| Sombra | `0 10px 30px rgba(40,30,20,0.11)` |
-| Item ativo do menu e aba ativa | `rgba(255,255,255,0.9)` |
-| Texto secundário sobre o vidro | cor terciária `#515154` (`--ds-glass-text-secondary`) |
-| Cápsula primária | fundo `rgba(0,102,204,0.9)` (hover `rgba(0,88,176,0.9)`), borda e realce `rgba(255,255,255,0.35)` |
+| Fundo | `rgba(255,255,255,0.34)` (0,42) |
+| Filtro | `blur(24px) saturate(1.1)` (28px, 2,1): nada rola atrás, 24px basta |
+| Fio de luz no alto | `inset 0 1px 0 rgba(255,255,255,0.95)` (realce 1) |
+| Anel nas laterais | 1px `rgba(255,255,255,0.45)` (0,9 uniforme) |
+| Fio na base | `inset 0 -1px 0 rgba(0,0,0,0.035)` (novo) |
+| Brilho interno | `inset 0 8px 12px -10px rgba(255,255,255,0.6)` (novo) |
+| Sombra | `0 1px 2px rgba(0,0,0,0.04), 0 10px 30px rgba(0,0,0,0.08)` (`rgba(40,30,20,0.11)`) |
+| Hover / pressionado | `rgba(255,255,255,0.55)` / `0.7` (menu e cápsulas) |
+| Ativo (menu e aba) | `rgba(255,255,255,0.9)` com sombra `0 1px 2px rgba(0,0,0,0.06)` |
+| Texto secundário | terciária `#515154` (`--ds-glass-text-secondary`) |
+| Cápsula primária | `rgba(0,102,204,0.9)` (hover `rgba(0,88,176,0.9)`), fio alto 0,35 e anel 0,15 |
 
-Os cinco primeiros são um degrau acima dos originais (0,46; blur 24px e
-saturate 1,9; borda 0,8; realce 0,95; sombra `0 8px 24px` a 0,08), que o modo
-`library` mantém no bloco `[data-glass='library']` do fim de `tokens.css`. Para
-desfazer o reforço, copie esses valores para o `:root`. Sombra suave só existe
-em superfície de vidro.
+Sombra da folha também neutra: `0 10px 30px rgba(0,0,0,0.05)`. O modo
+`library` mantém os valores originais no bloco `[data-glass='library']` de
+`tokens.css` e a regra genérica de `glass.css`; as camadas novas ficam em
+`[data-glass='css']`.
 
-Contraste no pior caso, vidro a 42% com `saturate(2.1)` sobre os três brilhos
-somados: primário 12,6:1; terciário `#515154` 5,9:1; branco na cápsula azul a
-90% 4,8:1; primário sobre o item ativo 16:1. O secundário `#6e6e73` daria
-3,8:1, por isso o texto secundário sobre o vidro usa o terciário.
+Contraste (vidro a 34% sobre `#f5f5f7`; pior caso com fundo 4% mais escuro):
+primário 15,9:1 (15,0); terciário 7,5:1 (7,1); `#6e6e73` 4,8:1 (4,5); ativo
+16,7:1; branco na cápsula azul 4,7:1 (hover 5,7:1). Todos em AA.
 
 ### Camada da biblioteca (modo `library`)
 
-- `TopBarGlass` (`src/components/shell/GlassSurface.tsx`), no `Header`, põe uma
-  instância atrás de cada cápsula visível, numa camada `aria-hidden` sem clique.
-  A cápsula mantém foco e eventos e perde só o próprio `backdrop-filter` e a
-  sombra externa.
-- A biblioteca centraliza com `translate(-50%, -50%)` e só se mede ao montar:
-  recebe o centro da cápsula e é recriada quando o tamanho muda (um
-  `ResizeObserver` por cápsula e um `MutationObserver` na faixa, uma medição
-  por quadro, desligados ao desmontar).
-- Mouse parado, `elasticity` 0, sem `onClick`. Em `.glass-layer`, a sombra vira
-  `--ds-glass-shadow` e o `.glass` vira `display: flex` (com `inline-flex`, o
-  vidro subia uns 3px). Parâmetros em `GLASS_LIBRARY_PARAMS`: `blurAmount`
-  0,625, `saturation` 190, `displacementScale` 20, `aberrationIntensity` 0,5,
-  `padding` 0, `cornerRadius` 999.
+`TopBarGlass` (`src/components/shell/GlassSurface.tsx`) põe uma instância da
+`liquid-glass-react` atrás de cada cápsula, numa camada `aria-hidden` sem
+clique; a cápsula perde só o próprio desfoque e a sombra. Parâmetros em
+`GLASS_LIBRARY_PARAMS`; detalhes nos comentários de `glass.css` e do componente.

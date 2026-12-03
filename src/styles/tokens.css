@@ -4,11 +4,8 @@
  * Tailwind gerados pelo @theme abaixo). Regras de uso em DESIGN.md.
  */
 :root {
-  /* Fundo da página e brilhos (só no fundo global) */
+  /* Fundo da página: cinza neutro liso, sem brilhos nem matiz */
   --ds-bg: #f5f5f7;
-  --ds-glow-amber: rgba(255, 176, 92, 0.42);
-  --ds-glow-blue: rgba(124, 172, 255, 0.34);
-  --ds-glow-rose: rgba(255, 166, 186, 0.22);
 
   /* Superfícies */
   --ds-surface: #ffffff;
@@ -41,8 +38,15 @@
   --ds-divider-strong: #e5e5ea;
   --ds-divider: #efeff2;
   --ds-border-field: #d2d2d7;
-  --ds-scrollbar: #c7c7cc;
-  --ds-scrollbar-hover: #aeaeb2;
+  /*
+   * Barras de rolagem (::-webkit-scrollbar em index.css). A área continua com
+   * 6px, como antes, para não mudar nenhuma largura; o polegar visível tem 4px
+   * (borda transparente de 1px) e ocupa os 6px ao passar o mouse.
+   */
+  --ds-scrollbar-size: 6px;
+  --ds-scrollbar-inset: 1px;
+  --ds-scrollbar: rgba(0, 0, 0, 0.16);
+  --ds-scrollbar-hover: rgba(0, 0, 0, 0.32);
 
   /* Raios */
   --ds-radius-pill: 999px;
@@ -51,8 +55,8 @@
   --ds-radius-field: 12px;
   --ds-radius-check: 6px;
 
-  /* Sombras: só a folha principal e a aba ativa */
-  --ds-shadow-sheet: 0 10px 30px rgba(60, 40, 20, 0.06);
+  /* Sombras neutras: só a folha principal e a aba ativa */
+  --ds-shadow-sheet: 0 10px 30px rgba(0, 0, 0, 0.05);
   --ds-shadow-segment: 0 1px 2px rgba(0, 0, 0, 0.08);
 
   /* Foco */
@@ -129,21 +133,35 @@
    * Liquid Glass: material do menu e das cápsulas quando a .app-shell tem
    * data-glass (ver src/config/glass.ts e DESIGN.md). Sem o atributo, nada
    * disto é usado e vale o branco sólido de --ds-floating-bg.
-   * Valores um degrau acima dos originais (0.46, blur 24px saturate 1.9,
-   * borda 0.8, realce 0.95, sombra 0 8px 24px 0.08), que o modo library mantém
-   * no bloco [data-glass='library'] no fim deste arquivo.
+   * Vidro neutro, no estilo do iPhone parado: sem cor própria (saturação 1,1),
+   * presença dada pelo contorno de luz e pela sombra preta suave. O contorno é
+   * direcional: fio branco forte no alto, anel branco fraco nas laterais e fio
+   * escuro quase invisível na base, mais um brilho interno no topo.
+   * Antes (rodada 3): bg 0.42, blur(28px) saturate(2.1), anel 0.9, realce 1,
+   * sombra 0 10px 30px rgba(40, 30, 20, 0.11). O modo library mantém os valores
+   * originais no bloco [data-glass='library'] no fim deste arquivo.
    */
-  --ds-glass-bg: rgba(255, 255, 255, 0.42);
-  --ds-glass-filter: blur(28px) saturate(2.1);
-  --ds-glass-border: rgba(255, 255, 255, 0.9);
-  --ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 1);
-  --ds-glass-shadow: 0 10px 30px rgba(40, 30, 20, 0.11);
+  --ds-glass-bg: rgba(255, 255, 255, 0.34);
+  --ds-glass-filter: blur(24px) saturate(1.1);
+  --ds-glass-border: rgba(255, 255, 255, 0.45);
+  --ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --ds-glass-edge-bottom: inset 0 -1px 0 rgba(0, 0, 0, 0.035);
+  --ds-glass-glow: inset 0 8px 12px -10px rgba(255, 255, 255, 0.6);
+  --ds-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.08);
+  --ds-glass-hover: rgba(255, 255, 255, 0.55);
+  --ds-glass-pressed: rgba(255, 255, 255, 0.7);
   --ds-glass-active: rgba(255, 255, 255, 0.9);
+  --ds-glass-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
   --ds-glass-text-secondary: var(--ds-text-tertiary);
   --ds-glass-primary-bg: rgba(0, 102, 204, 0.9);
   --ds-glass-primary-hover: rgba(0, 88, 176, 0.9);
   --ds-glass-primary-border: rgba(255, 255, 255, 0.35);
+  --ds-glass-primary-ring: rgba(255, 255, 255, 0.15);
   --ds-glass-primary-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+
+  /* Coluna Ações fixa: degradê à esquerda enquanto há conteúdo por baixo */
+  --ds-sticky-fade-width: 16px;
+  --ds-sticky-fade: rgba(0, 0, 0, 0.07);
 
   /* Padrão de tela: cabeçalho, números de destaque e tabela de dados */
   --ds-text-label: 13px;
@@ -215,7 +233,7 @@
   --text-stat-sm--font-weight: var(--ds-weight-semibold);
 }
 
-/* Modo library: mantém os valores do vidro anteriores ao reforço do modo css. */
+/* Modo library: mantém os valores originais do vidro (anteriores às rodadas do modo css). */
 [data-glass='library'] {
   --ds-glass-bg: rgba(255, 255, 255, 0.46);
   --ds-glass-filter: blur(24px) saturate(1.9);

@@ -10,7 +10,7 @@
  * presas a [data-glass], então não vazam para o resto do app.
  *
  * A borda é desenhada com box-shadow inset para não mudar a medida de nada.
- * Sombra suave só existe aqui, em superfície de vidro.
+ * Sombra suave só existe aqui, em superfície de vidro (e na folha e aba ativa).
  */
 @media (prefers-reduced-transparency: no-preference) {
   [data-glass] .floating-surface {
@@ -42,6 +42,49 @@
   [data-glass] .sidebar .nav-item-active:hover,
   [data-glass] .segmented.floating-surface .segmented-item-active {
     background-color: var(--ds-glass-active);
+  }
+
+  /*
+   * Modo css: vidro neutro com contorno de luz direcional. Camadas, de cima
+   * para baixo: fio branco forte no alto (acompanha o raio e some nas laterais),
+   * anel branco fraco, fio escuro quase invisível na base (espessura), brilho
+   * interno no topo e a sombra preta suave. Tudo em box-shadow inset, que segue
+   * os raios (999px, 26px, 20px) e não muda medida; serve também no <input> da
+   * busca, que não aceita ::before. O modo library fica com a regra acima.
+   */
+  [data-glass='css'] .floating-surface {
+    box-shadow:
+      var(--ds-glass-highlight),
+      inset 0 0 0 1px var(--ds-glass-border),
+      var(--ds-glass-edge-bottom),
+      var(--ds-glass-glow),
+      var(--ds-glass-shadow);
+  }
+
+  [data-glass='css'] .capsule-primary {
+    box-shadow:
+      var(--ds-glass-primary-highlight),
+      inset 0 0 0 1px var(--ds-glass-primary-ring),
+      var(--ds-glass-edge-bottom),
+      var(--ds-glass-shadow);
+  }
+
+  /* Estados no modo css: o branco do vidro só fica mais denso, sem cor */
+  [data-glass='css'] button.capsule.floating-surface:hover:not(:disabled),
+  [data-glass='css'] .sidebar .nav-item:hover {
+    background-color: var(--ds-glass-hover);
+  }
+
+  [data-glass='css'] button.capsule.floating-surface:active:not(:disabled),
+  [data-glass='css'] .sidebar .nav-item:active {
+    background-color: var(--ds-glass-pressed);
+  }
+
+  [data-glass='css'] .sidebar .nav-item-active,
+  [data-glass='css'] .sidebar .nav-item-active:hover,
+  [data-glass='css'] .segmented.floating-surface .segmented-item-active {
+    background-color: var(--ds-glass-active);
+    box-shadow: var(--ds-glass-active-shadow);
   }
 
   /* Texto secundário sobre o vidro: cor terciária, para manter contraste de 4,5:1 */
