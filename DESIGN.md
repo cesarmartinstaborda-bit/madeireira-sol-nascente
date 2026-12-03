@@ -427,7 +427,52 @@ uma folha própria, uma abaixo da outra, sem cartão externo. Modelo:
   `field-date`. Um `textarea.field` ganha altura e redimensionamento vertical.
 - Avisos e resumos dentro do diálogo usam `notice` ou `notice-warning`.
 - Botões: `btn-secondary` e `btn-primary`. A exclusão confirmada usa
-  `btn-danger`, o único botão vermelho.
+  `btn-danger`, o único botão vermelho. A restauração de backup, que
+  sobrescreve os dados, também usa `btn-danger`.
+
+### Linha de configuração
+
+```tsx
+<form onSubmit={salvar} className="sheet overflow-hidden">
+  <h2 className="sheet-heading">Preferências para novas cargas</h2>
+  <SettingRow label="Abater novas cargas do saldo Klabin por padrão" htmlFor="t1" description="…">
+    <Switch id="t1" checked={valor} onChange={setValor} />
+  </SettingRow>
+  <SettingRow label="Saldo livre" description="…">
+    <span className="setting-value">{formatBRL(saldo)}</span>
+  </SettingRow>
+  <div className="setting-footer">
+    <SettingFeedback message={feedback} />
+    <button type="submit" className="btn-primary">Salvar alterações</button>
+  </div>
+</form>
+```
+
+- `SettingRow`, `Switch` e `SettingFeedback` ficam em
+  `src/components/settings/SettingRow.tsx`.
+- Um painel de configuração é uma folha (`sheet`). As seções começam com
+  `sheet-heading`; uma seção depois da primeira ganha
+  `border-t border-divider-strong`. Sem caixa dentro da folha.
+- `setting-row`: rótulo à esquerda em 14px e peso normal (`setting-label`),
+  descrição curta abaixo em 13px e cor secundária (`setting-desc`), controle à
+  direita. As linhas são separadas por `divider`.
+- `setting-row-stack` (`stack` no componente): para campo largo, com o controle
+  abaixo do rótulo. Formulários de vários campos de texto podem usar a grade com
+  `field-label` e `field`.
+- `setting-value`: valor somente leitura à direita, em texto neutro.
+- `setting-footer`: rodapé com "Salvar alterações" em `btn-primary` à direita e
+  a mensagem de retorno ao lado. Ações secundárias da seção (por exemplo, "Testar
+  conexão") ficam em `btn-secondary` no `sheet-heading`. Ações por linha
+  (Baixar, Restaurar, Reabrir) são `text-action`.
+- Mensagens: sucesso em texto secundário, sem verde; erro em `text-danger`;
+  aviso real em `notice-warning`. Notas explicativas usam `notice` neutro.
+- Estados (aberto, fechado, conectado): texto neutro, com cadeado ou ícone em
+  cor secundária e sem selo. Só a exceção ganha o ponto âmbar (por exemplo,
+  "Offline" ou armazenamento local indisponível). "Erro" de verdade usa
+  `text-danger`.
+- Escolha entre opções exclusivas: linhas selecionáveis (`setting-row` como
+  botão, com `aria-pressed`) e um ✓ neutro na escolhida.
+- Seletor de arquivo nativo fica escondido e é acionado por um `btn-secondary`.
 
 ## Apelidos legados: remover na etapa de limpeza
 

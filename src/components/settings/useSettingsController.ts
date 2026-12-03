@@ -329,7 +329,7 @@ export function useSettingsController({
     { id: 'KLABIN', label: 'Klabin', icon: Trees },
     { id: 'FRETES', label: 'Fretes', icon: Truck },
     { id: 'CICLOS', label: 'Ciclos', icon: CalendarDays },
-    { id: 'DADOS_BACKUP', label: 'Dados & Backup', icon: Database },
+    { id: 'DADOS_BACKUP', label: 'Dados & backup', icon: Database },
     { id: 'GOOGLE_DRIVE', label: 'Google Drive', icon: HardDrive },
     { id: 'APLICATIVO', label: 'Aplicativo', icon: Smartphone },
   ];

@@ -54,8 +54,8 @@ describe('App — contratos entre abas', () => {
     click(/^Produtos \(/); fingerprint('produtos');
     navigate(/Gestão de Motoristas/); fingerprint('motoristas');
     navigate(/Configurações e Ajustes/); fingerprint('empresa');
-    for (const tab of ['Klabin', 'Fretes', 'Ciclos', 'Dados & Backup', 'Aplicativo']) {
-      fireEvent.click(within(document.querySelector('main')!).getByRole('button', { name: tab })); fingerprint(`config ${tab}`);
+    for (const tab of ['Klabin', 'Fretes', 'Ciclos', 'Dados & backup', 'Aplicativo']) {
+      fireEvent.click(within(document.querySelector('header')!).getByRole('button', { name: tab })); fingerprint(`config ${tab}`);
     }
   });
 
@@ -139,7 +139,7 @@ describe('App — contratos entre abas', () => {
       expect(JSON.parse(localStorage.getItem('klabin_base_app_database_v1')!).Depositos_Klabin[0].value).toBe(5000);
       return { success };
     });
-    render(<App />); navigate(/Configurações e Ajustes/); click('Dados & Backup'); click('Restaurar');
+    render(<App />); navigate(/Configurações e Ajustes/); click('Dados & backup'); click('Restaurar');
     expect(cloud.restore).not.toHaveBeenCalled();
     click('Restaurar backup');
     await waitFor(() => expect(cloud.restore).toHaveBeenCalledTimes(1));

@@ -151,7 +151,7 @@ export function useBackupSettings({ database, onRestoreBackup, activeTab }: Para
       }
 
       prepareRestoreModal(
-        'Importar Arquivo de Backup',
+        'Importar arquivo de backup',
         `Arquivo: ${file.name}`,
         validation.sanitizedDb,
         validation.warnings

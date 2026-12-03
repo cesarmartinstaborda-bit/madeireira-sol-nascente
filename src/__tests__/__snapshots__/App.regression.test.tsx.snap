@@ -187,8 +187,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "e9b618353060b99a2d5634a7898fd00b88f09ce7c60d3abd838d18628c9d9abc",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00Configurações e AjustesCópias de segurança, tarifa padrão de frete e auditoriaConfigurações e AjustesCentral de preferências globais, informações institucionais e administração do sistemaPreferências Globais • Persistência SincronizadaEmpresaKlabinFretesCiclosDados & BackupAplicativoInformações do AplicativoEspecificações técnicas e ambiente de execuçãoNome do SistemaMadeireira Sol NascenteVersão da Aplicaçãov0.0.0Ambiente de ExecuçãoWebArmazenamento LocalDisponívelPreferências de InicializaçãoDefina qual tela deve ser apresentada ao abrir a aplicação neste dispositivoAo abrir o aplicativo:Painel Consolidado (Padrão)Inicia sempre no Dashboard com visão geral dos indicadores operacionais e financeiros.Último módulo utilizadoReabre automaticamente o último módulo visualizado (Klabin, Clientes, Motoristas ou Ajustes).Madeireira Sol NascenteSistema de Gestão Operacional e Controle FinanceiroVersão 0.0.0 • Madeireira V3",
+  "html": "b37a528050269e7e993371a70a722aea3de7cc6a3af9854dfb81508831237608",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesInformações do aplicativoNome do sistemaMadeireira Sol NascenteVersão da aplicaçãov0.0.0Ambiente de execuçãoWebArmazenamento localDisponívelPreferências de inicializaçãoAo abrir o aplicativo:Defina qual tela deve ser apresentada ao abrir a aplicação neste dispositivoPainel Consolidado (padrão)Inicia sempre no Dashboard com visão geral dos indicadores operacionais e financeiros.Último módulo utilizadoReabre automaticamente o último módulo visualizado (Klabin, Clientes, Motoristas ou Ajustes).Madeireira Sol Nascente · Sistema de gestão operacional e controle financeiro · Versão 0.0.0 • Madeireira V3",
 }
 `;
 
@@ -208,12 +208,12 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "2026",
     },
   ],
-  "html": "8f2d301316d5dbaed5c4272e2a3b66e4dd5c8e507ab1d20137ce7c1dcb879702",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00Configurações e AjustesCópias de segurança, tarifa padrão de frete e auditoriaConfigurações e AjustesCentral de preferências globais, informações institucionais e administração do sistemaPreferências Globais • Persistência SincronizadaEmpresaKlabinFretesCiclosDados & BackupAplicativoAdministração de Fechamento de CicloBloqueie períodos mensais para impedir inclusões, edições ou exclusões acidentaisSelecionar PeríodoEscolha o mês e ano para consultar o estado ou alterar o fechamentoABERTOMêsJaneiroFevereiroMarçoAbrilMaioJunhoJulhoAgostoSetembroOutubroNovembroDezembroAno2024202520262027202820292030Fechar cicloPeríodos Fechados0Nenhum ciclo fechado no momento. Todos os períodos estão abertos para lançamento.O que acontece ao fechar um ciclo mensal?O fechamento bloqueia a criação, edição e exclusão de Cargas, Depósitos Klabin, Vendas e quitação de Fretes pertencentes àquele mês. Cadastros de Clientes, Produtos e Motoristas continuam disponíveis. O estado de fechamento é sincronizado para todos os dispositivos.",
+  "html": "6eecae39efeefce4c716dd67a27e0854686b258ab395694b7c704c073a2fc992",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesFechamento de cicloSelecionar períodoEscolha o mês e ano para consultar o estado ou alterar o fechamentoAbertoMêsJaneiroFevereiroMarçoAbrilMaioJunhoJulhoAgostoSetembroOutubroNovembroDezembroAno2024202520262027202820292030Fechar cicloPeríodos fechados (0)Nenhum ciclo fechado no momento. Todos os períodos estão abertos para lançamento.O que acontece ao fechar um ciclo mensal?O fechamento bloqueia a criação, edição e exclusão de Cargas, Depósitos Klabin, Vendas e quitação de Fretes pertencentes àquele mês. Cadastros de Clientes, Produtos e Motoristas continuam disponíveis. O estado de fechamento é sincronizado para todos os dispositivos.",
 }
 `;
 
-exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas as telas e subabas > config Dados & Backup 1`] = `
+exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas as telas e subabas > config Dados & backup 1`] = `
 {
   "fields": [
     {
@@ -225,8 +225,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "09730af6b32dd6054231843b6b043e10045b227a086a578e1023b7c080801217",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00Configurações e AjustesCópias de segurança, tarifa padrão de frete e auditoriaConfigurações e AjustesCentral de preferências globais, informações institucionais e administração do sistemaPreferências Globais • Persistência SincronizadaEmpresaKlabinFretesCiclosDados & BackupAplicativoSincronização de DadosEstado do serviço de persistência e banco remotoTestar conexãoFirebase FirestoreNão configuradoA aplicação está funcionando com armazenamento local neste dispositivo.Estado da SincronizaçãoNão configuradoOperando em modo local seguro neste navegador.Última SincronizaçãoAinda não sincronizadoRegistro da última comunicação confirmada com o servidor.Backups Automáticos0 / 5Histórico rotativo de cópias de segurança locais salvas automaticamenteCriar backup agoraExportar backup atualNenhum backup automático registrado até o momento.Importação e Restauração de ArquivoCarregue um arquivo JSON de backup gerado anteriormente para restaurar a base de dadosSelecione um arquivo de backup em formato JSON (.json)Antes da restauração, o sistema validará o conteúdo do arquivo e apresentará o resumo completo das coleções contidas.Selecionar arquivo JSON",
+  "html": "27c913c946227f69b1fb468b4795a4109a0fb5b88e074d470e924c61d010b6c1",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesSincronização de dadosTestar conexãoFirebase FirestoreA aplicação está funcionando com armazenamento local neste dispositivo.Não configuradoEstado da sincronizaçãoOperando em modo local seguro neste navegador.Não configuradoÚltima sincronizaçãoRegistro da última comunicação confirmada com o servidor.Ainda não sincronizadoBackups automáticos (0 / 5)Criar backup agoraExportar backup atualNenhum backup automático registrado até o momento.Importação e restauração de arquivoSelecione um arquivo de backup em formato JSON (.json)Antes da restauração, o sistema validará o conteúdo do arquivo e apresentará o resumo completo das coleções contidas.Selecionar arquivo JSON",
 }
 `;
 
@@ -242,8 +242,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "15,00",
     },
   ],
-  "html": "fa5df45125d2a398d50661d6dac6537239b666eac61fc776da3a35b15fb3c272",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00Configurações e AjustesCópias de segurança, tarifa padrão de frete e auditoriaConfigurações e AjustesCentral de preferências globais, informações institucionais e administração do sistemaPreferências Globais • Persistência SincronizadaEmpresaKlabinFretesCiclosDados & BackupAplicativoTarifa AtualR$ 15,00 / tonValor base para novos lançamentosMotoristas Ativos1Disponíveis para fretesMotoristas Inativos0Histórico preservadoConfigurações e Tarifas de FretePreferências globais aplicadas na criação de novos registrosValor padrão do frete por tonelada (R$)Utilizado para o cálculo automático do custo de frete (Quantidade em Toneladas × Tarifa) ao selecionar frete a pagar em novos registros.R$Preferências para novos lançamentosFrete a pagar por padrão em novas VendasQuando ativo, o campo "Frete a Pagar" iniciará marcado como SIM ao abrir o formulário de Nova Venda.Esta opção define apenas o estado inicial ao cadastrar novos registros.Registros e fretes já lançados continuam com os valores salvos. A gestão operacional e a quitação de fretes continuam disponíveis em Gestão de Motoristas → Fretes.Salvar alterações",
+  "html": "5edc0a42de3d24f2f7e006a978010568d1cfd4d8424c2aa6e4812ce8d27cc6b4",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesConfigurações e tarifas de freteTarifa atualR$ 15,00 / tonMotoristas ativos1Motoristas inativos0Valor padrão do frete por tonelada (R$)Utilizado para o cálculo automático do custo de frete (Quantidade em Toneladas × Tarifa) ao selecionar frete a pagar em novos registros.R$Preferências para novos lançamentosFrete a pagar por padrão em novas vendasQuando ativo, o campo "Frete desta Venda" iniciará marcado como "Sim (frete a pagar)" ao abrir o formulário "Lançar nova venda".Esta opção define apenas o estado inicial ao cadastrar novos registros.Registros e fretes já lançados continuam com os valores salvos. A gestão operacional e a quitação de fretes continuam disponíveis em Gestão de Motoristas → Pendentes.Salvar alterações",
 }
 `;
 
@@ -255,8 +255,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "c23b24e59bb1b53b6c08604b719bb841beca0fb6745d302db7322cb56b94f52c",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00Configurações e AjustesCópias de segurança, tarifa padrão de frete e auditoriaConfigurações e AjustesCentral de preferências globais, informações institucionais e administração do sistemaPreferências Globais • Persistência SincronizadaEmpresaKlabinFretesCiclosDados & BackupAplicativoSaldo Livre KlabinIndicador derivado em tempo realSomente Leitura • Calculado AutomaticamenteR$ 800,00O Saldo Livre Klabin é calculado automaticamente a partir dos depósitos e das cargas abatidas.Preferências para novas cargasComportamento padrão inicial ao criar novos registros de cargasAbater novas cargas do Saldo Klabin por padrãoQuando ativo, o campo "Abater do Saldo Klabin" iniciará marcado como SIM ao abrir o formulário de Nova Carga.Esta opção define apenas o estado inicial de novas cargas.Cargas já cadastradas não são alteradas. Ao editar uma carga existente, o valor salvo naquela carga será sempre preservado.Salvar alterações",
+  "html": "3925354c2632525572f94a6187c49f8b42e4ea62e88129501e3c195af119c2b2",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesSaldo KlabinSaldo livreCalculado automaticamente a partir dos depósitos e das cargas abatidas.R$ 800,00Preferências para novas cargasAbater novas cargas do saldo Klabin por padrãoQuando ativo, o campo "Abater do Saldo Klabin?" iniciará marcado como "SIM (Diminui o Saldo Klabin)" ao abrir o formulário "Nova carga de madeira".Esta opção define apenas o estado inicial de novas cargas.Cargas já cadastradas não são alteradas. Ao editar uma carga existente, o valor salvo naquela carga será sempre preservado.Salvar alterações",
 }
 `;
 
@@ -318,8 +318,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "PR",
     },
   ],
-  "html": "d30da4818589da667533119eef55cba1648cf4e5861fa7fed760d9242cc28955",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00Configurações e AjustesCópias de segurança, tarifa padrão de frete e auditoriaConfigurações e AjustesCentral de preferências globais, informações institucionais e administração do sistemaPreferências Globais • Persistência SincronizadaEmpresaKlabinFretesCiclosDados & BackupAplicativoIdentidade Visual da EmpresaLogotipo exibido no cabeçalho e na navegação lateralPadrãoEnviar imagem da logoFormatos aceitos: PNG, JPG ou WEBP. Tamanho máximo recomendado: 2MB.Dados da EmpresaInformações cadastrais e institucionaisNome da Empresa / Razão Social *CNPJ (opcional)Cidade (opcional)UFACALAPAMBACEDFESGOMAMTMSMGPAPBPRPEPIRJRNRSRORRSCSPSETOSalvar alterações",
+  "html": "5713c909c8e93fb3433cd3485f34bafde2165a6dcc28b938d6650ff4bc41fef0",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesIdentidade visual da empresaPadrãoLogotipoLogotipo exibido no cabeçalho e na navegação lateral.Formatos aceitos: PNG, JPG ou WEBP. Tamanho máximo recomendado: 2MB.Enviar imagem da logoDados da empresaNome da empresa / razão social *CNPJ (opcional)Cidade (opcional)UFACALAPAMBACEDFESGOMAMTMSMGPAPBPRPEPIRJRNRSRORRSCSPSETOSalvar alterações",
 }
 `;
 
