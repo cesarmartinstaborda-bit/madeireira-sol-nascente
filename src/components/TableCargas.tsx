@@ -94,8 +94,11 @@ export const TableCargas: React.FC<TableCargasProps> = ({
                 const hasFreight = r.freightPayable !== 'NO' && (r.freightPayable as any) !== false;
                 const name = driverName(r);
                 const rawPlate = r.driverPlate || r.licensePlate;
-                // Registros antigos gravam "Nome - Placa"; com o nome na 1ª linha, a 2ª mostra só a placa.
-                const plate = name && rawPlate?.startsWith(`${name} - `) ? rawPlate.slice(name.length + 3) : rawPlate;
+                // driverPlate guarda "Nome / Placa" (antigos: "Nome - Placa"). Com o nome na
+                // 1ª linha, a 2ª mostra só a placa: licensePlate ou o texto sem o nome.
+                const plate = name
+                  ? r.licensePlate || (rawPlate && [' / ', ' - '].some((sep) => rawPlate.startsWith(name + sep)) ? rawPlate.slice(name.length + 3) : rawPlate)
+                  : rawPlate;
 
                 return (
                   <tr key={r.id} className="table-row">
@@ -131,18 +134,18 @@ export const TableCargas: React.FC<TableCargasProps> = ({
                       </div>
                     </td>
                     <td><span className="cell-truncate cell-truncate-sm" title={r.supplier || 'Klabin'}>{r.supplier || 'Klabin'}</span></td>
-                    <td className="cell-wrap">{r.product || '-'}</td>
+                    <td><span className="cell-clamp-2" title={r.product || undefined}>{r.product || '-'}</span></td>
                     <td className="num">{formatNumber(r.quantityTons, 2)}</td>
                     <td className="num cell-secondary">{formatCurrency(r.valuePerTon)}</td>
                     <td className="num">{formatCurrency(r.totalValue)}</td>
-                    <td className="cell-wrap">
+                    <td>
                       {name ? (
                         <>
-                          {name}
+                          <span className="cell-truncate cell-truncate-driver" title={plate ? `${name} / ${plate}` : name}>{name}</span>
                           {plate && <span className="cell-sub">{plate}</span>}
                         </>
                       ) : (
-                        plate || '-'
+                        <span className="cell-truncate cell-truncate-driver" title={plate || undefined}>{plate || '-'}</span>
                       )}
                     </td>
                     <td className={hasFreight ? 'num' : 'num cell-secondary'}>

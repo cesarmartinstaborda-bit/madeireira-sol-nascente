@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GLASS_MODE, glassRootProps, resolveGlassMode, type GlassMode } from '../config/glass';
@@ -122,5 +124,35 @@ describe('TopBarGlass', () => {
     expect(disconnect).toHaveBeenCalled();
     expect(mutationDisconnect).toHaveBeenCalled();
     expect(capsules.every((el) => !el.hasAttribute('data-glass-layer'))).toBe(true);
+  });
+});
+
+describe('valores do vidro', () => {
+  const read = (file: string) => readFileSync(resolve(process.cwd(), 'src/styles', file), 'utf8');
+  const block = (css: string, selector: string) => css.slice(css.indexOf(`${selector} {`), css.indexOf('}', css.indexOf(`${selector} {`)));
+  const tokens = read('tokens.css');
+
+  it('o modo css usa o vidro reforçado, todo em tokens', () => {
+    const root = block(tokens, ':root');
+    expect(root).toContain('--ds-glass-bg: rgba(255, 255, 255, 0.42);');
+    expect(root).toContain('--ds-glass-filter: blur(28px) saturate(2.1);');
+    expect(root).toContain('--ds-glass-border: rgba(255, 255, 255, 0.9);');
+    expect(root).toContain('--ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 1);');
+    expect(root).toContain('--ds-glass-shadow: 0 10px 30px rgba(40, 30, 20, 0.11);');
+  });
+
+  it('o modo library mantém os valores anteriores ao reforço', () => {
+    const library = block(tokens, "[data-glass='library']");
+    expect(library).toContain('--ds-glass-bg: rgba(255, 255, 255, 0.46);');
+    expect(library).toContain('--ds-glass-filter: blur(24px) saturate(1.9);');
+    expect(library).toContain('--ds-glass-shadow: 0 8px 24px rgba(40, 30, 20, 0.08);');
+  });
+
+  it('as regras de vidro só valem sem pedido de menos transparência', () => {
+    const glass = read('components/glass.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const media = glass.indexOf('@media (prefers-reduced-transparency: no-preference) {');
+    expect(media).toBeGreaterThan(-1);
+    expect(glass.indexOf('[data-glass]')).toBeGreaterThan(media);
+    expect(glass.match(/@media/g)).toHaveLength(1);
   });
 });

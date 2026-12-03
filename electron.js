@@ -325,12 +325,13 @@ if (!gotTheLock) {
   });
 
   function createWindow() {
+    const { isDevCopy, windowTitleFor } = require(path.join(__dirname, 'electron', 'windowTitle.js'));
     mainWindow = new BrowserWindow({
       width: 1280,
       height: 800,
       minWidth: 1024,
       minHeight: 700,
-      title: 'Madeireira Sol Nascente',
+      title: windowTitleFor(app.getName(), 'Madeireira Sol Nascente'),
       icon: path.join(__dirname, 'assets', 'icon.png'),
       autoHideMenuBar: true,
       webPreferences: {
@@ -341,12 +342,12 @@ if (!gotTheLock) {
       },
     });
 
-    // Cópia de desenvolvimento: o productName termina em "DEV" e o título da página
-    // ganha o mesmo sufixo. No app real (sem "DEV" no nome) o título não muda.
-    if (/\bDEV$/.test(app.getName())) {
+    // Cópia de desenvolvimento: o título ganha o sufixo DEV (regra em
+    // electron/windowTitle.js). No app real o título não muda.
+    if (isDevCopy(app.getName())) {
       mainWindow.on('page-title-updated', (event, title) => {
         event.preventDefault();
-        mainWindow.setTitle(`${title} DEV`);
+        mainWindow.setTitle(windowTitleFor(app.getName(), title));
       });
     }
 

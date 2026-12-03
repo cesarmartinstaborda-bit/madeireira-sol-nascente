@@ -77,7 +77,7 @@ export const TableDepositos: React.FC<TableDepositosProps> = ({
                   </td>
                   <td className="num">{formatCurrency(r.value)}</td>
                   <td className={r.notes ? 'cell-fill' : 'cell-fill cell-secondary'}>
-                    <span className="cell-truncate" title={r.notes || undefined}>{r.notes || 'Sem observações'}</span>
+                    <span className="cell-clamp-2" title={r.notes || undefined}>{r.notes || 'Sem observações'}</span>
                   </td>
                   <td className="center cell-actions">
                     <div className="inline-flex items-center gap-1">

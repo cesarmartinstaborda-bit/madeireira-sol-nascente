@@ -318,6 +318,31 @@
     max-width: var(--ds-cell-text-max-sm);
   }
 
+  .cell-truncate-driver {
+    max-width: var(--ds-cell-text-max-driver);
+  }
+
+  /*
+   * Texto livre de até duas linhas (produto, nome, observação): corta na
+   * segunda com reticências e o texto inteiro vai no title. A largura mínima
+   * evita que a coluna encolha até uma palavra por linha quando a tabela rola.
+   */
+  .cell-clamp-2 {
+    display: -webkit-box;
+    min-width: var(--ds-cell-clamp-min);
+    max-width: var(--ds-cell-text-max);
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: break-word;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .cell-clamp-wide {
+    min-width: var(--ds-cell-text-max);
+    max-width: var(--ds-cell-text-max-wide);
+  }
+
   /*
    * Coluna que ocupa a largura que sobra e corta o excesso (Observações): a
    * largura mínima garante algumas palavras visíveis mesmo em janela estreita.
@@ -328,7 +353,8 @@
     max-width: 0;
   }
 
-  .data-table .cell-fill .cell-truncate {
+  .data-table .cell-fill .cell-truncate,
+  .data-table .cell-fill .cell-clamp-2 {
     max-width: none;
   }
 

@@ -46,7 +46,7 @@ Tailwind v4 as expõe como utilitários.
 | Número de destaque | 46px / 28px, peso 600, `-0.03em` | `text-stat`, `text-stat-sm` |
 | Corpo / pequeno | 14px / 12,5px | `text-body`, `text-small` |
 | Campos estreitos | `--ds-width-field-date` 170px, `--ds-width-field-rate` 130px | `max-w-field-date`, `max-w-field-rate` |
-| Tabela | `--ds-cell-pad-x` 8px, `--ds-cell-pad-edge` 16px, `--ds-cell-text-max` 160px, `--ds-cell-text-max-sm` 96px, `--ds-cell-fill-min` 160px | veja "Largura das tabelas" |
+| Tabela | `--ds-cell-pad-x` 8px, `--ds-cell-pad-edge` 16px, `--ds-cell-text-max` 160px (`-sm` 96px, `-driver` 104px, `-wide` 240px), `--ds-cell-clamp-min` 88px, `--ds-cell-fill-min` 160px | veja "Largura das tabelas" |
 | Espaçamento | `--ds-space-1..12`, escala de 4px | escala padrão do Tailwind |
 
 Limites que caem na escala de 4px usam a escala do Tailwind (`max-w-45` = 180px).
@@ -133,7 +133,7 @@ tem `toast-surface`, sempre sólido.
 | Botão ou informação | `<button class="capsule floating-surface">` (ou `<div>`) |
 | Ação principal (azul) | `<button class="capsule capsule-primary">` |
 | Abas segmentadas | `<div class="segmented floating-surface">` (ativo em `--ds-fill`) |
-| Busca | `<input class="search capsule-search floating-surface">` |
+| Busca | `<input class="search capsule-search floating-surface">` (200px; recuo direito de 12px, `--ds-search-pad-end`, para o placeholder caber) |
 
 Uma tela põe cápsulas na faixa com `TopBarSlot` (`src/components/shell/TopBar.tsx`):
 
@@ -246,13 +246,19 @@ rolagem) sem rolagem horizontal. Na de 1.024px pode rolar, mas a coluna Ações
 fica sempre visível.
 
 - Números, datas, estados e ações não quebram linha (padrão de `data-table`).
-- Coluna de texto que pode crescer (produto, motorista) leva `cell-wrap` na
-  `<td>` e quebra linha quando falta largura; cabeçalho longo também.
-- Texto longo de uma linha (fornecedor, motorista do frete) vai num
-  `<span class="cell-truncate" title="texto inteiro">`: corta com reticências
-  em 160px (`cell-truncate-sm`: 96px).
-- Observações: `<td class="cell-fill">` com `cell-truncate` dentro; a coluna
-  ocupa a largura que sobra (mínimo 160px) e corta o excesso.
+  Nenhuma linha passa de duas linhas de texto.
+- Texto livre (produto, nome, observação) vai num
+  `<span class="cell-clamp-2" title="texto inteiro">`: até duas linhas, com
+  reticências na segunda, entre 88px e 160px. O nome principal da linha
+  (cliente, produto e motorista nos cadastros) soma `cell-clamp-wide`: de 160px
+  a 240px.
+- Observação: `<td class="cell-fill">` com `cell-clamp-2` dentro; a coluna
+  ocupa a largura que sobra (mínimo 160px).
+- Texto de uma linha (fornecedor, motorista do frete) vai num
+  `<span class="cell-truncate" title>`: corta em 160px (`cell-truncate-sm`:
+  96px). Motorista em Cargas: nome uma vez em `cell-truncate
+  cell-truncate-driver` (104px, title "Nome / PLACA") e só a placa em `cell-sub`.
+- `cell-wrap` (quebra livre) fica para cabeçalho longo e para a Data com anexos.
 - Coluna de ações: `cell-actions` na `<th>` e nas `<td>`. Fica fixa à direita
   com fundo próprio; a divisória à esquerda só aparece com conteúdo atrás.
 
@@ -363,12 +369,11 @@ Sucesso em texto secundário, sem verde; erro em `text-danger`; alerta real em
 ```
 
 - Superfície branca e sólida (`toast-surface`), mesmo com o vidro ligado; borda
-  fina `divider-strong` no lugar de sombra; raio de campo (12px; pílula não
-  serve para mensagens longas).
-- Texto primário, 13px, peso médio. Sem ponto, ícone ou cor.
-- Canto inferior direito, acima dos diálogos (`z-60`), por 3,5 segundos.
+  fina `divider-strong` no lugar de sombra; raio de 12px (pílula não serve
+  para mensagens longas). Texto primário, 13px, peso médio, sem ponto, ícone ou
+  cor. Canto inferior direito, acima dos diálogos (`z-60`), por 3,5 segundos.
 - Todo aviso é neutro: `showToast` não informa o tipo. Para usar o token de
-  erro, é preciso antes criar um tipo de aviso (erro, sucesso).
+  erro, crie antes um tipo de aviso (erro, sucesso).
 
 ## O que evitar
 
@@ -389,12 +394,10 @@ Sucesso em texto secundário, sem verde; erro em `text-danger`; alerta real em
 
 ## Notas de manutenção
 
-- O estado ligado de checkbox e alternador usa o texto primário, não o azul,
-  porque o azul fica reservado à ação e ao foco. Para mudar, troque
-  `--ds-control-on`.
-- As setas do seletor e a lupa da busca são SVGs embutidos na cor `#6e6e73`,
-  que repete `--ds-text-secondary`. Se esse token mudar, atualize os SVGs em
-  `src/styles/components/base.css`.
+- Checkbox e alternador ligados usam o texto primário (`--ds-control-on`), não
+  o azul, que fica reservado à ação e ao foco.
+- As setas do seletor e a lupa da busca são SVGs em `#6e6e73`, que repete
+  `--ds-text-secondary`, embutidos em `base.css`: se o token mudar, atualize-os.
 - Cada arquivo de `src/styles/components/` fica abaixo de 500 linhas. A ordem
   de importação no `src/index.css` faz parte da cascata: não a troque.
 
@@ -460,41 +463,38 @@ diálogos, o aviso flutuante e o fundo continuam sólidos.
 
 | Uso | Valor |
 |---|---|
-| Fundo | `rgba(255,255,255,0.46)` |
-| Filtro | `blur(24px) saturate(1.9)` |
-| Borda | 1px `rgba(255,255,255,0.8)`, desenhada com `box-shadow` inset para não mudar medidas |
-| Realce interno | `inset 0 1px 0 rgba(255,255,255,0.95)` |
-| Sombra | `0 8px 24px rgba(40,30,20,0.08)` |
+| Fundo | `rgba(255,255,255,0.42)` |
+| Filtro | `blur(28px) saturate(2.1)` |
+| Borda | 1px `rgba(255,255,255,0.9)`, desenhada com `box-shadow` inset para não mudar medidas |
+| Realce interno | `inset 0 1px 0 rgba(255,255,255,1)` |
+| Sombra | `0 10px 30px rgba(40,30,20,0.11)` |
 | Item ativo do menu e aba ativa | `rgba(255,255,255,0.9)` |
 | Texto secundário sobre o vidro | cor terciária `#515154` (`--ds-glass-text-secondary`) |
 | Cápsula primária | fundo `rgba(0,102,204,0.9)` (hover `rgba(0,88,176,0.9)`), borda e realce `rgba(255,255,255,0.35)` |
 
-Sombra suave só existe em superfície de vidro. Folhas continuam com
-`--ds-shadow-sheet`; nada mais ganha sombra.
+Os cinco primeiros são um degrau acima dos originais (0,46; blur 24px e
+saturate 1,9; borda 0,8; realce 0,95; sombra `0 8px 24px` a 0,08), que o modo
+`library` mantém no bloco `[data-glass='library']` do fim de `tokens.css`. Para
+desfazer o reforço, copie esses valores para o `:root`. Sombra suave só existe
+em superfície de vidro.
 
-### Contraste (pior caso)
-
-Calculado com o vidro a 46% e `saturate(1.9)` sobre o fundo com os brilhos
-âmbar e azul (o conteúdo não passa por baixo do menu nem da faixa): primário
-13,1:1; terciário `#515154` 6,2:1; branco na cápsula azul a 90% 4,7:1; primário
-sobre o item ativo a 90% 16,1:1. O secundário `#6e6e73` daria 3,9:1, por isso o
-texto secundário sobre o vidro usa o terciário.
+Contraste no pior caso, vidro a 42% com `saturate(2.1)` sobre os três brilhos
+somados: primário 12,6:1; terciário `#515154` 5,9:1; branco na cápsula azul a
+90% 4,8:1; primário sobre o item ativo 16:1. O secundário `#6e6e73` daria
+3,8:1, por isso o texto secundário sobre o vidro usa o terciário.
 
 ### Camada da biblioteca (modo `library`)
 
 - `TopBarGlass` (`src/components/shell/GlassSurface.tsx`), no `Header`, põe uma
-  instância da biblioteca atrás de cada cápsula visível da faixa, numa camada
-  `aria-hidden` que não recebe clique. As cápsulas continuam as mesmas, com o
-  mesmo foco e eventos; a que tem camada perde o próprio `backdrop-filter` e a
+  instância atrás de cada cápsula visível, numa camada `aria-hidden` sem clique.
+  A cápsula mantém foco e eventos e perde só o próprio `backdrop-filter` e a
   sombra externa.
-- A biblioteca centraliza o vidro com `translate(-50%, -50%)` e só mede o
-  próprio tamanho ao montar: recebe o centro da cápsula e é recriada quando o
-  tamanho muda. Um `ResizeObserver` por cápsula e um `MutationObserver` na
-  faixa disparam uma medição por quadro e são desligados ao desmontar.
-- Mouse parado (`globalMousePos` e `mouseOffset` em zero), `elasticity` 0 e sem
-  `onClick`. Dentro de `.glass-layer`, a sombra dela vira `--ds-glass-shadow` e
-  o `.glass` vira `display: flex` (como `inline-flex`, a linha de texto deixava
-  o contêiner 5px mais alto que a cápsula e o vidro subia uns 3px).
-- Parâmetros provisórios em `GLASS_LIBRARY_PARAMS`: `blurAmount` 0,625 (24px),
-  `saturation` 190, `displacementScale` 20, `aberrationIntensity` 0,5,
+- A biblioteca centraliza com `translate(-50%, -50%)` e só se mede ao montar:
+  recebe o centro da cápsula e é recriada quando o tamanho muda (um
+  `ResizeObserver` por cápsula e um `MutationObserver` na faixa, uma medição
+  por quadro, desligados ao desmontar).
+- Mouse parado, `elasticity` 0, sem `onClick`. Em `.glass-layer`, a sombra vira
+  `--ds-glass-shadow` e o `.glass` vira `display: flex` (com `inline-flex`, o
+  vidro subia uns 3px). Parâmetros em `GLASS_LIBRARY_PARAMS`: `blurAmount`
+  0,625, `saturation` 190, `displacementScale` 20, `aberrationIntensity` 0,5,
   `padding` 0, `cornerRadius` 999.

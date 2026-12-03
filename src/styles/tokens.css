@@ -123,17 +123,21 @@
   --ds-leading-capsule: 16px;
   --ds-capsule-gap: 8px;
   --ds-search-width: 200px;
+  --ds-search-pad-end: 12px;
 
   /*
    * Liquid Glass: material do menu e das cápsulas quando a .app-shell tem
    * data-glass (ver src/config/glass.ts e DESIGN.md). Sem o atributo, nada
    * disto é usado e vale o branco sólido de --ds-floating-bg.
+   * Valores um degrau acima dos originais (0.46, blur 24px saturate 1.9,
+   * borda 0.8, realce 0.95, sombra 0 8px 24px 0.08), que o modo library mantém
+   * no bloco [data-glass='library'] no fim deste arquivo.
    */
-  --ds-glass-bg: rgba(255, 255, 255, 0.46);
-  --ds-glass-filter: blur(24px) saturate(1.9);
-  --ds-glass-border: rgba(255, 255, 255, 0.8);
-  --ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --ds-glass-shadow: 0 8px 24px rgba(40, 30, 20, 0.08);
+  --ds-glass-bg: rgba(255, 255, 255, 0.42);
+  --ds-glass-filter: blur(28px) saturate(2.1);
+  --ds-glass-border: rgba(255, 255, 255, 0.9);
+  --ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 1);
+  --ds-glass-shadow: 0 10px 30px rgba(40, 30, 20, 0.11);
   --ds-glass-active: rgba(255, 255, 255, 0.9);
   --ds-glass-text-secondary: var(--ds-text-tertiary);
   --ds-glass-primary-bg: rgba(0, 102, 204, 0.9);
@@ -151,6 +155,9 @@
   --ds-cell-pad-edge: 16px;
   --ds-cell-text-max: 160px;
   --ds-cell-text-max-sm: 96px;
+  --ds-cell-text-max-wide: 240px;
+  --ds-cell-text-max-driver: 104px;
+  --ds-cell-clamp-min: 88px;
   --ds-cell-fill-min: 160px;
   --ds-dot-size: 6px;
 
@@ -206,4 +213,13 @@
   --text-stat-sm--line-height: 1.1;
   --text-stat-sm--letter-spacing: var(--ds-tracking-stat);
   --text-stat-sm--font-weight: var(--ds-weight-semibold);
+}
+
+/* Modo library: mantém os valores do vidro anteriores ao reforço do modo css. */
+[data-glass='library'] {
+  --ds-glass-bg: rgba(255, 255, 255, 0.46);
+  --ds-glass-filter: blur(24px) saturate(1.9);
+  --ds-glass-border: rgba(255, 255, 255, 0.8);
+  --ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --ds-glass-shadow: 0 8px 24px rgba(40, 30, 20, 0.08);
 }

@@ -275,7 +275,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
                             </div>
                           </td>
                           <td>{rec.type === 'CARGA' ? 'Carga' : 'Venda'}</td>
-                          <td className="cell-wrap">{rec.product}</td>
+                          <td><span className="cell-clamp-2" title={rec.product || undefined}>{rec.product}</span></td>
                           <td className="num">{formatNumber(rec.tons, 2)}</td>
                           <td className="num">{formatCurrency(rec.freightCost)}</td>
                           <td>
@@ -389,7 +389,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
                   const inactive = m.status === 'INACTIVE';
                   return (
                     <tr key={m.id} className={`table-row${inactive ? ' text-fg-secondary' : ''}`}>
-                      <td>{m.name}</td>
+                      <td><span className="cell-clamp-2 cell-clamp-wide" title={m.name}>{m.name}</span></td>
                       <td>{m.licensePlate}</td>
                       <td className={m.phone ? undefined : 'cell-secondary'}>{m.phone || '-'}</td>
                       <td className={m.pixKey ? undefined : 'cell-secondary'}>{m.pixKey || '-'}</td>

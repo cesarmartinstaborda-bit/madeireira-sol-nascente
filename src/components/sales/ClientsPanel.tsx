@@ -34,9 +34,9 @@ export function ClientsPanel({ model }: Props) {
           ) : (
             clientes.map((c) => (
               <tr key={c.id} className="table-row">
-                <td>{c.name}</td>
+                <td><span className="cell-clamp-2 cell-clamp-wide" title={c.name}>{c.name}</span></td>
                 <td className={c.contact ? undefined : 'cell-secondary'}>{c.contact || '-'}</td>
-                <td className="cell-secondary whitespace-normal">{c.notes || '-'}</td>
+                <td className="cell-fill cell-secondary"><span className="cell-clamp-2" title={c.notes || undefined}>{c.notes || '-'}</span></td>
                 <td className="center cell-actions">
                   <div className="inline-flex items-center gap-1">
                     <button type="button" onClick={() => openClientModal(c)} className="row-action" title="Editar cliente">

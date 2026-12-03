@@ -192,7 +192,7 @@ export const TableProdutos: React.FC<TableProdutosProps> = ({
                 const isInactive = r.status === 'INACTIVE';
                 return (
                   <tr key={r.id} className={`table-row${isInactive ? ' text-fg-secondary' : ''}`}>
-                    <td>{r.name}</td>
+                    <td><span className="cell-clamp-2 cell-clamp-wide" title={r.name}>{r.name}</span></td>
                     <td className="cell-secondary">{r.unitOfMeasure}</td>
                     <td className="num">{formatCurrency(r.referencePrice)}</td>
                     <td>{isInactive ? 'Inativo' : 'Ativo'}</td>

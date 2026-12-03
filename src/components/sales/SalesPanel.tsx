@@ -180,7 +180,7 @@ export function SalesPanel({ model }: Props) {
                                   <span className="tabular-nums">{formatDateBR(v.date)}</span>
                                 </div>
                               </td>
-                              <td className="cell-wrap">{v.product}</td>
+                              <td><span className="cell-clamp-2" title={v.product || undefined}>{v.product}</span></td>
                               <td className="num">{formatNumber(v.quantity, 2)}</td>
                               <td className="num cell-secondary">{formatCurrency(v.unitPrice)}</td>
                               <td className="num">{formatCurrency(v.totalValue)}</td>
