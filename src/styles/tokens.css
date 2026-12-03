@@ -4,8 +4,16 @@
  * Tailwind gerados pelo @theme abaixo). Regras de uso em DESIGN.md.
  */
 :root {
-  /* Fundo da página: cinza neutro liso, sem brilhos nem matiz */
+  /*
+   * Fundo da página e brilhos (só no fundo global, em body::before). As cores
+   * são as originais; --ds-glow-strength é a opacidade da camada inteira:
+   * 0.5 = meio-termo escolhido, 1 = colorido da rodada 3, 0 = cinza liso.
+   */
   --ds-bg: #f5f5f7;
+  --ds-glow-amber: rgba(255, 176, 92, 0.42);
+  --ds-glow-blue: rgba(124, 172, 255, 0.34);
+  --ds-glow-rose: rgba(255, 166, 186, 0.22);
+  --ds-glow-strength: 0.5;
 
   /* Superfícies */
   --ds-surface: #ffffff;
@@ -133,16 +141,16 @@
    * Liquid Glass: material do menu e das cápsulas quando a .app-shell tem
    * data-glass (ver src/config/glass.ts e DESIGN.md). Sem o atributo, nada
    * disto é usado e vale o branco sólido de --ds-floating-bg.
-   * Vidro neutro, no estilo do iPhone parado: sem cor própria (saturação 1,1),
-   * presença dada pelo contorno de luz e pela sombra preta suave. O contorno é
-   * direcional: fio branco forte no alto, anel branco fraco nas laterais e fio
-   * escuro quase invisível na base, mais um brilho interno no topo.
-   * Antes (rodada 3): bg 0.42, blur(28px) saturate(2.1), anel 0.9, realce 1,
-   * sombra 0 10px 30px rgba(40, 30, 20, 0.11). O modo library mantém os valores
-   * originais no bloco [data-glass='library'] no fim deste arquivo.
+   * Meio-termo: o vidro pega a cor dos brilhos a meia força com saturação
+   * moderada (1,4); a presença vem do contorno de luz e da sombra preta suave.
+   * O contorno é direcional: fio branco forte no alto, anel branco fraco nas
+   * laterais e fio escuro quase invisível na base, mais um brilho interno.
+   * Rodada 3: bg 0.42, blur(28px) saturate(2.1), sombra quente. Neutro: bg
+   * 0.34, saturate(1.1). O modo library mantém os valores originais no bloco
+   * [data-glass='library'] no fim deste arquivo.
    */
-  --ds-glass-bg: rgba(255, 255, 255, 0.34);
-  --ds-glass-filter: blur(24px) saturate(1.1);
+  --ds-glass-bg: rgba(255, 255, 255, 0.4);
+  --ds-glass-filter: blur(24px) saturate(1.4);
   --ds-glass-border: rgba(255, 255, 255, 0.45);
   --ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --ds-glass-edge-bottom: inset 0 -1px 0 rgba(0, 0, 0, 0.035);

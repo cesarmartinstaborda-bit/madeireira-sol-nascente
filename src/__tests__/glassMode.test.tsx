@@ -132,10 +132,10 @@ describe('valores do vidro', () => {
   const block = (css: string, selector: string) => css.slice(css.indexOf(`${selector} {`), css.indexOf('}', css.indexOf(`${selector} {`)));
   const tokens = read('tokens.css');
 
-  it('o modo css usa o vidro neutro, todo em tokens', () => {
+  it('o modo css usa o vidro do meio-termo, todo em tokens', () => {
     const root = block(tokens, ':root');
-    expect(root).toContain('--ds-glass-bg: rgba(255, 255, 255, 0.34);');
-    expect(root).toContain('--ds-glass-filter: blur(24px) saturate(1.1);');
+    expect(root).toContain('--ds-glass-bg: rgba(255, 255, 255, 0.4);');
+    expect(root).toContain('--ds-glass-filter: blur(24px) saturate(1.4);');
     expect(root).toContain('--ds-glass-border: rgba(255, 255, 255, 0.45);');
     expect(root).toContain('--ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);');
     expect(root).toContain('--ds-glass-edge-bottom: inset 0 -1px 0 rgba(0, 0, 0, 0.035);');
@@ -143,12 +143,12 @@ describe('valores do vidro', () => {
     expect(root).toContain('--ds-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.08);');
   });
 
-  it('o vidro do modo css não puxa cor: saturação entre 1,0 e 1,2 e sombras pretas neutras', () => {
+  it('o vidro do modo css tem saturação moderada (1,2 a 1,6) e sombras pretas neutras', () => {
     const root = block(tokens, ':root');
     const saturate = Number(/--ds-glass-filter: blur\((\d+)px\) saturate\(([\d.]+)\)/.exec(root)?.[2]);
     const blur = Number(/--ds-glass-filter: blur\((\d+)px\)/.exec(root)?.[1]);
-    expect(saturate).toBeGreaterThanOrEqual(1);
-    expect(saturate).toBeLessThanOrEqual(1.2);
+    expect(saturate).toBeGreaterThanOrEqual(1.2);
+    expect(saturate).toBeLessThanOrEqual(1.6);
     expect(blur).toBeGreaterThanOrEqual(20);
     expect(blur).toBeLessThanOrEqual(28);
     const shadows = root.split('\n').filter((l) => /--ds-(glass-(shadow|edge-bottom|active-shadow)|shadow-sheet)/.test(l));
@@ -172,11 +172,20 @@ describe('valores do vidro', () => {
     expect(library).toContain('--ds-glass-shadow: 0 8px 24px rgba(40, 30, 20, 0.08);');
   });
 
-  it('o fundo da página é cinza liso, sem brilhos coloridos', () => {
+  it('o fundo tem os três brilhos de antes, a meia força num token só', () => {
     const index = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
-    expect(index).not.toMatch(/radial-gradient|body::before/);
-    expect(tokens).not.toMatch(/--ds-glow-/);
-    expect(block(tokens, ':root')).toContain('--ds-bg: #f5f5f7;');
+    const root = block(tokens, ':root');
+    const before = block(index, 'body::before');
+    expect(root).toContain('--ds-bg: #f5f5f7;');
+    expect(root).toContain('--ds-glow-amber: rgba(255, 176, 92, 0.42);');
+    expect(root).toContain('--ds-glow-blue: rgba(124, 172, 255, 0.34);');
+    expect(root).toContain('--ds-glow-rose: rgba(255, 166, 186, 0.22);');
+    expect(root).toContain('--ds-glow-strength: 0.5;');
+    expect(before).toContain('opacity: var(--ds-glow-strength);');
+    expect(before).toContain('position: fixed;');
+    expect(index).toContain('radial-gradient(circle 60vmax at 0% 0%, var(--ds-glow-amber), transparent 70%)');
+    expect(index).toContain('radial-gradient(circle 60vmax at 100% 0%, var(--ds-glow-blue), transparent 70%)');
+    expect(index).toContain('radial-gradient(circle 55vmax at 50% 100%, var(--ds-glow-rose), transparent 70%)');
   });
 
   it('barras de rolagem finas e neutras, sem scrollbar-width/scrollbar-color que as desligariam', () => {

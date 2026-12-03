@@ -53,8 +53,9 @@ Limites que caem na escala de 4px usam a escala do Tailwind (`max-w-45` = 180px)
 
 ### Fundo, fonte e números
 
-- O `body` tem `#f5f5f7` liso, sem brilho, gradiente nem matiz (variação
-  neutra de 3% testada: não muda o vidro, porque nada rola atrás dele).
+- O `body` tem `#f5f5f7` e três brilhos num `body::before` fixo (âmbar no alto
+  à esquerda, azul à direita, rosa na base): únicos gradientes do app. Força em
+  `--ds-glow-strength`, opacidade da camada: 0,5 (1 = rodada 3; 0 = liso).
 - Barras de rolagem (`index.css`): área de 6px (a mesma de antes, para não
   mudar larguras), trilho transparente, polegar `rgba(0,0,0,0.16)` de 4px que
   ocupa os 6px a `0.32` ao passar o mouse. Não declare `scrollbar-width` nem
@@ -392,7 +393,7 @@ Sucesso em texto secundário, sem verde; erro em `text-danger`; alerta real em
 - Sombras fora da folha principal, da aba ativa e das superfícies de vidro;
   sombra sempre preta neutra, nunca com tom quente.
 - Vidro, transparência ou `backdrop-filter` fora de `floating-surface`.
-- Gradientes ou brilhos decorativos (o fundo também é liso).
+- Gradientes ou brilhos decorativos fora do fundo global.
 - `font-mono` para números.
 - Checkbox, seletor ou data com a aparência padrão do navegador.
 - Cápsulas montadas dentro do conteúdo quando o lugar delas é a faixa.
@@ -466,13 +467,13 @@ diálogos, o aviso flutuante e o fundo continuam sólidos.
 
 ### Valores (tokens `--ds-glass-*` em `tokens.css`)
 
-Vidro neutro, como o do iPhone parado: sem cor própria; presença pelo contorno
-de luz e pela sombra, tudo em `box-shadow` (segue os raios, sem mudar medidas).
+Meio-termo: o vidro pega a cor dos brilhos a meia força com saturação
+moderada; contorno de luz e sombra em `box-shadow` (seguem os raios).
 
 | Uso | Valor (antes, rodada 3) |
 |---|---|
-| Fundo | `rgba(255,255,255,0.34)` (0,42) |
-| Filtro | `blur(24px) saturate(1.1)` (28px, 2,1): nada rola atrás, 24px basta |
+| Fundo | `rgba(255,255,255,0.4)` (0,42; neutro 0,34) |
+| Filtro | `blur(24px) saturate(1.4)` (28px e 2,1; neutro 1,1) |
 | Fio de luz no alto | `inset 0 1px 0 rgba(255,255,255,0.95)` (realce 1) |
 | Anel nas laterais | 1px `rgba(255,255,255,0.45)` (0,9 uniforme) |
 | Fio na base | `inset 0 -1px 0 rgba(0,0,0,0.035)` (novo) |
@@ -483,14 +484,13 @@ de luz e pela sombra, tudo em `box-shadow` (segue os raios, sem mudar medidas).
 | Texto secundário | terciária `#515154` (`--ds-glass-text-secondary`) |
 | Cápsula primária | `rgba(0,102,204,0.9)` (hover `rgba(0,88,176,0.9)`), fio alto 0,35 e anel 0,15 |
 
-Sombra da folha também neutra: `0 10px 30px rgba(0,0,0,0.05)`. O modo
-`library` mantém os valores originais no bloco `[data-glass='library']` de
-`tokens.css` e a regra genérica de `glass.css`; as camadas novas ficam em
-`[data-glass='css']`.
+Sombra da folha neutra: `0 10px 30px rgba(0,0,0,0.05)`. O modo `library`
+mantém os valores originais (bloco `[data-glass='library']` de `tokens.css` e a
+regra genérica de `glass.css`); as camadas novas ficam em `[data-glass='css']`.
 
-Contraste (vidro a 34% sobre `#f5f5f7`; pior caso com fundo 4% mais escuro):
-primário 15,9:1 (15,0); terciário 7,5:1 (7,1); `#6e6e73` 4,8:1 (4,5); ativo
-16,7:1; branco na cápsula azul 4,7:1 (hover 5,7:1). Todos em AA.
+Contraste no pior ponto dos brilhos (vidro sobre o azul, `rgb(235,242,255)`):
+primário 14,9:1; terciário 7,0:1 (`#6e6e73` daria 4,5:1); ativo 16,6:1; branco
+na cápsula azul 4,7:1 (hover 5,7:1), pior sobre o cinza. Todos em AA.
 
 ### Camada da biblioteca (modo `library`)
 
