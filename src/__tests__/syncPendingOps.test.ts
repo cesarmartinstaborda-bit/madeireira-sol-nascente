@@ -8,7 +8,7 @@ const sdk = vi.hoisted(() => ({
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}), getApps: () => [], getApp: () => ({}) }));
 vi.mock('firebase/firestore', () => ({
   getFirestore: () => ({}), collection: (_db: any, name: string) => name, doc: (_db: any, col: string, id: string) => `${col}/${id}`,
-  getDoc: vi.fn(), getDocs: sdk.getDocs, setDoc: sdk.setDoc, deleteDoc: sdk.deleteDoc,
+  getDoc: vi.fn(), getDocs: sdk.getDocs, getDocsFromServer: sdk.getDocs, setDoc: sdk.setDoc, deleteDoc: sdk.deleteDoc,
   onSnapshot: (col: string, next: any, error: any) => { sdk.snapshots.push({ col, next, error }); return sdk.stop; },
   writeBatch: () => ({ set: sdk.sets, delete: sdk.deletes, commit: sdk.commit }),
 }));

@@ -53,6 +53,8 @@ export interface ConfiguracoesAjustesProps {
   onToggleLockMonth?: (monthKey: string) => void;
   freightRatePerTon?: number;
   onRestoreBackup?: (backup: ParsedBackup) => Promise<RestoreOutcome>;
+  /** Aviso global do resultado da restauração; `null` limpa o aviso anterior. */
+  onRestoreNotice?: (message: string | null) => void;
 }
 
 
@@ -68,6 +70,7 @@ export function useSettingsController({
   onToggleLockMonth,
   freightRatePerTon = 15,
   onRestoreBackup,
+  onRestoreNotice,
 }: ConfiguracoesAjustesProps) {
   const [activeTab, setActiveTab] = useState<SettingsSubTab>('EMPRESA');
 
@@ -134,7 +137,7 @@ export function useSettingsController({
     setRestoreModal,
     isRestoring,
     handleConfirmRestore,
-  } = useBackupSettings({ database, onRestoreBackup, activeTab });
+  } = useBackupSettings({ database, onRestoreBackup, onRestoreNotice, activeTab });
 
   // ================= APLICATIVO LOCAL STATE =================
   const [startupPreference, setStartupPreference] = useState<'DASHBOARD' | 'LAST_USED'>(() => {

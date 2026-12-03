@@ -11,7 +11,7 @@ import {
   parseBackupText,
   type ParsedBackup,
 } from '../utils/backup/backupFile';
-import { buildRestoredDatabase, getCloudRestoreScope, performRestore, summarizeRestore } from '../utils/backup/backupRestore';
+import { CLOUD_RESTORE_TIMEOUT_MS, RESTORE_CLOUD_PENDING_MESSAGE, buildRestoredDatabase, getCloudRestoreScope, performRestore, summarizeRestore } from '../utils/backup/backupRestore';
 import { createAutoBackup, exportDatabaseJSON, sanitizeDatabase, saveDatabase, validateAndSanitizeBackupJSON } from '../utils/storage';
 
 const ticket = { id: 't1', date: '2026-08-23', quantityTons: 2, pricePerTon: 50, status: 'PENDING', createdAt: '2026-08-23T12:00:00Z' };
@@ -242,5 +242,36 @@ describe('restauração', () => {
     expect(pending.status).toBe('cloud-pending');
     expect(pending.message).toMatch(/próximo login/);
     expect(base.apply).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('tempo limite e mensagens', () => {
+  it('nuvem sem resposta: a restauração termina em 20 s com o aviso de nuvem pendente', async () => {
+    vi.useFakeTimers();
+    try {
+      expect(CLOUD_RESTORE_TIMEOUT_MS).toBe(20_000);
+      const apply = vi.fn();
+      const outcome = performRestore({
+        current: currentDatabase(), backup: parseOk({ Cargas: [] }),
+        createSafetyBackup: () => true, persist: () => true, apply,
+        syncCloud: () => new Promise(() => {}),
+      });
+      let settled = false;
+      void outcome.then(() => { settled = true; });
+      await vi.advanceTimersByTimeAsync(CLOUD_RESTORE_TIMEOUT_MS - 1);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await outcome).toEqual({ status: 'cloud-pending', message: RESTORE_CLOUD_PENDING_MESSAGE });
+      expect(RESTORE_CLOUD_PENDING_MESSAGE).toBe('Backup restaurado neste computador. A nuvem será atualizada no próximo login.');
+      expect(apply).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('mensagem de tamanho nunca repete o número do limite', () => {
+    expect(checkBackupFileSize(10_485_774)).toBe('O arquivo tem 10,01 MB e passa do limite de 10 MB para backups.');
+    expect(checkBackupFileSize(MAX_BACKUP_FILE_BYTES + 1)).toContain('10,01 MB');
+    expect(checkBackupFileSize(15 * 1024 * 1024)).toContain('15,00 MB');
   });
 });

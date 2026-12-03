@@ -7,9 +7,9 @@ import {
   checkAndSeedFirestoreIfEmpty,
   flushPendingFirestoreUpserts,
   isFirebaseConfigured,
-  restoreFirestoreAuthoritatively,
+  retryPendingFirestoreRestore,
 } from '../utils/firebaseSync';
-import { hasPendingFirestoreRestore, readPendingFirestoreRestore } from '../utils/firestorePendingOps';
+import { hasPendingFirestoreRestore } from '../utils/firestorePendingOps';
 
 /**
  * Owns the application database state: local persistence and real-time Firestore sync.
@@ -65,7 +65,7 @@ export function useKlabinDatabase() {
       // A restauração de backup que não chegou à nuvem (sem login/conexão) é refeita
       // primeiro, com o estado local atual; snapshots ficam ignorados até ela confirmar.
       const initialSync = hasPendingFirestoreRestore()
-        ? restoreFirestoreAuthoritatively(databaseRef.current, readPendingFirestoreRestore().scope).then((result) => {
+        ? retryPendingFirestoreRestore(() => databaseRef.current).then((result) => {
             if (!result.success) throw new Error('Restauração pendente ainda não sincronizada.');
           })
         : checkAndSeedFirestoreIfEmpty(databaseRef.current).then(() => undefined);
@@ -101,5 +101,13 @@ export function useKlabinDatabase() {
     return () => { activeUser = null; stopAuth(); unsubscribe(); };
   }, []);
 
-  return { database, setDatabase, mutateDatabase };
+  /** Troca o banco inteiro (restauração) com o ref já atualizado para quem ler em seguida. */
+  const replaceDatabase = (next: KlabinDatabase) => {
+    databaseRef.current = next;
+    setDatabase(next);
+  };
+  /** Estado atual, inclusive mudanças ainda não renderizadas nem gravadas no localStorage. */
+  const getLatestDatabase = () => databaseRef.current;
+
+  return { database, setDatabase, mutateDatabase, replaceDatabase, getLatestDatabase };
 }

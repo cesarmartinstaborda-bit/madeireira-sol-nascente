@@ -41,7 +41,7 @@ const CADASTRO_LABELS: Record<CadastroKind, string> = {
 };
 
 export default function App() {
-  const { database, setDatabase, mutateDatabase } = useKlabinDatabase();
+  const { database, setDatabase, mutateDatabase, replaceDatabase, getLatestDatabase } = useKlabinDatabase();
   const [activeTable, setActiveTable] = useState<TableType>(() => {
     try {
       const pref = localStorage.getItem('app_startup_preference');
@@ -100,6 +100,10 @@ export default function App() {
     setToastMessage(msg);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToastMessage(null), 3500);
+  };
+  const dismissToast = () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToastMessage(null);
   };
 
   // Discreet feedback when an auto-generated PDF is (or isn't) mirrored to Google Drive
@@ -296,10 +300,11 @@ export default function App() {
       backup,
       createSafetyBackup: (current) => createAutoBackup(current, { force: true }),
       persist: (restored) => saveDatabase(restored, { createBackup: false }),
-      apply: setDatabase,
-      syncCloud: (restored, scope) => restoreFirestoreAuthoritatively(restored, scope),
+      apply: replaceDatabase,
+      // A nuvem lê o banco do momento em que a rodada começa (ela pode esperar outra rodada).
+      syncCloud: (_restored, scope) => restoreFirestoreAuthoritatively(getLatestDatabase, scope),
     });
-    showToast(outcome.message);
+    // O aviso do resultado sai pela tela de Configurações, depois de o diálogo fechar.
     return outcome;
   };
 
@@ -501,6 +506,7 @@ export default function App() {
               onToggleLockMonth={handleToggleLockMonth}
               freightRatePerTon={database.appSettings?.freightRatePerTon || 15}
               onRestoreBackup={handleRestoreBackup}
+              onRestoreNotice={(message) => (message ? showToast(message) : dismissToast())}
             />
           )}
 

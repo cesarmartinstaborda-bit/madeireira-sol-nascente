@@ -19,6 +19,7 @@
     "dist:rpm:fedora": "bash scripts/build-rpm-fedora.sh",
     "verify:rpm:fedora": "bash scripts/verify-rpm-fedora.sh",
     "test:release": "node --test scripts/tests/*.node.cjs",
+    "test:emulator": "node scripts/test-emulator.mjs",
     "version:check": "node scripts/release.cjs check",
     "release:verify": "node scripts/release.cjs verify",
     "release:check": "npm run dist:rpm:fedora && npm run verify:rpm:fedora"

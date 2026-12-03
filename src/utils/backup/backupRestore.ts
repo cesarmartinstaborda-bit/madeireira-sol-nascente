@@ -150,11 +150,44 @@ export interface RestoreDeps {
   persist: (db: KlabinDatabase) => boolean;
   /** Mostra o banco restaurado na tela. */
   apply: (db: KlabinDatabase) => void;
+  /** Sincroniza com a nuvem; esperada no máximo por `CLOUD_RESTORE_TIMEOUT_MS`. */
   syncCloud: (db: KlabinDatabase, scope: FirestoreRestoreScope) => Promise<{ success: boolean }>;
 }
 
 export const RESTORE_SUCCESS_MESSAGE = 'Backup restaurado com sucesso.';
-export const RESTORE_CLOUD_PENDING_MESSAGE = 'Backup restaurado neste computador; a nuvem será atualizada no próximo login.';
+export const RESTORE_CLOUD_PENDING_MESSAGE = 'Backup restaurado neste computador. A nuvem será atualizada no próximo login.';
+
+/**
+ * Quanto o diálogo espera a confirmação da nuvem: 20 s. A base real (poucas centenas de
+ * registros) cabe em um lote e confirma em poucos segundos; 20 s cobrem uma conexão lenta
+ * e o caso em que `navigator.onLine` diz conectado mas a internet não responde. O commit do
+ * Firestore só se resolve com a confirmação do servidor, então sem limite o diálogo ficaria
+ * preso. Ao estourar, a gravação local já terminou e a marca pendente continua gravada.
+ */
+export const CLOUD_RESTORE_TIMEOUT_MS = 20_000;
+
+/** Espera a nuvem até o tempo limite; a sincronização segue em segundo plano depois disso. */
+async function waitForCloud(start: () => Promise<{ success: boolean }>): Promise<{ success: boolean }> {
+  let sync: Promise<{ success: boolean }>;
+  try {
+    sync = start().catch((error) => {
+      console.error('[Backup] Falha ao sincronizar a restauração com a nuvem:', error);
+      return { success: false };
+    });
+  } catch (error) {
+    console.error('[Backup] Falha ao sincronizar a restauração com a nuvem:', error);
+    return { success: false };
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<{ success: boolean }>((resolve) => {
+    timer = setTimeout(() => resolve({ success: false }), CLOUD_RESTORE_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([sync, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 const failed = (reason: string): RestoreOutcome => ({
   status: 'failed',
@@ -192,12 +225,7 @@ export async function performRestore(deps: RestoreDeps): Promise<RestoreOutcome>
   }
   deps.apply(restored);
 
-  let cloud = { success: false };
-  try {
-    cloud = await deps.syncCloud(restored, getCloudRestoreScope(deps.backup));
-  } catch (error) {
-    console.error('[Backup] Falha ao sincronizar a restauração com a nuvem:', error);
-  }
+  const cloud = await waitForCloud(() => deps.syncCloud(restored, getCloudRestoreScope(deps.backup)));
   return cloud.success
     ? { status: 'success', message: RESTORE_SUCCESS_MESSAGE }
     : { status: 'cloud-pending', message: RESTORE_CLOUD_PENDING_MESSAGE };

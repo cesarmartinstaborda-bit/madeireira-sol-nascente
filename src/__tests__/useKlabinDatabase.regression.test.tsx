@@ -2,7 +2,14 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { regressionDatabase } from './fixtures/regressionDatabase';
 const cloud = vi.hoisted(() => ({ listener: null as any, unsubscribe: vi.fn(), seed: vi.fn().mockResolvedValue(false), flush: vi.fn().mockResolvedValue(undefined), restore: vi.fn().mockResolvedValue({ success: true }) }));
-vi.mock('../utils/firebaseSync', () => ({ subscribeToFirestore: (cb: any) => { cloud.listener = cb; return cloud.unsubscribe; }, checkAndSeedFirestoreIfEmpty: cloud.seed, flushPendingFirestoreUpserts: cloud.flush, restoreFirestoreAuthoritatively: cloud.restore, isFirebaseConfigured: () => true }));
+vi.mock('../utils/firebaseSync', async () => {
+  const pending = await import('../utils/firestorePendingOps');
+  return {
+    subscribeToFirestore: (cb: any) => { cloud.listener = cb; return cloud.unsubscribe; }, checkAndSeedFirestoreIfEmpty: cloud.seed, flushPendingFirestoreUpserts: cloud.flush, restoreFirestoreAuthoritatively: cloud.restore, isFirebaseConfigured: () => true,
+    // Mesmo contrato da função real: lê o banco no início da rodada e usa o escopo salvo na marca.
+    retryPendingFirestoreRestore: (getDatabase: () => any) => cloud.restore(getDatabase(), pending.readPendingFirestoreRestore().scope),
+  };
+});
 // A sincronização agora espera o Firebase Auth: `auth.current` é o usuário no
 // mount e `auth.cb` deixa o teste disparar login/logout depois.
 const auth = vi.hoisted(() => ({ cb: null as null | ((u: any) => void), current: null as any }));

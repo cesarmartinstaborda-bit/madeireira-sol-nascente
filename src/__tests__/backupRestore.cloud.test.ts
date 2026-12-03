@@ -7,12 +7,12 @@ const sdk = vi.hoisted(() => ({
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}), getApps: () => [], getApp: () => ({}) }));
 vi.mock('firebase/firestore', () => ({
   getFirestore: () => ({}), collection: (_db: any, name: string) => name, doc: (_db: any, col: string, id: string) => `${col}/${id}`,
-  getDoc: vi.fn(), getDocs: sdk.getDocs, setDoc: sdk.setDoc, deleteDoc: vi.fn(),
+  getDoc: vi.fn(), getDocs: sdk.getDocs, getDocsFromServer: sdk.getDocs, setDoc: sdk.setDoc, deleteDoc: vi.fn(),
   onSnapshot: () => () => {},
   writeBatch: () => ({ set: sdk.sets, delete: sdk.deletes, commit: sdk.commit }),
 }));
 
-import { restoreFirestoreAuthoritatively, upsertFirestoreRecord, getPendingFirestoreUpserts } from '../utils/firebaseSync';
+import { restoreFirestoreAuthoritatively, retryPendingFirestoreRestore, upsertFirestoreRecord, getPendingFirestoreUpserts } from '../utils/firebaseSync';
 import { hasPendingFirestoreRestore, markPendingFirestoreRestore, readPendingFirestoreRestore, widenWithPendingRestoreScope } from '../utils/firestorePendingOps';
 import { parseBackupText } from '../utils/backup/backupFile';
 import { buildRestoredDatabase, getCloudRestoreScope } from '../utils/backup/backupRestore';
@@ -67,7 +67,7 @@ it('8b. fila pendente de coleção ausente sobrevive, e a nova tentativa respeit
   const restored = buildRestoredDatabase(current, backup);
   sdk.commit.mockRejectedValueOnce(new Error('offline'));
   expect((await restoreFirestoreAuthoritatively(restored, getCloudRestoreScope(backup))).success).toBe(false);
-  expect(readPendingFirestoreRestore()).toEqual({ pending: true, scope: { collections: ['depositos'], settingsFields: [] } });
+  expect(readPendingFirestoreRestore()).toMatchObject({ pending: true, scope: { collections: ['depositos'], settingsFields: [] } });
 
   sdk.getDocs.mockClear(); sdk.deletes.mockClear();
   expect((await restoreFirestoreAuthoritatively(restored, readPendingFirestoreRestore().scope)).success).toBe(true);
@@ -103,3 +103,56 @@ it('nova restauração com outra pendente soma os escopos; com marcador antigo v
   localStorage.setItem('klabin_firestore_pending_restore_v1', '2026-11-01T10:00:00.000Z');
   expect(widenWithPendingRestoreScope(b)).toBeUndefined();
 });
+
+it('sem conexão: a marca com o escopo é gravada antes de qualquer espera e nada é enviado ao Firestore', async () => {
+  const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  const backup = partialBackup();
+  const restored = buildRestoredDatabase(sanitizeDatabase(regressionDatabase()), backup);
+  const result = await restoreFirestoreAuthoritatively(restored, getCloudRestoreScope(backup));
+  expect(result).toMatchObject({ success: false, offline: true });
+  expect(readPendingFirestoreRestore()).toMatchObject({ pending: true, scope: { collections: ['depositos'] } });
+  expect(sdk.getDocs).not.toHaveBeenCalled();
+  expect(sdk.commit).not.toHaveBeenCalled();
+  onLine.mockRestore();
+});
+
+it('commit sem resposta: a marca já está gravada enquanto a nuvem espera', async () => {
+  let confirm!: () => void;
+  sdk.commit.mockImplementationOnce(() => new Promise<void>((resolve) => { confirm = resolve; }));
+  const backup = partialBackup();
+  const restored = buildRestoredDatabase(sanitizeDatabase(regressionDatabase()), backup);
+  const run = restoreFirestoreAuthoritatively(restored, getCloudRestoreScope(backup));
+  expect(readPendingFirestoreRestore()).toMatchObject({ pending: true, scope: { collections: ['depositos'] } });
+  await vi.waitFor(() => expect(sdk.commit).toHaveBeenCalledTimes(1));
+  expect(hasPendingFirestoreRestore()).toBe(true);
+  // Confirma no fim: a fila de rodadas é única no módulo e não pode ficar presa para os outros testes.
+  confirm();
+  await run;
+});
+
+it('uma rodada por vez; a confirmação atrasada só apaga a própria marca e a nova tentativa usa os dados do momento', async () => {
+  let confirmFirst!: () => void;
+  sdk.commit.mockImplementationOnce(() => new Promise<void>((resolve) => { confirmFirst = resolve; }));
+  const backup = partialBackup();
+  const restored = buildRestoredDatabase(sanitizeDatabase(regressionDatabase()), backup);
+  const first = restoreFirestoreAuthoritatively(restored, getCloudRestoreScope(backup));
+  await vi.waitFor(() => expect(sdk.commit).toHaveBeenCalledTimes(1));
+
+  let latest = restored;
+  const second = retryPendingFirestoreRestore(() => latest);
+  latest = { ...restored, Depositos_Klabin: [] };
+  await new Promise((r) => setTimeout(r, 10));
+  // A segunda rodada não lê nem grava nada enquanto a primeira não termina.
+  expect(sdk.getDocs).toHaveBeenCalledTimes(1);
+  expect(sdk.commit).toHaveBeenCalledTimes(1);
+
+  confirmFirst();
+  expect((await first).success).toBe(true);
+  // A marca agora é da segunda rodada: a confirmação atrasada da primeira não a apaga.
+  expect(hasPendingFirestoreRestore()).toBe(true);
+  expect((await second).success).toBe(true);
+  expect(sdk.getDocs).toHaveBeenCalledTimes(2);
+  expect(sdk.sets.mock.calls.filter(([ref]) => String(ref).startsWith('depositos/')).map(([ref]) => ref)).toEqual(['depositos/d9']);
+  expect(hasPendingFirestoreRestore()).toBe(false);
+});
+

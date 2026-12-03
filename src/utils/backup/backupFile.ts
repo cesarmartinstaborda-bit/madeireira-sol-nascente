@@ -59,8 +59,13 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Tamanho com duas casas, arredondado para cima: um arquivo acima do limite nunca aparece
+ * com o mesmo número do limite (10.485.774 bytes viram "10,01", não "10").
+ */
 function formatMegabytes(bytes: number): string {
-  return (bytes / (1024 * 1024)).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  const megabytes = Math.ceil((bytes / (1024 * 1024)) * 100) / 100;
+  return megabytes.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /** Mensagem de recusa para arquivos acima do limite, ou `null` se o tamanho é aceito. */

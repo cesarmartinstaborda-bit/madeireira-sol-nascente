@@ -187,6 +187,7 @@ export function loadDatabase(): KlabinDatabase {
   }
 }
 
+
 /** Returns `false` when the database could not be written to localStorage. */
 export function saveDatabase(
   data: KlabinDatabase,

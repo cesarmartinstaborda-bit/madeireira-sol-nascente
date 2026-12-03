@@ -143,10 +143,35 @@ describe('App — contratos entre abas', () => {
     expect(cloud.restore).not.toHaveBeenCalled();
     click('Restaurar backup');
     await waitFor(() => expect(cloud.restore).toHaveBeenCalledTimes(1));
-    if (!success) expect(await screen.findAllByText(/a nuvem será atualizada no próximo login/)).toBeTruthy();
+    if (!success) expect(await screen.findAllByText(/A nuvem será atualizada no próximo login/)).toBeTruthy();
     navigate(/^Klabin/); click(/Depósitos Klabin/);
     expect(screen.getAllByText(/5\.000,00/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/4\.800,00/).length).toBeGreaterThan(0);
+  });
+
+  it('aviso da restauração só aparece com o diálogo fechado e some ao abrir nova prévia', async () => {
+    const restored = regressionDatabase(); restored.Depositos_Klabin[0].value = 5000;
+    localStorage.setItem('klabin_base_app_auto_backups_v1', JSON.stringify([{ filename: 'historico.json', timestamp: '2026-08-30T12:00:00Z', data: restored }]));
+    let confirmCloud!: () => void;
+    cloud.restore.mockImplementationOnce(() => new Promise((resolve) => { confirmCloud = () => resolve({ success: true }); }));
+    render(<App />); navigate(/Configurações e Ajustes/); click('Dados & Backup'); click('Restaurar');
+    const overlaps: string[] = [];
+    const observer = new MutationObserver(() => {
+      const text = document.body.textContent || '';
+      if (text.includes('Backup restaurado com sucesso.') && (text.includes('Restaurando...') || text.includes('Registros atuais e do backup'))) overlaps.push(text);
+    });
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+    click('Restaurar backup');
+    await screen.findByText('Restaurando...');
+    expect(document.body.textContent).not.toContain('Backup restaurado com sucesso.');
+    await act(async () => confirmCloud());
+    await screen.findByText('Backup restaurado com sucesso.');
+    expect(screen.queryByText('Restaurando...')).toBeNull();
+    observer.disconnect();
+    expect(overlaps).toEqual([]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Restaurar' })[0]);
+    await screen.findByText('Registros atuais e do backup:');
+    expect(screen.queryByText('Backup restaurado com sucesso.')).toBeNull();
   });
 
   it('salva configurações preservando demais seções e sincroniza o mesmo contrato', () => {

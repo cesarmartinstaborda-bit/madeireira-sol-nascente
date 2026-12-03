@@ -72,21 +72,29 @@ export interface FirestoreRestoreScope {
  * Marca uma restauração de backup ainda não aplicada na nuvem. Enquanto existir, o banco
  * local é a fonte da verdade: snapshots remotos são ignorados e, no próximo login, a
  * restauração é refeita com o estado local atual, limitada ao mesmo escopo.
+ * `runId` identifica a rodada que gravou a marca: só ela pode apagá-la ao confirmar.
  */
-export function markPendingFirestoreRestore(scope?: FirestoreRestoreScope): void {
+export function markPendingFirestoreRestore(scope?: FirestoreRestoreScope, runId?: string): void {
   try {
     const at = new Date().toISOString();
-    localStorage.setItem(PENDING_RESTORE_KEY, scope ? JSON.stringify({ at, scope }) : at);
+    localStorage.setItem(PENDING_RESTORE_KEY, JSON.stringify({ at, ...(runId ? { runId } : {}), ...(scope ? { scope } : {}) }));
   } catch (error) {
     console.error('[Firestore] Falha ao registrar restauração pendente:', error);
   }
 }
 
+export interface PendingFirestoreRestore {
+  pending: boolean;
+  /** `undefined` quando a restauração vale para todas as coleções. */
+  scope?: FirestoreRestoreScope;
+  runId?: string;
+}
+
 /**
- * Restauração pendente e seu escopo. O marcador antigo (só a data) e qualquer valor
- * ilegível valem para todas as coleções, que é o comportamento mais conservador conhecido.
+ * Restauração pendente e seu escopo. O marcador antigo (só a data), o marcador sem escopo
+ * e qualquer valor ilegível valem para todas as coleções, o comportamento mais conservador.
  */
-export function readPendingFirestoreRestore(): { pending: boolean; scope?: FirestoreRestoreScope } {
+export function readPendingFirestoreRestore(): PendingFirestoreRestore {
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(PENDING_RESTORE_KEY);
@@ -96,16 +104,19 @@ export function readPendingFirestoreRestore(): { pending: boolean; scope?: Fires
   if (!raw) return { pending: false };
   try {
     const parsed = JSON.parse(raw);
+    const runId = typeof parsed?.runId === 'string' ? parsed.runId : undefined;
     const scope = parsed?.scope;
     if (Array.isArray(scope?.collections) && Array.isArray(scope?.settingsFields)) {
       return {
         pending: true,
+        runId,
         scope: {
           collections: scope.collections.filter((c: unknown) => typeof c === 'string'),
           settingsFields: scope.settingsFields.filter((f: unknown) => typeof f === 'string'),
         },
       };
     }
+    if (runId) return { pending: true, runId, scope: undefined };
   } catch {
     // marcador antigo: só a data
   }
@@ -127,8 +138,13 @@ export function widenWithPendingRestoreScope(scope?: FirestoreRestoreScope): Fir
   };
 }
 
-export function clearPendingFirestoreRestore(): void {
+/**
+ * Apaga a marca pendente. Com `runId`, só apaga se a marca ainda for dessa rodada: uma
+ * confirmação atrasada não pode descartar a marca de uma restauração mais nova.
+ */
+export function clearPendingFirestoreRestore(runId?: string): void {
   try {
+    if (runId && readPendingFirestoreRestore().runId !== runId) return;
     localStorage.removeItem(PENDING_RESTORE_KEY);
   } catch {
     // ignore

@@ -9,6 +9,7 @@ import {
   deleteDoc,
   onSnapshot,
   getDocs,
+  getDocsFromServer,
   writeBatch,
 } from 'firebase/firestore';
 import {
@@ -31,6 +32,7 @@ import {
   pendingDeleteIds,
   queueFirestoreDelete,
   readPendingFirestoreDeletes,
+  readPendingFirestoreRestore,
   widenWithPendingRestoreScope,
   type FirestoreRestoreScope,
 } from './firestorePendingOps';
@@ -687,9 +689,9 @@ export function subscribeToFirestore(
  * 7. Resumes snapshot listeners.
  */
 export async function restoreFirestoreAuthoritatively(
-  database: KlabinDatabase,
+  database: KlabinDatabase | (() => KlabinDatabase),
   requestedScope?: FirestoreRestoreScope
-): Promise<{ success: boolean; error?: any }> {
+): Promise<{ success: boolean; error?: any; offline?: boolean }> {
   // The restored database is the new explicit source of truth. The restore is
   // marked as pending until the server confirms it: without login or connection,
   // local data and queued operations are kept and the restore is retried on the
@@ -710,7 +712,37 @@ export async function restoreFirestoreAuthoritatively(
     clearPendingFirestoreRestore();
     return { success: true };
   }
-  markPendingFirestoreRestore(scope);
+  // Marked before any await, so closing the app at any later point keeps the restore
+  // pending with its scope. Only this run may clear the mark when the server confirms.
+  const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  markPendingFirestoreRestore(scope, runId);
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { success: false, offline: true };
+  }
+  // One cloud restore at a time. A run that outlived the caller's time limit keeps its
+  // writes queued in the SDK until the connection returns; the next run (a new restore or
+  // the retry on login) starts only after it settles, with the local data of that moment.
+  const getDatabase = typeof database === 'function' ? database : () => database;
+  const run = firestoreRestoreQueue.then(() => runFirestoreRestore(firestore, getDatabase, scope, runId));
+  firestoreRestoreQueue = run.catch(() => undefined);
+  return run;
+}
+
+let firestoreRestoreQueue: Promise<unknown> = Promise.resolve();
+
+/** Retries, on login, a restore that the cloud has not confirmed yet, with its saved scope. */
+export function retryPendingFirestoreRestore(getDatabase: () => KlabinDatabase) {
+  return restoreFirestoreAuthoritatively(getDatabase, readPendingFirestoreRestore().scope);
+}
+
+async function runFirestoreRestore(
+  firestore: Firestore,
+  getDatabase: () => KlabinDatabase,
+  scope: FirestoreRestoreScope | undefined,
+  runId: string
+): Promise<{ success: boolean; error?: any }> {
+  const database = getDatabase();
+  const inScope = (collectionKey: string) => !scope || scope.collections.includes(collectionKey);
   // Operations already queued are part of `database` and are written by this restore;
   // only those may be dropped on success. Newer ones made meanwhile stay queued, and so
   // do queued operations of collections outside the scope, which this restore never writes.
@@ -742,9 +774,11 @@ export async function restoreFirestoreAuthoritatively(
 
     const operations: QueuedOp[] = [];
 
-    // 1. Process the entity collections in scope
+    // 1. Process the entity collections in scope. Orphans are read from the server only:
+    // the local cache may be incomplete, and offline this fails at once instead of
+    // queueing writes computed from stale data.
     for (const col of collectionsToSync) {
-      const snap = await getDocs(collection(firestore, col.key));
+      const snap = await getDocsFromServer(collection(firestore, col.key));
       const targetIdSet = new Set(col.records.map((r) => String(r.id)));
 
       // Delete orphaned documents (documents in Firestore that are absent in backup)
@@ -792,7 +826,8 @@ export async function restoreFirestoreAuthoritatively(
       }
     }
 
-    // 3. Execute queued operations in batches of max 400 (Firestore limit is 500)
+    // 3. Execute queued operations in batches of max 400 (Firestore limit is 500).
+    // commit() resolves only when the server confirms; offline it stays pending.
     const BATCH_SIZE = 400;
     for (let i = 0; i < operations.length; i += BATCH_SIZE) {
       const chunk = operations.slice(i, i + BATCH_SIZE);
@@ -812,7 +847,7 @@ export async function restoreFirestoreAuthoritatively(
 
     writePendingFirestoreUpserts(readPendingFirestoreUpserts().filter((item) => !upsertsAtStart.has(JSON.stringify(item))));
     for (const item of deletesAtStart) clearPendingFirestoreDelete(item.collection, item.id);
-    clearPendingFirestoreRestore();
+    clearPendingFirestoreRestore(runId);
     setFirestoreSyncSuspended(false);
     return { success: true };
   } catch (error) {

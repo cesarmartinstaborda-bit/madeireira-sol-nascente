@@ -6,10 +6,10 @@ import { type BackupParseResult, checkBackupFileSize, parseBackupText, type Pars
 import { type RestoreSummaryRow, summarizeRestore } from '../../utils/backup/backupRestore';
 import type { ConfiguracoesAjustesProps, SettingsSubTab } from './useSettingsController';
 
-type Params = Pick<ConfiguracoesAjustesProps, 'database' | 'onRestoreBackup'> & { activeTab: SettingsSubTab };
+type Params = Pick<ConfiguracoesAjustesProps, 'database' | 'onRestoreBackup' | 'onRestoreNotice'> & { activeTab: SettingsSubTab };
 
 /** Mounted with Settings, so pending restore state and listeners survive subtab switches. */
-export function useBackupSettings({ database, onRestoreBackup, activeTab }: Params) {
+export function useBackupSettings({ database, onRestoreBackup, onRestoreNotice, activeTab }: Params) {
   // ================= DADOS & BACKUP LOCAL STATE =================
   const [syncState, setSyncState] = useState<{
     isConfigured: boolean;
@@ -114,6 +114,9 @@ export function useBackupSettings({ database, onRestoreBackup, activeTab }: Para
       return blockingError;
     }
     setImportError(null);
+    // Um aviso de restauração anterior não pode aparecer sobre a nova prévia.
+    setBackupFeedback(null);
+    onRestoreNotice?.(null);
     setRestoreModal({
       isOpen: true,
       title,
@@ -162,18 +165,24 @@ export function useBackupSettings({ database, onRestoreBackup, activeTab }: Para
     if (!restoreModal || !onRestoreBackup) return;
 
     setIsRestoring(true);
+    let notice: { type: 'success' | 'info' | 'error'; message: string };
     try {
       const outcome = await onRestoreBackup(restoreModal.backup);
       setAutoBackups(getAutoBackups());
       const type = outcome.status === 'success' ? 'success' : outcome.status === 'failed' ? 'error' : 'info';
-      setBackupFeedback({ type, message: outcome.message });
-      setTimeout(() => setBackupFeedback(null), 6000);
+      notice = { type, message: outcome.message };
     } catch (err) {
       console.error(err);
-      setBackupFeedback({ type: 'error', message: 'Ocorreu uma falha inesperada ao restaurar o backup.' });
-    } finally {
-      setIsRestoring(false);
-      setRestoreModal(null);
+      notice = { type: 'error', message: 'Ocorreu uma falha inesperada ao restaurar o backup.' };
+    }
+    // O resultado só é anunciado com o diálogo já fechado.
+    setIsRestoring(false);
+    setRestoreModal(null);
+    if (onRestoreNotice) {
+      onRestoreNotice(notice.message);
+    } else {
+      setBackupFeedback(notice);
+      setTimeout(() => setBackupFeedback(null), 6000);
     }
   };
 
