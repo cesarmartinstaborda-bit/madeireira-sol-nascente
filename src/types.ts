@@ -11,8 +11,6 @@ export type TableType =
   | 'Gestao_Clientes'
   | 'Vendas'
   | 'Produtos'
-  | 'Resumo'
-  | 'Caixa'
   | 'Frete';
 
 /**

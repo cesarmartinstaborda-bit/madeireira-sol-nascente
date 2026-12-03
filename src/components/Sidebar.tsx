@@ -19,8 +19,6 @@ interface SidebarProps {
     Cargas: number;
     Depositos_Klabin: number;
     Motoristas: number;
-    Resumo: number;
-    Caixa: number;
     Clientes: number;
     Vendas: number;
     Produtos: number;
@@ -115,7 +113,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (activeTable === itemId) return true;
     if (itemId === 'Klabin' && (activeTable === 'Cargas' || activeTable === 'Depositos_Klabin')) return true;
     if (itemId === 'Clientes_Produtos' && (activeTable === 'Gestao_Clientes' || activeTable === 'Vendas' || activeTable === 'Produtos')) return true;
-    if (itemId === 'Dashboard' && (activeTable === 'Resumo' || activeTable === 'Caixa')) return true;
     return false;
   };
 

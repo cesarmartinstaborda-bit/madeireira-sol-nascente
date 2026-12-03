@@ -1,0 +1,380 @@
+/*
+ * Padrões de tela: cabeçalho e números de destaque, grupos de números, linha
+ * de configuração, aviso flutuante, tabela de dados, folha agrupada e ação em
+ * texto. Importado depois de shell.css.
+ *
+ * Observação: field-label, btn-danger e row-action são controles base, mas
+ * ficam aqui para manter a ordem original das regras (e a cascata) intacta.
+ */
+@layer components {
+  /* ---------- Padrão de tela ---------- */
+
+  .screen-header {
+    margin-bottom: var(--ds-space-8);
+  }
+
+  .screen-subtitle {
+    margin-top: var(--ds-space-2);
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-text-body);
+  }
+
+  /* Números de destaque: sem cartão e sem ícone, alinhados pela base */
+  .stat-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--ds-space-6) var(--ds-stat-gap);
+    margin-top: var(--ds-space-6);
+  }
+
+  /* Grupos de números secundários com rótulo de assunto (Painel) */
+  .stat-sections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-space-6) var(--ds-stat-gap);
+    margin-top: var(--ds-space-8);
+  }
+
+  .stat-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-3);
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+
+  .stat-section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-1);
+    padding-bottom: var(--ds-space-2);
+    border-bottom: 1px solid var(--ds-divider-strong);
+    color: var(--ds-text-primary);
+    font-size: var(--ds-text-label);
+    font-weight: var(--ds-weight-semibold);
+  }
+
+  .stat-section-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-space-4) var(--ds-space-8);
+  }
+
+  .stat-section-link {
+    cursor: pointer;
+    border-radius: var(--ds-radius-field);
+  }
+
+  /* Indicativo discreto de clique: seta em cor secundária ao passar o mouse ou focar */
+  .stat-section-arrow {
+    width: 14px;
+    height: 14px;
+    color: var(--ds-text-secondary);
+    opacity: 0;
+    transition: opacity var(--ds-transition);
+  }
+
+  .stat-section-link:hover .stat-section-arrow,
+  .stat-section-link:focus-visible .stat-section-arrow {
+    opacity: 1;
+  }
+
+  .stat-section-link:hover .stat-section-label {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .stat-section-link:focus-visible {
+    outline: var(--ds-focus-width) solid var(--ds-accent);
+    outline-offset: var(--ds-focus-offset);
+  }
+
+  /* Linha de configuração: rótulo e descrição à esquerda, controle à direita */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-6);
+    padding: var(--ds-space-4) var(--ds-cell-pad-x);
+    border-bottom: 1px solid var(--ds-divider);
+  }
+
+  .setting-row:last-child {
+    border-bottom: 0;
+  }
+
+  /* Campo largo: controle abaixo do rótulo */
+  .setting-row-stack {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ds-space-3);
+  }
+
+  .setting-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-1);
+    min-width: 0;
+  }
+
+  .setting-label {
+    color: var(--ds-text-primary);
+    font-size: var(--ds-text-body);
+    font-weight: var(--ds-weight-regular);
+  }
+
+  .setting-desc {
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-text-label);
+  }
+
+  /* Valor somente leitura de uma linha de configuração */
+  .setting-value {
+    flex-shrink: 0;
+    color: var(--ds-text-primary);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* Rodapé da folha de configuração: ação de salvar à direita */
+  .setting-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ds-space-3);
+    padding: var(--ds-space-4) var(--ds-cell-pad-x);
+    border-top: 1px solid var(--ds-divider-strong);
+  }
+
+  /* Aviso flutuante: superfície branca, borda fina no lugar da sombra, texto neutro */
+  .toast {
+    display: flex;
+    align-items: center;
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border: 1px solid var(--ds-divider-strong);
+    border-radius: var(--ds-radius-field);
+    color: var(--ds-text-primary);
+    font-size: var(--ds-text-label);
+    font-weight: var(--ds-weight-medium);
+  }
+
+  /* Linha secundária abaixo dos números de destaque */
+  .stat-footnote {
+    margin-top: var(--ds-space-3);
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-text-label);
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+  }
+
+  /* Rótulo de campo de formulário */
+  .field-label {
+    display: block;
+    margin-bottom: var(--ds-space-2);
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-text-label);
+  }
+
+  textarea.field {
+    min-height: calc(var(--ds-control-height) * 2);
+    padding: var(--ds-space-2) var(--ds-space-3);
+    resize: vertical;
+  }
+
+  /* Ação destrutiva confirmada (único botão vermelho) */
+  .btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-2);
+    min-height: var(--ds-control-height);
+    padding: 0 var(--ds-space-4);
+    border: 0;
+    border-radius: var(--ds-radius-pill);
+    background-color: var(--ds-danger);
+    color: var(--ds-on-accent);
+    font-family: inherit;
+    font-size: var(--ds-text-body);
+    font-weight: var(--ds-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--ds-transition);
+  }
+
+  .btn-danger:hover {
+    background-color: var(--ds-danger-hover);
+  }
+
+  /* Ação discreta por linha ou no canto de um diálogo (ícone neutro) */
+  .row-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--ds-space-1);
+    border: 0;
+    border-radius: var(--ds-radius-pill);
+    background-color: transparent;
+    color: var(--ds-text-secondary);
+    cursor: pointer;
+    transition: color var(--ds-transition);
+  }
+
+  .row-action:hover {
+    color: var(--ds-text-primary);
+  }
+
+  .row-action:disabled {
+    opacity: var(--ds-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  /* Tabela de dados dentro da folha */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--ds-text-cell);
+    text-align: left;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: var(--ds-cell-pad-y) var(--ds-cell-pad-x);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .data-table th {
+    font-weight: inherit;
+    text-align: left;
+  }
+
+  .data-table .num,
+  .data-table th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .data-table .center,
+  .data-table th.center {
+    text-align: center;
+  }
+
+  .data-table .cell-secondary {
+    color: var(--ds-text-secondary);
+  }
+
+  .data-table .cell-empty {
+    padding: var(--ds-space-8) var(--ds-cell-pad-x);
+    color: var(--ds-text-secondary);
+    text-align: center;
+  }
+
+  .cell-sub {
+    display: block;
+    margin-top: calc(var(--ds-space-1) / 2);
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-text-cell-sub);
+  }
+
+  /* Título interno da folha (só quando não há abas, como no Histórico) */
+  .sheet-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-4);
+    padding: var(--ds-space-4) var(--ds-cell-pad-x);
+    border-bottom: 1px solid var(--ds-divider-strong);
+    font-weight: var(--ds-weight-semibold);
+  }
+
+  /* Estado em texto neutro; clicável quando alterna */
+  .state-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    color: var(--ds-text-primary);
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+  }
+
+  .state-toggle:hover {
+    color: var(--ds-text-secondary);
+  }
+
+  .state-toggle:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Ponto âmbar: só na exceção que pede atenção */
+  .status-dot-warning {
+    flex-shrink: 0;
+    width: var(--ds-dot-size);
+    height: var(--ds-dot-size);
+    border-radius: var(--ds-radius-pill);
+    background-color: var(--ds-warning);
+  }
+
+  .row-action:focus-visible,
+  .state-toggle:focus-visible,
+  .btn-danger:focus-visible {
+    outline: var(--ds-focus-width) solid var(--ds-accent);
+    outline-offset: var(--ds-focus-offset);
+  }
+
+  /* Folha agrupada: uma folha por grupo (ex.: cliente), com cabeçalho clicável que abre e fecha */
+  .sheet-group-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-3);
+    padding: var(--ds-space-3) var(--ds-cell-pad-x);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color var(--ds-transition);
+  }
+
+  .sheet-group-header:hover {
+    background-color: var(--ds-row-hover);
+  }
+
+  /* Ação em texto, discreta e neutra (ex.: Quitar, Reverter, Recolher todos) */
+  .text-action {
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    color: var(--ds-text-secondary);
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: var(--ds-weight-medium);
+    cursor: pointer;
+    transition: color var(--ds-transition);
+  }
+
+  .text-action:hover {
+    color: var(--ds-text-primary);
+  }
+
+  .text-action:disabled {
+    opacity: var(--ds-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  .text-action:focus-visible {
+    outline: var(--ds-focus-width) solid var(--ds-accent);
+    outline-offset: var(--ds-focus-offset);
+  }
+}

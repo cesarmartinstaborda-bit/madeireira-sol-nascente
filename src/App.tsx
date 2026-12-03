@@ -5,17 +5,13 @@ import { ConfirmModal } from './components/ConfirmModal';
 import { DashboardOverview } from './components/DashboardOverview';
 import { Header } from './components/Header';
 import { TopBarProvider } from './components/shell/TopBar';
-import { ScreenTitle } from './components/shell/ScreenTitle';
-import { hasOwnScreenHeader } from './components/shell/screenRoutes';
 import { getPendingFreightTotal } from './utils/freightUtils';
 import { HistoricoDashboard } from './components/HistoricoDashboard';
 import { KlabinDashboard } from './components/KlabinDashboard';
 import { MaoDeObraDashboard } from './components/maoDeObra/MaoDeObraDashboard';
 import { RecordModal } from './components/RecordModal';
 import { Sidebar } from './components/Sidebar';
-import { TableCaixa } from './components/TableCaixa';
 import { TableMotoristas } from './components/TableMotoristas';
-import { TableResumo } from './components/TableResumo';
 import { useCargaDepositoHandlers } from './hooks/useCargaDepositoHandlers';
 import { useCargaAttachmentHandlers } from './hooks/useCargaAttachmentHandlers';
 import { AttachmentHandlersContext } from './hooks/AttachmentHandlersContext';
@@ -389,8 +385,6 @@ export default function App() {
           Cargas: openCargas.length,
           Depositos_Klabin: openDepositos.length,
           Motoristas: (database.Motoristas || []).length,
-          Resumo: computedMetrics.resumoRecords.length,
-          Caixa: computedMetrics.caixaRecords.length,
           Clientes: database.Clientes?.length || 0,
           Vendas: database.Vendas?.length || 0,
           Produtos: database.Produtos?.length || 0,
@@ -412,7 +406,6 @@ export default function App() {
 
         {/* View Screens */}
         <main className="app-content">
-          {!hasOwnScreenHeader(activeTable) && <ScreenTitle activeTable={activeTable} />}
           {activeTable === 'Dashboard' && (
             <DashboardOverview
               database={database}
@@ -542,20 +535,6 @@ export default function App() {
               onToggleLockMonth={handleToggleLockMonth}
               freightRatePerTon={database.appSettings?.freightRatePerTon || 15}
               onRestoreBackup={handleRestoreBackup}
-            />
-          )}
-
-          {activeTable === 'Resumo' && (
-            <TableResumo
-              records={computedMetrics.resumoRecords}
-              searchTerm={searchTerm}
-            />
-          )}
-
-          {activeTable === 'Caixa' && (
-            <TableCaixa
-              records={computedMetrics.caixaRecords}
-              searchTerm={searchTerm}
             />
           )}
         </main>

@@ -62,17 +62,5 @@ export function exportActiveTable(activeTable: TableType, klabinSubTab: 'CARGAS'
           { key: 'status', label: 'Status' },
         ]);
         break;
-      case 'Resumo':
-        exportTableCSV('Resumo', computedMetrics.resumoRecords, [
-          { key: 'metricName', label: 'Nome da Métrica' },
-          { key: 'metricValue', label: 'Valor da Métrica' },
-        ]);
-        break;
-      case 'Caixa':
-        exportTableCSV('Caixa', computedMetrics.caixaRecords, [
-          { key: 'balanceControlKlabin', label: 'Controle de Saldo Klabin' },
-          { key: 'value', label: 'Valor (R$)' },
-        ]);
-        break;
     }
 }

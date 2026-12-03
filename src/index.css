@@ -1,32 +1,10 @@
 @import "tailwindcss";
 @import "./styles/fonts.css";
 @import "./styles/tokens.css";
-@import "./styles/components.css";
-
-/*
- * Apelidos legados da paleta escura "Graphite Pro", ainda referenciados direto
- * nas telas. Apontam para os tokens novos até as telas migrarem; depois devem
- * ser removidos (ver DESIGN.md).
- */
-:root {
-  --graphite-bg: transparent;
-  --graphite-window: var(--ds-surface);
-  --graphite-surface-1: var(--ds-surface);
-  --graphite-surface-2: var(--ds-fill);
-  --graphite-surface-3: var(--ds-fill-hover);
-
-  --graphite-border-subtle: var(--ds-divider);
-  --graphite-border-base: var(--ds-divider-strong);
-  --graphite-border-strong: var(--ds-border-field);
-
-  --graphite-text-primary: var(--ds-text-primary);
-  --graphite-text-secondary: var(--ds-text-secondary);
-  --graphite-text-tertiary: var(--ds-text-tertiary);
-
-  --graphite-accent-blue: var(--ds-accent);
-  --graphite-accent-blue-hover: var(--ds-accent-hover);
-  --graphite-accent-blue-subtle: var(--ds-fill);
-}
+@import "./styles/legacy-hidden.css";
+@import "./styles/components/base.css";
+@import "./styles/components/shell.css";
+@import "./styles/components/screen.css";
 
 @layer base {
   body {
