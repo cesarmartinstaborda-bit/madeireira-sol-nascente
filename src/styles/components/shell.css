@@ -137,10 +137,17 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Faixa superior de cápsulas: fora da área que rola */
+  /*
+   * Faixa superior de cápsulas: fora da área que rola. Quando falta espaço, quebra
+   * linha em vez de encolher: abas à esquerda na primeira linha; busca e ações
+   * descem para a linha de baixo, alinhadas à direita. A área de conteúdo vem
+   * logo abaixo (.app-main é flex em coluna), então acompanha a altura da faixa.
+   * Nada aqui corta o conteúdo: a sombra das cápsulas de vidro sai inteira.
+   */
   .topbar {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--ds-capsule-gap);
     min-width: 0;
@@ -148,20 +155,19 @@
     user-select: none;
   }
 
-  .topbar-start {
+  .topbar-start,
+  .topbar-end {
     display: flex;
     flex: 0 1 auto;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--ds-capsule-gap);
     min-width: 0;
-    overflow: hidden;
+    max-width: 100%;
   }
 
   .topbar-end {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--ds-capsule-gap);
+    justify-content: flex-end;
     margin-left: auto;
   }
 
@@ -214,8 +220,14 @@
   }
 
   /* Abas segmentadas na faixa: contêiner flutuante, item ativo em --ds-fill */
+  .segmented.floating-surface {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
   .segmented.floating-surface .segmented-item {
     font-size: var(--ds-text-capsule);
+    white-space: nowrap;
   }
 
   .segmented.floating-surface .segmented-item-active {

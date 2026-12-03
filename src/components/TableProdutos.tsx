@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { ProdutoRecord } from '../types';
 import { formatBRLCurrencyInput, formatCurrency, parseBRLCurrency } from '../utils/formatters';
-import { Edit2, Trash2, X } from 'lucide-react';
+import { Edit2, Trash2 } from 'lucide-react';
 import { TopBarSlot } from './shell/TopBar';
+import { Dialog } from './shell/Dialog';
 
 interface TableProdutosProps {
   records: ProdutoRecord[];
@@ -76,93 +76,81 @@ export const TableProdutos: React.FC<TableProdutosProps> = ({
     setShowModal(false);
   };
 
-  const modalContent = showModal && typeof document !== 'undefined' ? (
-    createPortal(
-      <div className="modal-backdrop">
-        <div className="modal max-w-md">
-          <div className="flex items-center justify-between mb-5">
-            <h3 className="text-lg font-semibold text-fg">
-              {editingProd ? 'Editar produto' : 'Novo produto'}
-            </h3>
-            <button
-              onClick={() => setShowModal(false)}
-              className="row-action"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+  const modalContent = showModal ? (
+    <Dialog
+      title={editingProd ? 'Editar produto' : 'Novo produto'}
+      onCancel={() => setShowModal(false)}
+      closeButton
+      onSubmit={handleSaveModal}
+      bodyClassName="space-y-4"
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={() => setShowModal(false)}
+            className="btn-secondary"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            className="btn-primary"
+          >
+            Salvar Produto
+          </button>
+        </>
+      }
+    >
+      <div>
+        <label className="field-label">Nome do Produto *</label>
+        <input
+          type="text"
+          required
+          value={prodName}
+          onChange={(e) => setProdName(e.target.value)}
+          placeholder="Ex: Eucalipto Tora"
+          className="field"
+        />
+      </div>
 
-          <form onSubmit={handleSaveModal} className="space-y-4">
-            <div>
-              <label className="field-label">Nome do Produto *</label>
-              <input
-                type="text"
-                required
-                value={prodName}
-                onChange={(e) => setProdName(e.target.value)}
-                placeholder="Ex: Eucalipto Tora"
-                className="field"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="field-label">Unidade de Medida *</label>
-                <input
-                  type="text"
-                  required
-                  value={unitOfMeasure}
-                  onChange={(e) => setUnitOfMeasure(e.target.value)}
-                  placeholder="Ex: ton, st, m³"
-                  className="field"
-                />
-              </div>
-
-              <div>
-                <label className="field-label">Preço de Referência (R$) *</label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  required
-                  value={refPrice}
-                  onChange={(e) => setRefPrice(e.target.value)}
-                  className="field"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="field-label">Status do Produto *</label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as 'ACTIVE' | 'INACTIVE')}
-                className="field field-select"
-              >
-                <option value="ACTIVE">Ativo</option>
-                <option value="INACTIVE">Inativo</option>
-              </select>
-            </div>
-
-            <div className="pt-4 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="btn-secondary"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className="btn-primary"
-              >
-                Salvar Produto
-              </button>
-            </div>
-          </form>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="field-label">Unidade de Medida *</label>
+          <input
+            type="text"
+            required
+            value={unitOfMeasure}
+            onChange={(e) => setUnitOfMeasure(e.target.value)}
+            placeholder="Ex: ton, st, m³"
+            className="field"
+          />
         </div>
-      </div>,
-      document.body
-    )
+
+        <div>
+          <label className="field-label">Preço de Referência (R$) *</label>
+          <input
+            type="text"
+            inputMode="decimal"
+            required
+            value={refPrice}
+            onChange={(e) => setRefPrice(e.target.value)}
+            className="field"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="field-label">Status do Produto *</label>
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value as 'ACTIVE' | 'INACTIVE')}
+          className="field field-select"
+        >
+          <option value="ACTIVE">Ativo</option>
+          <option value="INACTIVE">Inativo</option>
+        </select>
+      </div>
+    </Dialog>
   ) : null;
 
   return (
@@ -189,7 +177,7 @@ export const TableProdutos: React.FC<TableProdutosProps> = ({
               <th>Unidade</th>
               <th className="num">Preço de referência</th>
               <th>Status</th>
-              <th className="center">Ações</th>
+              <th className="center cell-actions">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -208,7 +196,7 @@ export const TableProdutos: React.FC<TableProdutosProps> = ({
                     <td className="cell-secondary">{r.unitOfMeasure}</td>
                     <td className="num">{formatCurrency(r.referencePrice)}</td>
                     <td>{isInactive ? 'Inativo' : 'Ativo'}</td>
-                    <td className="center">
+                    <td className="center cell-actions">
                       <div className="inline-flex items-center gap-1">
                         <button type="button" onClick={() => openModal(r)} className="row-action" title="Editar produto">
                           <Edit2 className="w-4 h-4" />

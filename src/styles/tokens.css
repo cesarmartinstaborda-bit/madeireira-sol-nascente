@@ -98,7 +98,7 @@
   /* Casca: menu flutuante, faixa de cápsulas e área de conteúdo */
   --ds-floating-bg: var(--ds-surface);
   --ds-shell-gap: 16px;
-  --ds-sidebar-width: 216px;
+  --ds-sidebar-width: 240px;
   --ds-sidebar-pad-y: 22px;
   --ds-sidebar-pad-x: 10px;
   --ds-content-left: calc(var(--ds-shell-gap) + var(--ds-sidebar-width) + var(--ds-shell-gap));
@@ -110,7 +110,7 @@
   --ds-text-nav: 13.5px;
   --ds-text-count: 12px;
   --ds-nav-pad-y: 9px;
-  --ds-nav-pad-x: 12px;
+  --ds-nav-pad-x: 10px;
   --ds-nav-pad: var(--ds-nav-pad-y) var(--ds-nav-pad-x);
   --ds-nav-gap: 3px;
   --ds-nav-icon-gap: 10px;
@@ -147,7 +147,11 @@
   --ds-text-cell: 14px;
   --ds-text-cell-sub: 12px;
   --ds-cell-pad-y: 11px;
-  --ds-cell-pad-x: 16px;
+  --ds-cell-pad-x: 8px;
+  --ds-cell-pad-edge: 16px;
+  --ds-cell-text-max: 160px;
+  --ds-cell-text-max-sm: 96px;
+  --ds-cell-fill-min: 160px;
   --ds-dot-size: 6px;
 
   /* Larguras de campos estreitos em linhas editáveis (faixa de vigência) */

@@ -1,5 +1,6 @@
 import { Lock, Unlock } from 'lucide-react';
 import { SettingFeedback, SettingRow } from './SettingRow';
+import { Dialog } from '../shell/Dialog';
 import { formatMonthYearBR, MONTH_NAMES_BR } from '../../utils/formatters';
 import type { useSettingsController } from './useSettingsController';
 
@@ -167,35 +168,33 @@ export function CyclesSettingsPanel({ model }: Props) {
           </div>
 
           {confirmModal && confirmModal.isOpen && (
-            <div className="modal-backdrop">
-              <div role="dialog" aria-label={confirmModal.mode === 'LOCK' ? 'Fechar ciclo' : 'Reabrir ciclo'} className="modal max-w-md">
-                <h3 className="flex items-center gap-2 text-lg font-semibold text-fg mb-3">
-                  {confirmModal.mode === 'LOCK' ? (
-                    <Lock className="w-4 h-4 text-fg-secondary" aria-hidden="true" />
-                  ) : (
-                    <Unlock className="w-4 h-4 text-fg-secondary" aria-hidden="true" />
-                  )}
-                  {confirmModal.mode === 'LOCK'
-                    ? `Fechar ${formatMonthYearBR(confirmModal.monthKey)}?`
-                    : `Reabrir ${formatMonthYearBR(confirmModal.monthKey)}?`}
-                </h3>
-
-                <p className="text-fg-secondary mb-5">
-                  {confirmModal.mode === 'LOCK'
-                    ? 'Após o fechamento, registros desse período não poderão ser editados ou excluídos até que o ciclo seja reaberto.'
-                    : 'As movimentações desse período voltarão a permitir alterações, inclusões e exclusões.'}
-                </p>
-
-                <div className="flex items-center justify-end gap-2">
+            <Dialog
+              title={confirmModal.mode === 'LOCK'
+                ? `Fechar ${formatMonthYearBR(confirmModal.monthKey)}?`
+                : `Reabrir ${formatMonthYearBR(confirmModal.monthKey)}?`}
+              icon={confirmModal.mode === 'LOCK' ? (
+                <Lock className="w-4 h-4 shrink-0 mt-1.5 text-fg-secondary" aria-hidden="true" />
+              ) : (
+                <Unlock className="w-4 h-4 shrink-0 mt-1.5 text-fg-secondary" aria-hidden="true" />
+              )}
+              onCancel={() => setConfirmModal(null)}
+              footer={
+                <>
                   <button type="button" onClick={() => setConfirmModal(null)} className="btn-secondary">
                     Cancelar
                   </button>
                   <button type="button" onClick={handleConfirmCycleAction} className="btn-primary">
                     {confirmModal.mode === 'LOCK' ? 'Fechar ciclo' : 'Reabrir ciclo'}
                   </button>
-                </div>
-              </div>
-            </div>
+                </>
+              }
+            >
+              <p className="text-fg-secondary">
+                {confirmModal.mode === 'LOCK'
+                  ? 'Após o fechamento, registros desse período não poderão ser editados ou excluídos até que o ciclo seja reaberto.'
+                  : 'As movimentações desse período voltarão a permitir alterações, inclusões e exclusões.'}
+              </p>
+            </Dialog>
           )}
         </div>
       )}</>;

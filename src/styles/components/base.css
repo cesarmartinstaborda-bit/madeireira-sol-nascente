@@ -312,14 +312,57 @@
     background-color: var(--ds-overlay);
   }
 
+  /* Altura máxima da janela: cabeçalho e rodapé fixos, só o corpo rola */
   .modal {
+    display: flex;
+    flex-direction: column;
     width: 100%;
     max-height: calc(100vh - 2 * var(--ds-space-6));
-    overflow-y: auto;
-    padding: var(--ds-space-6);
+    overflow: hidden;
     background-color: var(--ds-surface);
     border-radius: var(--ds-radius-sheet);
     color: var(--ds-text-primary);
+  }
+
+  .modal:focus {
+    outline: none;
+  }
+
+  .modal-header {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-6) var(--ds-space-6) var(--ds-space-4);
+  }
+
+  .modal-heading {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .modal-form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* 4px acima e abaixo para o contorno de foco dos campos não ser cortado */
+  .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--ds-space-1) var(--ds-space-6);
+  }
+
+  .modal-footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-5) var(--ds-space-6) var(--ds-space-6);
   }
 
   /* Avisos: neutro por padrão; variantes só com significado real */

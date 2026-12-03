@@ -1,6 +1,6 @@
 import React from 'react';
-import { createPortal } from 'react-dom';
 import { AlertTriangle } from 'lucide-react';
+import { Dialog } from './shell/Dialog';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -19,17 +19,14 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  const node = (
-    <div className="modal-backdrop">
-      <div className="modal max-w-sm">
-        <div className="flex items-center gap-2 mb-3">
-          <AlertTriangle className="w-5 h-5 shrink-0 text-danger" />
-          <h3 className="text-lg font-semibold text-fg">{title}</h3>
-        </div>
-
-        <p className="text-fg-secondary mb-6">{message}</p>
-
-        <div className="flex items-center justify-end gap-2">
+  return (
+    <Dialog
+      title={title}
+      icon={<AlertTriangle className="w-5 h-5 shrink-0 mt-1 text-danger" />}
+      onCancel={onClose}
+      size="sm"
+      footer={
+        <>
           <button
             onClick={onClose}
             className="btn-secondary"
@@ -42,13 +39,10 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           >
             Confirmar exclusão
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <p className="text-fg-secondary">{message}</p>
+    </Dialog>
   );
-
-  if (typeof document !== 'undefined') {
-    return createPortal(node, document.body);
-  }
-  return node;
 };

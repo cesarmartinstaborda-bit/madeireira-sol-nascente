@@ -76,8 +76,8 @@ export const TableCargas: React.FC<TableCargasProps> = ({
               <th className="num">Total</th>
               <th>Motorista</th>
               <th className="num">Frete</th>
-              <th className="num">Abater saldo</th>
-              <th className="center">Ações</th>
+              <th className="num cell-wrap">Abater saldo</th>
+              <th className="center cell-actions">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -99,10 +99,12 @@ export const TableCargas: React.FC<TableCargasProps> = ({
 
                 return (
                   <tr key={r.id} className="table-row">
-                    <td>
-                      <div className="flex items-center gap-1.5">
-                        {locked && <Lock className="w-3.5 h-3.5 text-fg-secondary" aria-label="Mês trancado" />}
-                        <span className="tabular-nums">{formatDateBR(r.date)}</span>
+                    <td className="cell-wrap">
+                      <div className="flex flex-wrap items-center gap-x-1.5">
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                          {locked && <Lock className="w-3.5 h-3.5 text-fg-secondary" aria-label="Mês trancado" />}
+                          <span className="tabular-nums">{formatDateBR(r.date)}</span>
+                        </span>
                         {attachmentCounts[r.id] > 0 &&
                           (attachmentHandlers ? (
                             <button
@@ -128,12 +130,12 @@ export const TableCargas: React.FC<TableCargasProps> = ({
                           ))}
                       </div>
                     </td>
-                    <td>{r.supplier || 'Klabin'}</td>
-                    <td>{r.product || '-'}</td>
+                    <td><span className="cell-truncate cell-truncate-sm" title={r.supplier || 'Klabin'}>{r.supplier || 'Klabin'}</span></td>
+                    <td className="cell-wrap">{r.product || '-'}</td>
                     <td className="num">{formatNumber(r.quantityTons, 2)}</td>
                     <td className="num cell-secondary">{formatCurrency(r.valuePerTon)}</td>
                     <td className="num">{formatCurrency(r.totalValue)}</td>
-                    <td>
+                    <td className="cell-wrap">
                       {name ? (
                         <>
                           {name}
@@ -163,7 +165,7 @@ export const TableCargas: React.FC<TableCargasProps> = ({
                         {isDeducted ? 'Sim' : 'Não'}
                       </button>
                     </td>
-                    <td className="center">
+                    <td className="center cell-actions">
                       <div className="inline-flex items-center gap-1">
                         <button
                           type="button"

@@ -100,7 +100,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--ds-space-6);
-    padding: var(--ds-space-4) var(--ds-cell-pad-x);
+    padding: var(--ds-space-4) var(--ds-cell-pad-edge);
     border-bottom: 1px solid var(--ds-divider);
   }
 
@@ -147,7 +147,7 @@
     align-items: center;
     justify-content: flex-end;
     gap: var(--ds-space-3);
-    padding: var(--ds-space-4) var(--ds-cell-pad-x);
+    padding: var(--ds-space-4) var(--ds-cell-pad-edge);
     border-top: 1px solid var(--ds-divider-strong);
   }
 
@@ -256,6 +256,22 @@
     white-space: nowrap;
   }
 
+  /* Primeira e última coluna alinhadas ao título da folha */
+  .data-table th:first-child,
+  .data-table td:first-child {
+    padding-left: var(--ds-cell-pad-edge);
+  }
+
+  .data-table th:last-child,
+  .data-table td:last-child {
+    padding-right: var(--ds-cell-pad-edge);
+  }
+
+  /* Coluna de texto ou cabeçalho que pode quebrar linha quando falta largura */
+  .data-table .cell-wrap {
+    white-space: normal;
+  }
+
   .data-table th {
     font-weight: inherit;
     text-align: left;
@@ -277,7 +293,7 @@
   }
 
   .data-table .cell-empty {
-    padding: var(--ds-space-8) var(--ds-cell-pad-x);
+    padding: var(--ds-space-8) var(--ds-cell-pad-edge);
     color: var(--ds-text-secondary);
     text-align: center;
   }
@@ -289,13 +305,78 @@
     font-size: var(--ds-text-cell-sub);
   }
 
+  /* Texto longo cortado com reticências; o texto inteiro vai no title */
+  .cell-truncate {
+    display: block;
+    max-width: var(--ds-cell-text-max);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cell-truncate-sm {
+    max-width: var(--ds-cell-text-max-sm);
+  }
+
+  /*
+   * Coluna que ocupa a largura que sobra e corta o excesso (Observações): a
+   * largura mínima garante algumas palavras visíveis mesmo em janela estreita.
+   */
+  .data-table .cell-fill {
+    width: 100%;
+    min-width: var(--ds-cell-fill-min);
+    max-width: 0;
+  }
+
+  .data-table .cell-fill .cell-truncate {
+    max-width: none;
+  }
+
+  .data-table .num .cell-truncate {
+    margin-left: auto;
+  }
+
+  /*
+   * Coluna Ações fixa à direita: com rolagem horizontal (janela estreita) ela
+   * continua visível. O fundo cobre o que passa por baixo; a divisória à
+   * esquerda só aparece enquanto há conteúdo escondido atrás dela.
+   */
+  .data-table .cell-actions {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background-color: var(--ds-surface);
+  }
+
+  .table-row:hover > .cell-actions {
+    background-color: var(--ds-row-hover);
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .data-table .cell-actions {
+      animation: cell-actions-edge linear both;
+      animation-timeline: scroll(nearest inline);
+    }
+  }
+
+  @keyframes cell-actions-edge {
+    0%,
+    99% {
+      box-shadow: -1px 0 0 var(--ds-divider-strong);
+    }
+
+    100% {
+      box-shadow: none;
+    }
+  }
+
   /* Título interno da folha (só quando não há abas, como no Histórico) */
   .sheet-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--ds-space-4);
-    padding: var(--ds-space-4) var(--ds-cell-pad-x);
+    padding: var(--ds-space-4) var(--ds-cell-pad-edge);
     border-bottom: 1px solid var(--ds-divider-strong);
     font-weight: var(--ds-weight-semibold);
   }
@@ -345,7 +426,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--ds-space-3);
-    padding: var(--ds-space-3) var(--ds-cell-pad-x);
+    padding: var(--ds-space-3) var(--ds-cell-pad-edge);
     cursor: pointer;
     user-select: none;
     transition: background-color var(--ds-transition);

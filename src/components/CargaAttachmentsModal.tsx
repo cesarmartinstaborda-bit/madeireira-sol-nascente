@@ -1,10 +1,9 @@
 import React, { useRef } from 'react';
-import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
 import { CargaRecord } from '../types';
 import type { CargaAttachmentHandlers } from '../hooks/useCargaAttachmentHandlers';
 import { formatDateBR, formatNumber } from '../utils/formatters';
 import { CargaAttachmentsSection } from './CargaAttachmentsSection';
+import { Dialog } from './shell/Dialog';
 
 interface CargaAttachmentsModalProps {
   carga: CargaRecord;
@@ -22,42 +21,27 @@ interface CargaAttachmentsModalProps {
 export const CargaAttachmentsModal: React.FC<CargaAttachmentsModalProps> = ({ carga, locked, handlers, onClose }) => {
   const savedRef = useRef(true); // carga já existe: nada a descartar ao fechar
 
-  const node = (
-    <div className="modal-backdrop">
-      <div
-        role="dialog"
-        aria-label="Anexos da carga"
-        className="modal max-w-lg"
-      >
-        <div className="flex items-start justify-between mb-5">
-          <div>
-            <h3 className="text-lg font-semibold text-fg">Anexos da carga</h3>
-            <p className="text-small text-fg-secondary mt-0.5">
-              {formatDateBR(carga.date)} · {carga.product || '-'} · {formatNumber(carga.quantityTons, 2)} t
-            </p>
-          </div>
-          <button onClick={onClose} aria-label="Fechar" className="row-action">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div>
-          <CargaAttachmentsSection
-            cargaId={carga.id}
-            isNewCarga={false}
-            date={carga.date}
-            locked={locked}
-            handlers={handlers}
-            savedRef={savedRef}
-          />
-        </div>
-
-        <div className="pt-4 mt-4 flex justify-end">
-          <button type="button" onClick={onClose} className="btn-secondary">Fechar</button>
-        </div>
-      </div>
-    </div>
+  return (
+    <Dialog
+      title="Anexos da carga"
+      description={
+        <span className="text-small">
+          {formatDateBR(carga.date)} · {carga.product || '-'} · {formatNumber(carga.quantityTons, 2)} t
+        </span>
+      }
+      onCancel={onClose}
+      closeButton
+      size="lg"
+      footer={<button type="button" onClick={onClose} className="btn-secondary">Fechar</button>}
+    >
+      <CargaAttachmentsSection
+        cargaId={carga.id}
+        isNewCarga={false}
+        date={carga.date}
+        locked={locked}
+        handlers={handlers}
+        savedRef={savedRef}
+      />
+    </Dialog>
   );
-
-  return typeof document !== 'undefined' ? createPortal(node, document.body) : node;
 };

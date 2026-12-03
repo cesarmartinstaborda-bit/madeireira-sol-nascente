@@ -161,7 +161,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "0e787aa8b6bf842612a6ab02e9bcc5a0910c92525abedb2f03a1acd647ceccb4",
+  "html": "a06dabf33d692a33631e1274574b22b0b96cb3ff112586d9c323cbd863d0b703",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesCargas (1)Depósitos (1)Gerar Extrato PDFAdicionar CargaCSVKlabinSaldo livreR$ 800,00Cargas abatidasR$ 200,00Fretes a pagarR$ 75,00DataFornecedorProdutoTonR$/tonTotalMotoristaFreteAbater saldoAções20/08/2026KlabinPinus Teste2,00R$ 100,00R$ 200,00Motorista TesteABC-1234R$ 30,00Sim",
 }
 `;
@@ -174,7 +174,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "b16b9e02a507c440a35260552a85f5b7f0271064a5dbfd4687aaba27931bb81e",
+  "html": "c41861da61e2a6855d8ca5be78b7b91fca750c711c98ad5fa6b2a67bd0f7a889",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Cadastrar ClienteSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,00Nome / razão socialContato / telefoneObservaçõesAçõesCliente TesteContato Teste-",
 }
 `;
@@ -285,7 +285,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "2f666d517f3a461ffdd1a83ddbde0450d6db59b301d716d10bdb75b76f8cdcf1",
+  "html": "74689c84ef86bf1331740c2b56c190f015cb330c9625cc4bfc1a8e55413e7a2f",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesCargas (1)Depósitos (1)Gerar Extrato PDFNovo DepósitoCSVKlabinSaldo livreR$ 800,00Total depósitosR$ 1.000,00Cargas abatidasR$ 200,00DataValor do depósitoObservações / comprovanteAções21/08/2026R$ 1.000,00Depósito de teste",
 }
 `;
@@ -335,7 +335,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "f162fda5b860dea60897b268d08d1ba5430b7bcdb2ec4d40bc36a8804ab261f6",
+  "html": "d9e0de119f1cdf430dd8fa25886f30fcddb0dd088f7846140260d698ec040a93",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesPendentesQuitados (0)Motoristas (1)Saldo Livre KlabinR$ 800,00CSVGestão de MotoristasFretes a pagarR$ 75,00Total de fretesR$ 75,00Fretes quitadosR$ 0,00Motorista Teste / ABC-1234PendenteR$ 75,00Gerar PDFQuitar Fretes PendentesDataTipoProdutoTonFreteStatusAção22/08/2026VendaPinus Teste3,00R$ 45,00PendenteAlternar status20/08/2026CargaPinus Teste2,00R$ 30,00PendenteAlternar status",
 }
 `;
@@ -352,7 +352,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "cff40cf74644219dbb1518d75523b08b0080c4107919351c7656480fd4a8bedf",
+  "html": "17c262f67e0f3c3af5e9b78acd5bbe7d1141da0e5cb2fd9c2a97577c3b500a17",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Novo ProdutoSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosProdutoUnidadePreço de referênciaStatusAçõesPinus TestetonR$ 100,00Ativo",
 }
 `;
@@ -369,7 +369,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "a5f3131c79dd589c117957abfe64ab664dacc6daea3f758ab4c2adc99c483faf",
+  "html": "d1dd6abaf4db33e2599b426cdb17070edf7b78e3ae964a4aa29c6646e3b849fa",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher todosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitar",
 }
 `;
@@ -411,7 +411,7 @@ exports[`App — contratos entre abas > preserva modais e rascunhos de configura
       "value": "",
     },
   ],
-  "html": "58ffd5227ef327946ce527c5f5ade27e9509dba539b77dd0edd1b13daea31a96",
+  "html": "cecb30e4460529f6ceff5749b4531adfb0e8d2e57b32c0a382a0332b3240b698",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Cadastrar ClienteSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,00Nome / razão socialContato / telefoneObservaçõesAçõesCliente TesteContato Teste-Cadastrar novo clienteNome / Razão Social *Contato / TelefoneObservaçõesCancelarSalvar Cliente",
 }
 `;
@@ -456,7 +456,7 @@ exports[`App — contratos entre abas > preserva modais e rascunhos de configura
       "value": "",
     },
   ],
-  "html": "61c58c666f1c1574d1aae64b9e4a6e44b1f5b15249f4979162fa1f0529b0dbcc",
+  "html": "91306b8af7f2c782346f10c52f79a6efd548bec252909e0af9907a9df8fdc644",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher todosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitarLançar nova vendaData da Venda *Cliente *Cliente TesteProduto Vendido *Pinus Teste  — R$ 100/tonQuantidade *Preço Unitário (R$) *Total da Venda (Qtd × Preço):R$ 100,00Frete desta VendaNão (sem frete)Sim (frete a pagar)ObservaçõesCancelarSalvar Venda",
 }
 `;

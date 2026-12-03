@@ -341,6 +341,15 @@ if (!gotTheLock) {
       },
     });
 
+    // Cópia de desenvolvimento: o productName termina em "DEV" e o título da página
+    // ganha o mesmo sufixo. No app real (sem "DEV" no nome) o título não muda.
+    if (/\bDEV$/.test(app.getName())) {
+      mainWindow.on('page-title-updated', (event, title) => {
+        event.preventDefault();
+        mainWindow.setTitle(`${title} DEV`);
+      });
+    }
+
     const isDev = !app.isPackaged;
     const startUrl = isDev ? (process.env.ELECTRON_START_URL || 'http://localhost:3100') : null;
     const trustedUrl = startUrl || pathToFileURL(path.join(__dirname, 'dist', 'index.html')).href;

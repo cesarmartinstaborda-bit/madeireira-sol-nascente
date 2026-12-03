@@ -15,11 +15,11 @@ describe('GLASS_MODE', () => {
     expect(GLASS_MODE).toBe('solid');
   });
 
-  it('usa library fora dos testes e aceita VITE_GLASS_MODE válido', () => {
-    expect(resolveGlassMode({ MODE: 'production' })).toBe('library');
-    expect(resolveGlassMode({ MODE: 'production', VITE_GLASS_MODE: 'css' })).toBe('css');
+  it('usa css fora dos testes e aceita VITE_GLASS_MODE válido', () => {
+    expect(resolveGlassMode({ MODE: 'production' })).toBe('css');
+    expect(resolveGlassMode({ MODE: 'production', VITE_GLASS_MODE: 'library' })).toBe('library');
     expect(resolveGlassMode({ MODE: 'production', VITE_GLASS_MODE: 'solid' })).toBe('solid');
-    expect(resolveGlassMode({ MODE: 'production', VITE_GLASS_MODE: 'vidro' })).toBe('library');
+    expect(resolveGlassMode({ MODE: 'production', VITE_GLASS_MODE: 'vidro' })).toBe('css');
     expect(resolveGlassMode({ MODE: 'test', VITE_GLASS_MODE: 'library' })).toBe('solid');
   });
 

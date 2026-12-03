@@ -46,6 +46,7 @@ Tailwind v4 as expõe como utilitários.
 | Número de destaque | 46px / 28px, peso 600, `-0.03em` | `text-stat`, `text-stat-sm` |
 | Corpo / pequeno | 14px / 12,5px | `text-body`, `text-small` |
 | Campos estreitos | `--ds-width-field-date` 170px, `--ds-width-field-rate` 130px | `max-w-field-date`, `max-w-field-rate` |
+| Tabela | `--ds-cell-pad-x` 8px, `--ds-cell-pad-edge` 16px, `--ds-cell-text-max` 160px, `--ds-cell-text-max-sm` 96px, `--ds-cell-fill-min` 160px | veja "Largura das tabelas" |
 | Espaçamento | `--ds-space-1..12`, escala de 4px | escala padrão do Tailwind |
 
 Limites que caem na escala de 4px usam a escala do Tailwind (`max-w-45` = 180px).
@@ -80,7 +81,7 @@ Limites que caem na escala de 4px usam a escala do Tailwind (`max-w-45` = 180px)
 | Alternador | `<button role="switch" aria-checked class="switch"><span class="switch-thumb"></span></button>` | Estado vem de `aria-checked`. |
 | Tabela | `data-table`, `table-head`, `table-row` | Cabeçalho 12,5px, peso 400, cor secundária. |
 | Indicador | `stat-label`, `stat-value` ou `stat-value-sm`, `stat-prefix` | `<span class="stat-prefix">R$</span>` antes do número. |
-| Modal | `modal-backdrop` > `modal` | Folha branca de 20px sobre fundo escurecido suave. |
+| Diálogo | componente `Dialog` | Folha branca de 20px sobre fundo escurecido suave. |
 | Aviso em linha | `notice`, opcional `notice-warning` ou `notice-danger` | Neutro por padrão. |
 
 Foco: contorno de 2px em `--ds-accent` com 2px de afastamento
@@ -94,10 +95,10 @@ A casca é montada em `src/App.tsx`, `src/components/Sidebar.tsx` e
 | Parte | Classe | Medidas (tokens) |
 |---|---|---|
 | Janela | `app-shell` | Não rola; ocupa `100vh`. |
-| Menu lateral | `sidebar floating-surface` | Fixo a 16px das bordas (`--ds-shell-gap`); largura 216px (`--ds-sidebar-width`); raio 26px. |
-| Coluna principal | `app-main` | De 248px da esquerda (`--ds-content-left`) a 24px da direita (`--ds-content-right`). |
-| Faixa de cápsulas | `topbar` (no `<header>`) | A 16px do topo; 8px entre cápsulas (`--ds-capsule-gap`); não rola. |
-| Área de conteúdo | `app-content` (no `<main>`) | 16px abaixo da faixa; única parte que rola. |
+| Menu lateral | `sidebar floating-surface` | Fixo a 16px das bordas (`--ds-shell-gap`); largura 240px (`--ds-sidebar-width`); raio 26px. |
+| Coluna principal | `app-main` | De 272px da esquerda (`--ds-content-left`) a 24px da direita (`--ds-content-right`): 984px úteis na janela de 1.280px e 728px na mínima de 1.024px. |
+| Faixa de cápsulas | `topbar` (no `<header>`) | A 16px do topo; 8px entre cápsulas (`--ds-capsule-gap`); não rola; quebra linha. |
+| Área de conteúdo | `app-content` (no `<main>`) | 16px abaixo da faixa, qualquer que seja a altura dela; única parte que rola. |
 
 A janela usa a moldura nativa do sistema. Não crie `-webkit-app-region` sem
 mudar a janela em `electron.js`.
@@ -107,9 +108,11 @@ mudar a janela em `electron.js`.
 - Marca: logotipo de 28px (`sidebar-brand-logo`) e nome da empresa
   (`sidebar-brand-name`, 15px, peso 600). Clicar no logotipo troca o logotipo
   personalizado.
-- Item (`nav-item`): ícone de linha de 18px na cor do texto, rótulo
-  (`nav-label`) de 13,5px na cor terciária e contador opcional (`nav-count`),
-  número simples de 12px em cor secundária.
+- Item (`nav-item`, padding 9px 10px): ícone de linha de 18px na cor do texto,
+  rótulo (`nav-label`) de 13,5px na cor terciária e contador opcional
+  (`nav-count`), número simples de 12px em cor secundária. Sobram 174px para
+  rótulo e contador: os sete rótulos cabem inteiros (o maior, "Configurações e
+  Ajustes", tem 158px no peso 500). Só o nome da empresa pode ter reticências.
 - Item ativo (`nav-item-active`): fundo `--ds-fill`, texto primário, peso 500,
   sem sombra.
 
@@ -144,8 +147,12 @@ Uma tela põe cápsulas na faixa com `TopBarSlot` (`src/components/shell/TopBar.
 </TopBarSlot>
 ```
 
-- `start` fica à esquerda e encolhe; `end` fica à direita, antes das cápsulas
-  globais (Saldo livre e CSV). Cada lado tem um único dono por vez.
+- `start` fica à esquerda; `end` fica à direita, antes das cápsulas globais
+  (Saldo livre e CSV). Cada lado tem um único dono por vez.
+- Sem espaço, a faixa quebra linha em vez de encolher: as abas ficam na
+  primeira linha e a busca e as ações descem, alinhadas à direita (e quebram
+  de novo se precisar). Nada é cortado, as abas não quebram o texto e o
+  conteúdo desce junto com a faixa.
 - Estado e handlers ficam na tela; só o lugar do JSX muda.
 - Sem destino montado (teste que renderiza a tela sozinha), o slot não
   renderiza nada. Teste dentro do `TopBarProvider` com os `TopBarTarget` ou pelo
@@ -195,16 +202,9 @@ destaque e a folha com a tabela. A tela Klabin é o modelo.
 Para telas com muitos números (o Painel), use `sections`:
 
 ```tsx
-<ScreenHeader
-  title="Painel Consolidado"
-  stats={[{ label: 'Saldo livre', value: formatBRL(saldo), size: 'lg' }]}
-  sections={[{
-    label: 'Fretes',
-    onOpen: () => onNavigate('Motoristas'),
-    openLabel: 'Abrir Gestão de Motoristas',
-    items: [{ label: 'Fretes a pagar', value: formatBRL(aPagar), size: 'md' }],
-  }]}
-/>
+<ScreenHeader title="Painel Consolidado" stats={[{ label: 'Saldo livre', value: formatBRL(saldo), size: 'lg' }]}
+  sections={[{ label: 'Fretes', onOpen: () => onNavigate('Motoristas'), openLabel: 'Abrir Gestão de Motoristas',
+    items: [{ label: 'Fretes a pagar', value: formatBRL(aPagar), size: 'md' }] }]} />
 ```
 
 - Rótulo do assunto em sentence case (13px, semibold, divisória abaixo) e
@@ -231,12 +231,30 @@ Para telas com muitos números (o Painel), use `sections`:
 </div>
 ```
 
-- `data-table`: células de 14px, padding 11px 16px.
+- `data-table`: células de 14px, padding 11px 8px (16px na primeira e na
+  última coluna).
 - Números em `num` (à direita, neutros); valores de apoio em `num cell-secondary`.
 - Segunda linha da célula: `cell-sub`. Lista vazia: linha com `cell-empty`.
 - Indicadores (cadeado, clipe) em cor secundária.
 - Sem título dentro da folha quando a tela tem abas; `sheet-heading` só para
   folhas sem abas, como o Histórico.
+
+### Largura das tabelas
+
+Na janela de 1.280px a tabela cabe nos 978px úteis (984px menos a barra de
+rolagem) sem rolagem horizontal. Na de 1.024px pode rolar, mas a coluna Ações
+fica sempre visível.
+
+- Números, datas, estados e ações não quebram linha (padrão de `data-table`).
+- Coluna de texto que pode crescer (produto, motorista) leva `cell-wrap` na
+  `<td>` e quebra linha quando falta largura; cabeçalho longo também.
+- Texto longo de uma linha (fornecedor, motorista do frete) vai num
+  `<span class="cell-truncate" title="texto inteiro">`: corta com reticências
+  em 160px (`cell-truncate-sm`: 96px).
+- Observações: `<td class="cell-fill">` com `cell-truncate` dentro; a coluna
+  ocupa a largura que sobra (mínimo 160px) e corta o excesso.
+- Coluna de ações: `cell-actions` na `<th>` e nas `<td>`. Fica fixa à direita
+  com fundo próprio; a divisória à esquerda só aparece com conteúdo atrás.
 
 ## Folha agrupada
 
@@ -246,19 +264,8 @@ grupo, uma abaixo da outra, sem cartão externo. Modelo:
 
 ```tsx
 <div className="sheet overflow-hidden">
-  <div className="sheet-group-header" onClick={toggle}>
-    <div className="flex items-center gap-3 min-w-0">
-      <span className="text-fg-secondary"><ChevronDown /></span>
-      <div><span className="font-semibold">Cliente</span><span className="cell-sub">Contato</span></div>
-    </div>
-    <div className="flex items-center gap-3">
-      <span className="font-semibold tabular-nums">R$ 300,00</span>
-      <button className="btn-secondary">Gerar PDF</button>
-    </div>
-  </div>
-  <div className="overflow-x-auto border-t border-divider-strong">
-    <table className="data-table">…</table>
-  </div>
+  <div className="sheet-group-header" onClick={toggle}>…seta, nome, contato, total, btn-secondary…</div>
+  <div className="overflow-x-auto border-t border-divider-strong"><table className="data-table">…</table></div>
 </div>
 ```
 
@@ -276,13 +283,8 @@ grupo, uma abaixo da outra, sem cartão externo. Modelo:
 ```tsx
 <form onSubmit={salvar} className="sheet overflow-hidden">
   <h2 className="sheet-heading">Preferências para novas cargas</h2>
-  <SettingRow label="Abater novas cargas do saldo Klabin por padrão" htmlFor="t1" description="…">
-    <Switch id="t1" checked={valor} onChange={setValor} />
-  </SettingRow>
-  <div className="setting-footer">
-    <SettingFeedback message={feedback} />
-    <button type="submit" className="btn-primary">Salvar alterações</button>
-  </div>
+  <SettingRow label="Abater novas cargas por padrão" htmlFor="t1" description="…"><Switch id="t1" checked={valor} onChange={setValor} /></SettingRow>
+  <div className="setting-footer"><SettingFeedback message={feedback} /><button type="submit" className="btn-primary">Salvar alterações</button></div>
 </form>
 ```
 
@@ -323,8 +325,24 @@ grupo, uma abaixo da outra, sem cartão externo. Modelo:
 
 ### Diálogos
 
-- `modal-backdrop` > `modal` (com `max-w-sm`, `max-w-md` ou `max-w-lg`). Título
-  `text-lg font-semibold text-fg`; o fechar no canto é um `row-action`.
+```tsx
+<Dialog title="Nova carga de madeira" onCancel={fechar} closeButton size="lg"
+  onSubmit={salvar} bodyClassName="space-y-4"
+  footer={<><button type="button" className="btn-secondary" onClick={fechar}>Cancelar</button>
+    <button type="submit" className="btn-primary">Salvar</button></>}>
+  …campos…
+</Dialog>
+```
+
+- Todo diálogo usa `Dialog` (`src/components/shell/Dialog.tsx`): tem altura
+  máxima da janela, cabeçalho e rodapé de ações fixos e só o corpo rola.
+- `role="dialog"`, `aria-modal` e o título como nome. O foco começa no primeiro
+  campo do corpo (sem campo, no primeiro botão do rodapé), Tab e Shift+Tab não
+  saem do diálogo e, ao fechar, o foco volta a quem o abriu.
+- Escape chama `onCancel`, que deve fazer o mesmo que Cancelar; com
+  `cancelDisabled`, Escape e o X ficam sem efeito.
+- Título `text-lg font-semibold text-fg`; o X do canto (`closeButton`) é um
+  `row-action`. Largura `size`: `sm`, `md` (padrão) ou `lg`.
 - Rótulos em `field-label`; campos em `field`, `field-select` ou `field-date`.
 - Resumos e alertas dentro do diálogo em `notice` ou `notice-warning`.
 - Botões `btn-secondary` e `btn-primary`. Exclusão confirmada e restauração de
@@ -348,7 +366,7 @@ Sucesso em texto secundário, sem verde; erro em `text-danger`; alerta real em
   fina `divider-strong` no lugar de sombra; raio de campo (12px; pílula não
   serve para mensagens longas).
 - Texto primário, 13px, peso médio. Sem ponto, ícone ou cor.
-- Canto inferior direito, acima dos modais (`z-60`), por 3,5 segundos.
+- Canto inferior direito, acima dos diálogos (`z-60`), por 3,5 segundos.
 - Todo aviso é neutro: `showToast` não informa o tipo. Para usar o token de
   erro, é preciso antes criar um tipo de aviso (erro, sucesso).
 
@@ -425,12 +443,12 @@ diálogos, o aviso flutuante e o fundo continuam sólidos.
 | Modo | O que faz |
 |---|---|
 | `solid` | Branco sólido, idêntico ao visual anterior ao vidro. Padrão nos testes. |
-| `css` | Vidro só com `backdrop-filter`, nos valores abaixo. |
-| `library` | Vidro CSS mais uma camada decorativa da `liquid-glass-react` atrás de cada cápsula da faixa. O menu fica no vidro CSS. Padrão fora dos testes. |
+| `css` | Vidro só com `backdrop-filter`, nos valores abaixo. Padrão fora dos testes. |
+| `library` | Vidro CSS mais uma camada decorativa da `liquid-glass-react` atrás de cada cápsula da faixa. O menu fica no vidro CSS. Disponível, mas não é o padrão: no teste no app o ganho visual não se distinguiu do `css` e custou cerca de 146% de um núcleo de processador, contra 52% do `css`. |
 
 - Para gerar o app num modo sem editar código:
-  `VITE_GLASS_MODE=css npm run build` (aceita `solid`, `css` e `library`;
-  valor inválido vira `library`). Nos testes o modo é sempre `solid`.
+  `VITE_GLASS_MODE=library npm run build` (aceita `solid`, `css` e `library`;
+  valor inválido vira `css`). Nos testes o modo é sempre `solid`.
 - Para voltar ao sólido de vez, troque o padrão em `resolveGlassMode` para
   `'solid'`. Nada de layout muda: o modo só liga ou desliga regras.
 - Como funciona: fora do modo `solid`, a `.app-shell` ganha `data-glass="css"`
@@ -456,45 +474,27 @@ Sombra suave só existe em superfície de vidro. Folhas continuam com
 
 ### Contraste (pior caso)
 
-Atrás do vidro só há o fundo da página com os três brilhos: o conteúdo não
-passa por baixo do menu nem da faixa. Calculado com o vidro a 46% e
-`saturate(1.9)` sobre o fundo com o brilho âmbar, o azul e a sobreposição dos
-dois:
-
-| Texto | Pior contraste |
-|---|---|
-| Primário `#1d1d1f` | 13,1:1 |
-| Terciário `#515154` (rótulos do menu e texto secundário sobre o vidro) | 6,2:1 |
-| Secundário `#6e6e73` (não usado sobre o vidro) | 3,9:1, reprovado; por isso a troca |
-| Branco na cápsula azul a 90% | 4,7:1 |
-| Primário sobre o item ativo a 90% | 16,1:1 |
+Calculado com o vidro a 46% e `saturate(1.9)` sobre o fundo com os brilhos
+âmbar e azul (o conteúdo não passa por baixo do menu nem da faixa): primário
+13,1:1; terciário `#515154` 6,2:1; branco na cápsula azul a 90% 4,7:1; primário
+sobre o item ativo a 90% 16,1:1. O secundário `#6e6e73` daria 3,9:1, por isso o
+texto secundário sobre o vidro usa o terciário.
 
 ### Camada da biblioteca (modo `library`)
 
-- `TopBarGlass` (`src/components/shell/GlassSurface.tsx`), montado no `Header`,
-  acha as cápsulas dentro de `.topbar-start` e `.topbar-end` e põe uma
-  instância da biblioteca atrás de cada uma, numa camada `aria-hidden` que não
-  recebe clique. As telas não mudam e as cápsulas continuam sendo os mesmos
-  elementos, com o mesmo foco e eventos.
-- Uma instância por cápsula visível (normalmente de 4 a 7). Uma por grupo
-  pintaria vidro também nos espaços entre as cápsulas.
+- `TopBarGlass` (`src/components/shell/GlassSurface.tsx`), no `Header`, põe uma
+  instância da biblioteca atrás de cada cápsula visível da faixa, numa camada
+  `aria-hidden` que não recebe clique. As cápsulas continuam as mesmas, com o
+  mesmo foco e eventos; a que tem camada perde o próprio `backdrop-filter` e a
+  sombra externa.
 - A biblioteca centraliza o vidro com `translate(-50%, -50%)` e só mede o
-  próprio tamanho ao montar. Por isso recebe o centro da cápsula e é recriada
-  quando o tamanho muda. Um `ResizeObserver` por cápsula e um
-  `MutationObserver` na faixa disparam uma única medição por quadro; os dois
-  são desligados ao desmontar. Cápsula cortada pelo fim de `.topbar-start` não
-  ganha camada.
-- Mouse parado (`globalMousePos` e `mouseOffset` fixos em zero): nenhuma
-  instância escuta o mouse. `elasticity` 0 e sem `onClick`: sem deformação nem
-  brilho de clique.
-- A cápsula com camada perde o próprio `backdrop-filter` e a sombra externa (a
-  camada já desfoca, refrata e faz a sombra) e fica com fundo, borda e realce.
-  Se a biblioteca não aparecer, a cápsula continua legível.
-- A sombra que a biblioteca grava no elemento é trocada pela de
-  `--ds-glass-shadow` com `!important`, só dentro de `.glass-layer`.
-- Parâmetros em `GLASS_LIBRARY_PARAMS`: `blurAmount` 0,625 (24px),
+  próprio tamanho ao montar: recebe o centro da cápsula e é recriada quando o
+  tamanho muda. Um `ResizeObserver` por cápsula e um `MutationObserver` na
+  faixa disparam uma medição por quadro e são desligados ao desmontar.
+- Mouse parado (`globalMousePos` e `mouseOffset` em zero), `elasticity` 0 e sem
+  `onClick`. Dentro de `.glass-layer`, a sombra dela vira `--ds-glass-shadow` e
+  o `.glass` vira `display: flex` (como `inline-flex`, a linha de texto deixava
+  o contêiner 5px mais alto que a cápsula e o vidro subia uns 3px).
+- Parâmetros provisórios em `GLASS_LIBRARY_PARAMS`: `blurAmount` 0,625 (24px),
   `saturation` 190, `displacementScale` 20, `aberrationIntensity` 0,5,
-  `elasticity` 0, `mode` `standard`, `overLight` falso, `padding` 0,
-  `cornerRadius` 999. São provisórios até o teste visual no app.
-- O menu fica no vidro CSS: é alto e fixo, e a biblioteca teria de ser recriada
-  a cada redimensionamento da janela.
+  `padding` 0, `cornerRadius` 999.

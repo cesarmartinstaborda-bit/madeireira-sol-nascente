@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { CargaRecord, VendaRecord, MotoristaRecord, AppSettings } from '../types';
 import { formatCurrency, formatNumber, formatDateBR, isMonthLocked } from '../utils/formatters';
 import { Edit2, Trash2, AlertCircle, Lock, X } from 'lucide-react';
 import { TopBarSlot } from './shell/TopBar';
+import { Dialog } from './shell/Dialog';
 import { ScreenHeader } from './shell/ScreenHeader';
 import { generateId } from '../utils/idGenerator';
 import { getFreightGroupsByDriver, getFreightRecords, DriverFreightGroup } from '../utils/freightUtils';
@@ -259,7 +259,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
                       <th className="num">Ton</th>
                       <th className="num">Frete</th>
                       <th>Status</th>
-                      <th className="center">Ação</th>
+                      <th className="center cell-actions">Ação</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -275,7 +275,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
                             </div>
                           </td>
                           <td>{rec.type === 'CARGA' ? 'Carga' : 'Venda'}</td>
-                          <td>{rec.product}</td>
+                          <td className="cell-wrap">{rec.product}</td>
                           <td className="num">{formatNumber(rec.tons, 2)}</td>
                           <td className="num">{formatCurrency(rec.freightCost)}</td>
                           <td>
@@ -291,7 +291,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
                               </span>
                             )}
                           </td>
-                          <td className="center">
+                          <td className="center cell-actions">
                             <button
                               type="button"
                               disabled={locked}
@@ -374,7 +374,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
                 <th>Telefone</th>
                 <th>Chave Pix</th>
                 <th>Status</th>
-                <th className="center">Ações</th>
+                <th className="center cell-actions">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -394,7 +394,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
                       <td className={m.phone ? undefined : 'cell-secondary'}>{m.phone || '-'}</td>
                       <td className={m.pixKey ? undefined : 'cell-secondary'}>{m.pixKey || '-'}</td>
                       <td>{inactive ? 'Inativo' : 'Ativo'}</td>
-                      <td className="center">
+                      <td className="center cell-actions">
                         <div className="inline-flex items-center gap-1">
                           <button type="button" onClick={() => openDriverModal(m)} className="row-action" title="Editar motorista">
                             <Edit2 className="w-4 h-4" />
@@ -413,71 +413,69 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
         </div>
       )}
 
-      {showDriverModal && typeof document !== 'undefined' && createPortal(
-        <div className="modal-backdrop">
-          <div className="modal max-w-md">
-            <h3 className="text-lg font-semibold text-fg mb-5">
-              {editingDriver ? 'Editar cadastro de motorista' : 'Cadastrar novo motorista'}
-            </h3>
-            <form onSubmit={handleSaveDriverModal} className="space-y-4">
-              <div>
-                <label className="field-label">Nome Completo *</label>
-                <input
-                  type="text"
-                  required
-                  value={driverName}
-                  onChange={(e) => setDriverName(e.target.value)}
-                  placeholder="Ex: João da Silva"
-                  className="field"
-                />
-              </div>
-
-              <div>
-                <label className="field-label">Placa do Veículo *</label>
-                <input
-                  type="text"
-                  required
-                  value={driverPlate}
-                  onChange={(e) => setDriverPlate(e.target.value.toUpperCase())}
-                  placeholder="Ex: ABC-1234 ou ABC1D23"
-                  className="field"
-                />
-              </div>
-
-              <div>
-                <label className="field-label">Telefone / WhatsApp</label>
-                <input
-                  type="text"
-                  value={driverPhone}
-                  onChange={(e) => setDriverPhone(e.target.value)}
-                  placeholder="Ex: (42) 99988-7766"
-                  className="field"
-                />
-              </div>
-
-              <div>
-                <label className="field-label">Chave Pix para Acertos</label>
-                <input
-                  type="text"
-                  value={driverPixKey}
-                  onChange={(e) => setDriverPixKey(e.target.value)}
-                  placeholder="CPF, Telefone, E-mail ou Chave Aleatória"
-                  className="field"
-                />
-              </div>
-
-              <div className="pt-4 flex items-center justify-end gap-2">
-                <button type="button" onClick={() => setShowDriverModal(false)} className="btn-secondary">
-                  Cancelar
-                </button>
-                <button type="submit" className="btn-primary">
-                  Salvar Motorista
-                </button>
-              </div>
-            </form>
+      {showDriverModal && (
+        <Dialog
+          title={editingDriver ? 'Editar cadastro de motorista' : 'Cadastrar novo motorista'}
+          onCancel={() => setShowDriverModal(false)}
+          onSubmit={handleSaveDriverModal}
+          bodyClassName="space-y-4"
+          footer={
+            <>
+              <button type="button" onClick={() => setShowDriverModal(false)} className="btn-secondary">
+                Cancelar
+              </button>
+              <button type="submit" className="btn-primary">
+                Salvar Motorista
+              </button>
+            </>
+          }
+        >
+          <div>
+            <label className="field-label">Nome Completo *</label>
+            <input
+              type="text"
+              required
+              value={driverName}
+              onChange={(e) => setDriverName(e.target.value)}
+              placeholder="Ex: João da Silva"
+              className="field"
+            />
           </div>
-        </div>,
-        document.body
+
+          <div>
+            <label className="field-label">Placa do Veículo *</label>
+            <input
+              type="text"
+              required
+              value={driverPlate}
+              onChange={(e) => setDriverPlate(e.target.value.toUpperCase())}
+              placeholder="Ex: ABC-1234 ou ABC1D23"
+              className="field"
+            />
+          </div>
+
+          <div>
+            <label className="field-label">Telefone / WhatsApp</label>
+            <input
+              type="text"
+              value={driverPhone}
+              onChange={(e) => setDriverPhone(e.target.value)}
+              placeholder="Ex: (42) 99988-7766"
+              className="field"
+            />
+          </div>
+
+          <div>
+            <label className="field-label">Chave Pix para Acertos</label>
+            <input
+              type="text"
+              value={driverPixKey}
+              onChange={(e) => setDriverPixKey(e.target.value)}
+              placeholder="CPF, Telefone, E-mail ou Chave Aleatória"
+              className="field"
+            />
+          </div>
+        </Dialog>
       )}
     </div>
   );

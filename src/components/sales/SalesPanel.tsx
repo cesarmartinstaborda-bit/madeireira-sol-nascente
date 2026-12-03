@@ -164,7 +164,7 @@ export function SalesPanel({ model }: Props) {
                           <th className="num">Frete</th>
                           {!isPending && <th>Quitado em</th>}
                           <th>Status</th>
-                          <th className="center">Ações</th>
+                          <th className="center cell-actions">Ações</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -180,7 +180,7 @@ export function SalesPanel({ model }: Props) {
                                   <span className="tabular-nums">{formatDateBR(v.date)}</span>
                                 </div>
                               </td>
-                              <td>{v.product}</td>
+                              <td className="cell-wrap">{v.product}</td>
                               <td className="num">{formatNumber(v.quantity, 2)}</td>
                               <td className="num cell-secondary">{formatCurrency(v.unitPrice)}</td>
                               <td className="num">{formatCurrency(v.totalValue)}</td>
@@ -188,7 +188,7 @@ export function SalesPanel({ model }: Props) {
                                 {hasFreight ? (
                                   <>
                                     {formatCurrency(v.freightCost || 0)}
-                                    <span className="cell-sub truncate max-w-45" title={v.driverPlate || undefined}>
+                                    <span className="cell-sub cell-truncate" title={v.driverPlate || undefined}>
                                       {!freightPaid && <span className="status-dot-warning inline-block mr-1.5 align-middle" aria-hidden="true" />}
                                       {freightPaid ? 'Pago' : 'Pendente'}
                                       {v.driverPlate ? ` · ${v.driverPlate}` : ''}
@@ -243,7 +243,7 @@ export function SalesPanel({ model }: Props) {
                                   )}
                                 </div>
                               </td>
-                              <td className="center">
+                              <td className="center cell-actions">
                                 <div className="inline-flex items-center gap-1">
                                   <button
                                     type="button"

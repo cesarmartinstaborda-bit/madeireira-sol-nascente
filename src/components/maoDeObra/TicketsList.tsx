@@ -43,7 +43,7 @@ export const TicketsList: React.FC<TicketsListProps> = (p) => {
                 <th className="num">Valor total</th>
                 {paidView && <th>Quitado em</th>}
                 <th>Situação</th>
-                <th className="center">Ações</th>
+                <th className="center cell-actions">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -92,7 +92,7 @@ export const TicketsList: React.FC<TicketsListProps> = (p) => {
                         )}
                       </div>
                     </td>
-                    <td className="center">
+                    <td className="center cell-actions">
                       <div className="inline-flex items-center gap-1">
                         <button
                           type="button"

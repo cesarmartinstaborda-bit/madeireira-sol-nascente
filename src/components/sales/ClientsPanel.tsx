@@ -21,7 +21,7 @@ export function ClientsPanel({ model }: Props) {
             <th>Nome / razão social</th>
             <th>Contato / telefone</th>
             <th>Observações</th>
-            <th className="center">Ações</th>
+            <th className="center cell-actions">Ações</th>
           </tr>
         </thead>
         <tbody>
@@ -37,7 +37,7 @@ export function ClientsPanel({ model }: Props) {
                 <td>{c.name}</td>
                 <td className={c.contact ? undefined : 'cell-secondary'}>{c.contact || '-'}</td>
                 <td className="cell-secondary whitespace-normal">{c.notes || '-'}</td>
-                <td className="center">
+                <td className="center cell-actions">
                   <div className="inline-flex items-center gap-1">
                     <button type="button" onClick={() => openClientModal(c)} className="row-action" title="Editar cliente">
                       <Edit2 className="w-4 h-4" />

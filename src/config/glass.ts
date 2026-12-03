@@ -6,8 +6,10 @@
 //   'library' vidro CSS mais uma camada decorativa da liquid-glass-react atrás
 //             de cada cápsula da faixa (o menu fica no vidro CSS).
 //
-// Padrão: 'solid' nos testes (jsdom) e 'library' fora deles. Para gerar o app
-// em outro modo sem editar código: VITE_GLASS_MODE=css npm run build.
+// Padrão: 'solid' nos testes (jsdom) e 'css' fora deles. O 'library' fica
+// disponível sem ser o padrão: no teste no app o ganho visual não se distinguiu
+// do 'css' e o custo de processador foi bem maior. Para gerar o app em outro
+// modo sem editar código: VITE_GLASS_MODE=library npm run build.
 
 export type GlassMode = 'solid' | 'css' | 'library';
 
@@ -18,7 +20,7 @@ export const isGlassMode = (value: unknown): value is GlassMode =>
 
 export function resolveGlassMode(env: { MODE?: string; VITE_GLASS_MODE?: string }): GlassMode {
   if (env.MODE === 'test') return 'solid';
-  return isGlassMode(env.VITE_GLASS_MODE) ? env.VITE_GLASS_MODE : 'library';
+  return isGlassMode(env.VITE_GLASS_MODE) ? env.VITE_GLASS_MODE : 'css';
 }
 
 export const GLASS_MODE: GlassMode = resolveGlassMode(import.meta.env);

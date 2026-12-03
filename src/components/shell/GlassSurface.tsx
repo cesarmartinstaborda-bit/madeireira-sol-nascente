@@ -103,7 +103,7 @@ export function TopBarGlass({ header, mode = GLASS_MODE }: { header: HTMLElement
       for (const el of capsules) {
         const rect = el.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) continue;
-        // .topbar-start corta o excesso: cápsula cortada fica só com o vidro CSS.
+        // Cápsula que passa do fim de .topbar-start (janela abaixo da largura mínima) fica só com o vidro CSS.
         if (startRect && el.closest('.topbar-start') && (rect.left < startRect.left || rect.right > startRect.right)) continue;
         visible.push(el);
         next.push({ id: idOf(el), top: rect.top - headerRect.top, left: rect.left - headerRect.left, width: rect.width, height: rect.height });

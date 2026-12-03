@@ -54,7 +54,7 @@ export const TableDepositos: React.FC<TableDepositosProps> = ({
             <th>Data</th>
             <th className="num">Valor do depósito</th>
             <th>Observações / comprovante</th>
-            <th className="center">Ações</th>
+            <th className="center cell-actions">Ações</th>
           </tr>
         </thead>
         <tbody>
@@ -76,8 +76,10 @@ export const TableDepositos: React.FC<TableDepositosProps> = ({
                     </div>
                   </td>
                   <td className="num">{formatCurrency(r.value)}</td>
-                  <td className={r.notes ? undefined : 'cell-secondary'}>{r.notes || 'Sem observações'}</td>
-                  <td className="center">
+                  <td className={r.notes ? 'cell-fill' : 'cell-fill cell-secondary'}>
+                    <span className="cell-truncate" title={r.notes || undefined}>{r.notes || 'Sem observações'}</span>
+                  </td>
+                  <td className="center cell-actions">
                     <div className="inline-flex items-center gap-1">
                       <button
                         type="button"

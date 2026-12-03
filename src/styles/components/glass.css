@@ -88,8 +88,15 @@
     pointer-events: none;
   }
 
-  /* A biblioteca grava uma sombra forte direto no elemento; troca pela da referência */
+  /*
+   * A biblioteca grava uma sombra forte direto no elemento; troca pela da referência.
+   * Ela também monta o .glass como inline-flex dentro de um bloco: a linha de
+   * texto deixa uma folga embaixo, o bloco fica mais alto que a cápsula e, ao
+   * ser centralizado, o vidro sobe uns 3px e o contorno da biblioteca (medido
+   * nesse bloco) passa da cápsula. Como bloco flex, a folga some.
+   */
   [data-glass='library'] .glass-layer .glass {
+    display: flex !important;
     box-shadow: var(--ds-glass-shadow) !important;
   }
 
