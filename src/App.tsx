@@ -32,6 +32,7 @@ import { filterTicketsByStatus } from './utils/maoDeObra';
 import { splitKlabinRecordsByCompetency } from './utils/klabinBalance';
 import { mergeAppSettings } from './utils/settings/mergeAppSettings';
 import { createAutoBackup, saveDatabase, validateAndSanitizeBackupJSON } from './utils/storage';
+import { GOOGLE_DRIVE_PDF_AUTOUPLOAD } from './config/hiddenFeatures';
 
 type CadastroKind = 'cliente' | 'produto' | 'motorista';
 const CADASTRO_LABELS: Record<CadastroKind, string> = {
@@ -104,6 +105,8 @@ export default function App() {
 
   // Discreet feedback when an auto-generated PDF is (or isn't) mirrored to Google Drive
   useEffect(() => {
+    // OCULTO-GOOGLE-DRIVE: sem envio automático, sem aviso depois do PDF.
+    if (!GOOGLE_DRIVE_PDF_AUTOUPLOAD) return;
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail as
         | { status: string; usedFallbackFolder?: boolean; message?: string }

@@ -2,6 +2,7 @@ import { Settings, ShieldCheck } from 'lucide-react';
 import React from 'react';
 import { KlabinDatabase } from '../types';
 import { GoogleDriveExplorer } from './GoogleDriveExplorer';
+import { GOOGLE_DRIVE_UI_VISIBLE } from '../config/hiddenFeatures';
 import { ApplicationSettingsPanel } from './settings/ApplicationSettingsPanel';
 import { BackupSettingsPanel } from './settings/BackupSettingsPanel';
 import { CompanySettingsPanel } from './settings/CompanySettingsPanel';
@@ -76,7 +77,8 @@ export const ConfiguracoesAjustes: React.FC<ConfiguracoesAjustesProps> = (props)
       <BackupSettingsPanel model={model} />
 
       {/* ================= TAB: GOOGLE DRIVE ================= */}
-      {activeTab === 'GOOGLE_DRIVE' && (
+      {/* OCULTO-GOOGLE-DRIVE: explorador do Drive não é renderizado. */}
+      {GOOGLE_DRIVE_UI_VISIBLE && activeTab === 'GOOGLE_DRIVE' && (
         <GoogleDriveExplorer
           database={database || ({} as KlabinDatabase)}
           onRestoreDatabase={(restoredDb) => {

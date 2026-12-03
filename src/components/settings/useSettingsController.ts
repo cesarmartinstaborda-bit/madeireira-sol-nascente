@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AppSettings, CompanySettings, CyclesSettings, FreightSettings, KlabinDatabase, KlabinSettings, MotoristaRecord, } from '../../types';
 import { formatBRLCurrencyInput, formatMonthYearBR, maskCNPJ, parseBRLCurrency } from '../../utils/formatters';
 import { useBackupSettings } from './useBackupSettings';
+import { GOOGLE_DRIVE_UI_VISIBLE } from '../../config/hiddenFeatures';
 
 export type SettingsSubTab =
   | 'EMPRESA'
@@ -319,7 +320,7 @@ export function useSettingsController({
   const activeDriversCount = motoristas.filter((m) => m.status === 'ACTIVE' || !m.status).length;
   const inactiveDriversCount = motoristas.filter((m) => m.status === 'INACTIVE').length;
 
-  const tabs: {
+  const allTabs: {
     id: SettingsSubTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
@@ -332,6 +333,8 @@ export function useSettingsController({
     { id: 'GOOGLE_DRIVE', label: 'Google Drive', icon: HardDrive },
     { id: 'APLICATIVO', label: 'Aplicativo', icon: Smartphone },
   ];
+  // OCULTO-GOOGLE-DRIVE: aba "Google Drive" fora da navegação de Configurações.
+  const tabs = GOOGLE_DRIVE_UI_VISIBLE ? allTabs : allTabs.filter((tab) => tab.id !== 'GOOGLE_DRIVE');
 
   // Year options for cycle selector
   const availableYears = ['2024', '2025', '2026', '2027', '2028', '2029', '2030'];

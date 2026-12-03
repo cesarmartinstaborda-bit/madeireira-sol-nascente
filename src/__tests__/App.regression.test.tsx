@@ -54,7 +54,7 @@ describe('App — contratos entre abas', () => {
     click(/Catálogo de Produtos/); fingerprint('produtos');
     navigate(/Gestão de Motoristas/); fingerprint('motoristas');
     navigate(/Configurações e Ajustes/); fingerprint('empresa');
-    for (const tab of ['Klabin', 'Fretes', 'Ciclos', 'Dados & Backup', 'Google Drive', 'Aplicativo']) {
+    for (const tab of ['Klabin', 'Fretes', 'Ciclos', 'Dados & Backup', 'Aplicativo']) {
       fireEvent.click(within(document.querySelector('main')!).getByRole('button', { name: tab })); fingerprint(`config ${tab}`);
     }
   });

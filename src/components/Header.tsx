@@ -6,6 +6,7 @@ import { User } from 'firebase/auth';
 import { initAuth, googleSignIn, googleSignOut, getCurrentGoogleUser } from '../utils/googleAuth';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { TopBarTarget } from './shell/TopBar';
+import { GOOGLE_DRIVE_UI_VISIBLE } from '../config/hiddenFeatures';
 
 interface HeaderProps {
   activeTable: TableType;
@@ -76,16 +77,18 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="topbar-end">
         <TopBarTarget side="end" />
 
-        {/* Google Drive Status & Connection */}
-        <GoogleSignInButton
-          user={googleUser}
-          token={googleToken}
-          isLoading={isAuthLoading}
-          onSignIn={handleSignIn}
-          onSignOut={handleSignOut}
-          compact={true}
-          buttonText="Google Drive"
-        />
+        {/* OCULTO-GOOGLE-DRIVE: cápsula escondida; o initAuth acima continua rodando (reconexão da sessão). */}
+        {GOOGLE_DRIVE_UI_VISIBLE && (
+          <GoogleSignInButton
+            user={googleUser}
+            token={googleToken}
+            isLoading={isAuthLoading}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
+            compact={true}
+            buttonText="Google Drive"
+          />
+        )}
 
         {/* Klabin Free Balance */}
         <div className="capsule floating-surface">

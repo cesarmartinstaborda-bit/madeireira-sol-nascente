@@ -194,7 +194,12 @@ import { TopBarSlot } from './shell/TopBar';
 ```
 
 - `start` fica à esquerda e encolhe quando falta espaço. `end` fica à direita,
-  antes das cápsulas globais (Google Drive, Saldo livre e CSV).
+  antes das cápsulas globais (Saldo livre e CSV).
+- A cápsula do Google Drive está escondida (`GOOGLE_DRIVE_UI_VISIBLE` em
+  `src/config/hiddenFeatures.ts`), assim como a aba "Google Drive" de
+  Configurações. O login e a reconexão da sessão continuam por baixo, porque a
+  sincronização com o Firestore depende deles. Não crie cápsula nem aviso de
+  Google ou Drive; os pontos desligados estão marcados com `OCULTO-GOOGLE-DRIVE`.
 - O estado e os handlers continuam na tela; só o lugar do JSX muda.
 - Sem destino montado (por exemplo, num teste que renderiza a tela sozinha), o
   slot não renderiza nada e não quebra. Nesse caso, teste a tela dentro do
