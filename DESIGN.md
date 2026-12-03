@@ -210,8 +210,9 @@ import { TopBarSlot } from './shell/TopBar';
 
 `ScreenTitle` (`src/components/shell/ScreenTitle.tsx`) mostra no topo da área de
 conteúdo o título e o subtítulo que antes ficavam no cabeçalho, com
-`page-title`. O bloco é marcado com `data-shell-title`. A etapa das telas pode
-trocá-lo pelo título de cada tela.
+`page-title`. O bloco é marcado com `data-shell-title`. Ele vale só para as
+telas ainda não migradas. Uma tela migrada renderiza o próprio `ScreenHeader`
+(veja "Padrão de tela"), e o `App` deixa de pôr o `ScreenTitle` nela.
 
 ### Evite na casca
 
@@ -221,6 +222,124 @@ trocá-lo pelo título de cada tela.
 - Cores nos ícones do menu ou da faixa. Os ícones herdam a cor do texto.
 - Selos ou fundos coloridos nos contadores do menu.
 - Cápsulas montadas dentro do conteúdo da tela quando o lugar delas é a faixa.
+
+## Padrão de tela
+
+A tela Klabin (`KlabinDashboard`, `TableCargas`, `TableDepositos`) é o modelo.
+Cada tela migrada segue esta ordem: abas e ações na faixa, título com números
+de destaque e a folha com a tabela.
+
+### Faixa
+
+```tsx
+<TopBarSlot side="start">
+  <div className="segmented floating-surface">
+    <button className="segmented-item segmented-item-active">Cargas (3)</button>
+    <button className="segmented-item">Depósitos (2)</button>
+  </div>
+</TopBarSlot>
+<TopBarSlot side="end">
+  <input type="search" className="search capsule-search floating-surface" placeholder="Buscar" aria-label="Buscar" />
+  <button className="capsule floating-surface">Gerar Extrato PDF</button>
+  <button className="capsule capsule-primary">Adicionar Carga</button>
+</TopBarSlot>
+```
+
+- Abas no lado `start`. A contagem fica no rótulo, entre parênteses.
+- No lado `end`, nesta ordem: busca, ações secundárias (cápsulas brancas) e uma
+  única ação principal (`capsule-primary`, azul). A ação principal acompanha a
+  aba ativa.
+- A busca só liga a interface a um filtro que já existe. Não crie lógica de
+  busca nova numa etapa visual.
+- Quando uma tela esconde algo da faixa global, use uma checagem por rota no
+  `Header` (por exemplo `isKlabinRoute`, em `shell/screenRoutes.ts`).
+
+### Título e números de destaque
+
+```tsx
+<ScreenHeader
+  title="Klabin"
+  stats={[
+    { label: 'Saldo livre', value: formatCurrency(saldo), size: 'lg' },
+    { label: 'Cargas abatidas', value: formatCurrency(totalAbatido), size: 'md' },
+  ]}
+/>
+```
+
+- `ScreenHeader` e `StatGroup` ficam em `src/components/shell/ScreenHeader.tsx`.
+  O bloco é marcado com `data-screen-header`.
+- `subtitle` é opcional. Use só se trouxer informação que o título não traz.
+  Frase descritiva da tela não conta.
+- `size: 'lg'` (46px) vale para o número principal, que é um só por tela.
+  `size: 'md'` (28px) vale para os demais. O rótulo tem 13px, cor secundária e
+  sem maiúsculas. O espaço entre números é de 56px.
+- `value` recebe o texto já formatado. O "R$" é separado só na exibição
+  (`stat-prefix`, menor e secundário), sem mudar o formatador.
+- Use os números que a tela já calcula. Sem cartão, sem ícone e sem verde ou
+  vermelho.
+- Um número mostrado no destaque não se repete na faixa nem em cartão.
+
+### Folha com tabela
+
+```tsx
+<div className="sheet overflow-x-auto">
+  <table className="data-table">
+    <thead>
+      <tr className="table-head">
+        <th>Data</th><th>Motorista</th><th className="num">Total</th><th className="center">Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr className="table-row">
+        <td>20/08/2026</td>
+        <td>Motorista<span className="cell-sub">ABC-1234</span></td>
+        <td className="num">R$ 200,00</td>
+        <td className="center"><button className="row-action" title="Editar registro">…</button></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+- `data-table` define células de 14px com padding 11px 16px. `table-head` faz
+  o cabeçalho de 12,5px, peso 400 e cor secundária. `table-row` traz a
+  divisória e o hover.
+- Números: `num` (à direita, tabular-nums, cor neutra). Valores de apoio, como
+  R$/ton: `num cell-secondary`.
+- Segunda linha de uma célula: `cell-sub` (12px, secundária).
+- Lista vazia: uma linha com `cell-empty`.
+- Ações por linha: `row-action` (ícone secundário que fica primário no hover,
+  sem vermelho). Os indicadores (cadeado de mês trancado, clipe de anexos) usam
+  a cor secundária.
+- Não use título dentro da folha quando a tela tem abas. `sheet-heading` fica
+  para folhas sem abas, como o Histórico.
+- Cabeçalhos em sentence case ("Abater saldo", "R$/ton").
+- Se houver seleção, use `checkbox`.
+
+### Estados
+
+```tsx
+<button className="state-toggle" title="…">
+  {!isDeducted && <span className="status-dot-warning" aria-hidden="true" />}
+  {isDeducted ? 'Sim' : 'Não'}
+</button>
+```
+
+- Estado em texto neutro, sem selo. Use `state-toggle` quando o clique alterna o
+  estado, ou texto puro quando não alterna.
+- Só a exceção que pede atenção ganha o ponto âmbar (`status-dot-warning`)
+  antes do texto. Na Klabin, a exceção é a carga que não abate o saldo ("Não").
+- Se a exceção não for clara, use texto neutro sem ponto.
+
+### Diálogos
+
+- Use `modal-backdrop` > `modal` (com `max-w-sm` ou `max-w-lg`). O título é
+  `text-lg font-semibold text-fg` e o fechar no canto é um `row-action`.
+- Rótulos com `field-label`. Campos com `field`, `field-select` ou
+  `field-date`. Um `textarea.field` ganha altura e redimensionamento vertical.
+- Avisos e resumos dentro do diálogo usam `notice` ou `notice-warning`.
+- Botões: `btn-secondary` e `btn-primary`. A exclusão confirmada usa
+  `btn-danger`, o único botão vermelho.
 
 ## Apelidos legados: remover na etapa de limpeza
 

@@ -23,25 +23,25 @@ export const CargaAttachmentsModal: React.FC<CargaAttachmentsModalProps> = ({ ca
   const savedRef = useRef(true); // carga já existe: nada a descartar ao fechar
 
   const node = (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div className="modal-backdrop">
       <div
         role="dialog"
         aria-label="Anexos da carga"
-        className="bg-[#181c23] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-[var(--graphite-border-base)] max-h-[90vh] overflow-y-auto my-auto"
+        className="modal max-w-lg"
       >
-        <div className="flex items-start justify-between pb-3 mb-4 border-b border-[var(--graphite-border-subtle)]">
+        <div className="flex items-start justify-between mb-5">
           <div>
-            <h3 className="text-base font-bold text-white">Anexos da carga</h3>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <h3 className="text-lg font-semibold text-fg">Anexos da carga</h3>
+            <p className="text-small text-fg-secondary mt-0.5">
               {formatDateBR(carga.date)} · {carga.product || '-'} · {formatNumber(carga.quantityTons, 2)} t
             </p>
           </div>
-          <button onClick={onClose} aria-label="Fechar" className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors">
+          <button onClick={onClose} aria-label="Fechar" className="row-action">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="text-xs">
+        <div>
           <CargaAttachmentsSection
             cargaId={carga.id}
             isNewCarga={false}
@@ -52,8 +52,8 @@ export const CargaAttachmentsModal: React.FC<CargaAttachmentsModalProps> = ({ ca
           />
         </div>
 
-        <div className="pt-3 mt-4 flex justify-end border-t border-[var(--graphite-border-subtle)]">
-          <button type="button" onClick={onClose} className="mac-button-secondary">Fechar</button>
+        <div className="pt-4 mt-4 flex justify-end">
+          <button type="button" onClick={onClose} className="btn-secondary">Fechar</button>
         </div>
       </div>
     </div>

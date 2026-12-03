@@ -320,7 +320,7 @@
   /* Indicador numérico grande */
   .stat-label {
     color: var(--ds-text-secondary);
-    font-size: var(--ds-text-body);
+    font-size: var(--ds-text-label);
   }
 
   .stat-value,
@@ -622,6 +622,7 @@
   }
 
   .capsule-search {
+    width: var(--ds-search-width);
     min-height: 0;
     padding: var(--ds-capsule-pad-y) var(--ds-capsule-pad-x) var(--ds-capsule-pad-y) var(--ds-space-10);
     font-size: var(--ds-text-capsule);
@@ -638,5 +639,190 @@
   .mac-segmented-control.floating-surface .mac-segmented-item-active {
     background-color: var(--ds-fill);
     box-shadow: none;
+  }
+
+  /* ---------- Padrão de tela ---------- */
+
+  .screen-header {
+    margin-bottom: var(--ds-space-8);
+  }
+
+  .screen-subtitle {
+    margin-top: var(--ds-space-2);
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-text-body);
+  }
+
+  /* Números de destaque: sem cartão e sem ícone, alinhados pela base */
+  .stat-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--ds-space-6) var(--ds-stat-gap);
+    margin-top: var(--ds-space-6);
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+  }
+
+  /* Rótulo de campo de formulário */
+  .field-label {
+    display: block;
+    margin-bottom: var(--ds-space-2);
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-text-label);
+  }
+
+  textarea.field {
+    min-height: calc(var(--ds-control-height) * 2);
+    padding: var(--ds-space-2) var(--ds-space-3);
+    resize: vertical;
+  }
+
+  /* Ação destrutiva confirmada (único botão vermelho) */
+  .btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-2);
+    min-height: var(--ds-control-height);
+    padding: 0 var(--ds-space-4);
+    border: 0;
+    border-radius: var(--ds-radius-pill);
+    background-color: var(--ds-danger);
+    color: var(--ds-on-accent);
+    font-family: inherit;
+    font-size: var(--ds-text-body);
+    font-weight: var(--ds-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--ds-transition);
+  }
+
+  .btn-danger:hover {
+    background-color: var(--ds-danger-hover);
+  }
+
+  /* Ação discreta por linha ou no canto de um diálogo (ícone neutro) */
+  .row-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--ds-space-1);
+    border: 0;
+    border-radius: var(--ds-radius-pill);
+    background-color: transparent;
+    color: var(--ds-text-secondary);
+    cursor: pointer;
+    transition: color var(--ds-transition);
+  }
+
+  .row-action:hover {
+    color: var(--ds-text-primary);
+  }
+
+  .row-action:disabled {
+    opacity: var(--ds-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  /* Tabela de dados dentro da folha */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--ds-text-cell);
+    text-align: left;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: var(--ds-cell-pad-y) var(--ds-cell-pad-x);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .data-table th {
+    font-weight: inherit;
+    text-align: left;
+  }
+
+  .data-table .num,
+  .data-table th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .data-table .center,
+  .data-table th.center {
+    text-align: center;
+  }
+
+  .data-table .cell-secondary {
+    color: var(--ds-text-secondary);
+  }
+
+  .data-table .cell-empty {
+    padding: var(--ds-space-8) var(--ds-cell-pad-x);
+    color: var(--ds-text-secondary);
+    text-align: center;
+  }
+
+  .cell-sub {
+    display: block;
+    margin-top: calc(var(--ds-space-1) / 2);
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-text-cell-sub);
+  }
+
+  /* Título interno da folha (só quando não há abas, como no Histórico) */
+  .sheet-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-4);
+    padding: var(--ds-space-4) var(--ds-cell-pad-x);
+    border-bottom: 1px solid var(--ds-divider-strong);
+    font-weight: var(--ds-weight-semibold);
+  }
+
+  /* Estado em texto neutro; clicável quando alterna */
+  .state-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    color: var(--ds-text-primary);
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+  }
+
+  .state-toggle:hover {
+    color: var(--ds-text-secondary);
+  }
+
+  .state-toggle:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Ponto âmbar: só na exceção que pede atenção */
+  .status-dot-warning {
+    flex-shrink: 0;
+    width: var(--ds-dot-size);
+    height: var(--ds-dot-size);
+    border-radius: var(--ds-radius-pill);
+    background-color: var(--ds-warning);
+  }
+
+  .row-action:focus-visible,
+  .state-toggle:focus-visible,
+  .btn-danger:focus-visible {
+    outline: var(--ds-focus-width) solid var(--ds-accent);
+    outline-offset: var(--ds-focus-offset);
   }
 }

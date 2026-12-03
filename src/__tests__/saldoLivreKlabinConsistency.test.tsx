@@ -67,6 +67,10 @@ const OPEN_ONLY = noBreakSpace(formatBRL(350));
 const WHOLE_DATABASE_BUG_VALUE = noBreakSpace(formatBRL(1150));
 const ALL_OPEN = noBreakSpace(formatBRL(1150)); // mesmo número de WHOLE_DATABASE_BUG_VALUE, mas correto quando nada está trancado
 
+// Números de destaque: o "R$" fica num elemento próprio, então compara o texto inteiro do valor.
+const statValues = (text: string) =>
+  [...document.querySelectorAll('.stat-value')].filter((el) => noBreakSpace(el.textContent ?? '') === text);
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-09-06T12:00:00Z'));
@@ -92,7 +96,9 @@ describe('Saldo Livre Klabin — mesma fonte em todos os consumidores', () => {
 
     // Card do módulo Klabin.
     navigate(/^Klabin/);
-    expect(screen.getAllByText(OPEN_ONLY).length).toBeGreaterThanOrEqual(2); // header + card
+    // Na tela Klabin o saldo aparece só no número de destaque (a cápsula da faixa fica escondida).
+    expect(statValues(OPEN_ONLY)).toHaveLength(1);
+    expect(within(header).queryByText(OPEN_ONLY)).toBeNull();
 
     // PDF de extrato do módulo: só a competência aberta (julho) deve ser passada.
     click('Gerar Extrato PDF');
@@ -129,6 +135,7 @@ describe('Saldo Livre Klabin — mesma fonte em todos os consumidores', () => {
     expect(within(header).getByText(ALL_OPEN)).toBeTruthy();
 
     navigate(/^Klabin/);
-    expect(screen.getAllByText(ALL_OPEN).length).toBeGreaterThanOrEqual(2); // header + card
+    expect(statValues(ALL_OPEN)).toHaveLength(1); // só o número de destaque
+    expect(within(header).queryByText(ALL_OPEN)).toBeNull();
   }, 15000);
 });

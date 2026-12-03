@@ -33,6 +33,7 @@
 
   /* Semânticas: só onde houver significado real */
   --ds-danger: #d70015;
+  --ds-danger-hover: #b80012;
   --ds-warning: #b25000;
   --ds-warning-bg: #fff4e5;
 
@@ -121,6 +122,16 @@
   --ds-capsule-pad: var(--ds-capsule-pad-y) var(--ds-capsule-pad-x);
   --ds-leading-capsule: 16px;
   --ds-capsule-gap: 8px;
+  --ds-search-width: 200px;
+
+  /* Padrão de tela: cabeçalho, números de destaque e tabela de dados */
+  --ds-text-label: 13px;
+  --ds-stat-gap: 56px;
+  --ds-text-cell: 14px;
+  --ds-text-cell-sub: 12px;
+  --ds-cell-pad-y: 11px;
+  --ds-cell-pad-x: 16px;
+  --ds-dot-size: 6px;
 }
 
 /* Utilitários Tailwind: bg-page, bg-surface, text-fg-secondary, rounded-pill, shadow-sheet, text-title etc. */

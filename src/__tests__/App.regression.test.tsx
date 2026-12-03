@@ -47,7 +47,7 @@ describe('App — contratos entre abas', () => {
     render(<App />);
     fingerprint('dashboard');
     navigate(/^Klabin/); fingerprint('cargas');
-    click(/Depósitos Klabin/); fingerprint('depositos');
+    click(/^Depósitos \(/); fingerprint('depositos');
     navigate(/Clientes & Produtos/); fingerprint('vendas');
     click(/Quitadas/); fingerprint('vendas quitadas');
     click(/Cadastro de Clientes/); fingerprint('clientes');
@@ -75,10 +75,10 @@ describe('App — contratos entre abas', () => {
 
   it('preserva seleção Klabin ao sair e voltar, mas reinicia Clientes/Produtos após desmontagem', () => {
     render(<App />);
-    navigate(/^Klabin/); click(/Depósitos Klabin/);
+    navigate(/^Klabin/); click(/^Depósitos \(/);
     navigate(/Clientes & Produtos/); click(/Catálogo de Produtos/);
     navigate(/^Klabin/);
-    expect(screen.getByRole('button', { name: /Depósitos Klabin/ }).className).toContain('mac-segmented-item-active');
+    expect(screen.getByRole('button', { name: /^Depósitos \(/ }).className).toContain('segmented-item-active');
     navigate(/Clientes & Produtos/);
     expect(screen.getByRole('button', { name: /Clientes & Vendas/ }).className).toContain('mac-segmented-item-active');
     expect(screen.getByPlaceholderText('Buscar em pendentes...')).toBeTruthy();
@@ -90,7 +90,7 @@ describe('App — contratos entre abas', () => {
     act(() => cloud.listener!('Depositos_Klabin', [{ id: 'd2', date: '2026-08-24', value: 2000 }]));
     expect(JSON.parse(localStorage.getItem('klabin_base_app_database_v1')!).Depositos_Klabin[0].id).toBe('d2');
     expect(localStorage.getItem('klabin_base_app_auto_backups_v1')).toBeNull();
-    navigate(/^Klabin/); click(/Depósitos Klabin/);
+    navigate(/^Klabin/); click(/^Depósitos \(/);
     expect(screen.getAllByText(/2\.000,00/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/1\.800,00/).length).toBeGreaterThan(0);
     view.unmount(); expect(cloud.unsubscribe).toHaveBeenCalledTimes(1);
@@ -144,7 +144,7 @@ describe('App — contratos entre abas', () => {
     click('Restaurar backup');
     await waitFor(() => expect(cloud.restore).toHaveBeenCalledTimes(1));
     if (!success) expect(await screen.findByText(/Os dados foram restaurados localmente/)).toBeTruthy();
-    navigate(/^Klabin/); click(/Depósitos Klabin/);
+    navigate(/^Klabin/); click(/^Depósitos \(/);
     expect(screen.getAllByText(/5\.000,00/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/4\.800,00/).length).toBeGreaterThan(0);
   });
@@ -166,7 +166,7 @@ describe('App — contratos entre abas', () => {
   it('exportação CSV segue a aba selecionada e conserva as colunas locais', () => {
     const exportCSV = vi.spyOn(storage, 'exportTableCSV').mockImplementation(() => {});
     render(<App />);
-    navigate(/^Klabin/); click('CSV'); click(/Depósitos Klabin/); click('CSV');
+    navigate(/^Klabin/); click('CSV'); click(/^Depósitos \(/); click('CSV');
     navigate(/Clientes & Produtos/); click('CSV');
     navigate(/Gestão de Motoristas/); click('CSV');
     expect(exportCSV.mock.calls.map(([table, records, columns]) => ({ table, ids: records.map(record => record.id), columns }))).toMatchSnapshot();
@@ -176,7 +176,7 @@ describe('App — contratos entre abas', () => {
     localStorage.setItem('app_startup_preference', 'LAST_USED');
     localStorage.setItem('app_last_active_table', 'Klabin');
     const view = render(<App />);
-    expect(screen.getByRole('button', { name: /Cargas de Madeira/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Cargas \(/ })).toBeTruthy();
     view.unmount();
     localStorage.setItem('app_last_active_table', 'inexistente');
     render(<App />);

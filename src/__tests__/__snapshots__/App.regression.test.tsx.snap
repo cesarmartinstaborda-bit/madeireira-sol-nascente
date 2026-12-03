@@ -156,9 +156,13 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "checked": false,
       "value": "",
     },
+    {
+      "checked": false,
+      "value": "",
+    },
   ],
-  "html": "e530f9d80224a2b2f08b9a6dfea0360b37681901f3406dfd94b38ac1fb98b892",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00CSVMódulo KlabinControle de Cargas Fornecidas e Depósitos de Adiantamento Klabin S.A.Saldo Livre KlabinR$ 800,00Cargas de Madeira (1)Depósitos Klabin (1)Gerar Extrato PDFMódulo Klabin S.A.Registro de Cargas (1)Adicionar CargaDataFornecedorProdutoQtd (Ton)R$/TonValor TotalMotorista / PlacaFreteAbater Saldo?Ações20/08/2026KlabinPinus Teste2,00R$ 100,00R$ 200,00Motorista Teste - ABC-1234R$ 30,00SIM (Abatido)",
+  "html": "0e787aa8b6bf842612a6ab02e9bcc5a0910c92525abedb2f03a1acd647ceccb4",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesCargas (1)Depósitos (1)Gerar Extrato PDFAdicionar CargaCSVKlabinSaldo livreR$ 800,00Cargas abatidasR$ 200,00Fretes a pagarR$ 75,00DataFornecedorProdutoTonR$/tonTotalMotoristaFreteAbater saldoAções20/08/2026KlabinPinus Teste2,00R$ 100,00R$ 200,00Motorista TesteABC-1234R$ 30,00Sim",
 }
 `;
 
@@ -276,9 +280,13 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "checked": false,
       "value": "",
     },
+    {
+      "checked": false,
+      "value": "",
+    },
   ],
-  "html": "be378b7fca6f33247941f4393f30492a65668d907aab92a3613366fa79693cea",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesSaldo Livre KlabinR$ 800,00CSVMódulo KlabinControle de Cargas Fornecidas e Depósitos de Adiantamento Klabin S.A.Saldo Livre KlabinR$ 800,00Cargas de Madeira (1)Depósitos Klabin (1)Gerar Extrato PDFMódulo Klabin S.A.Total Depósitos e Adiantamentos RecebidosR$ 1.000,00Depósitos Klabin (1)Novo DepósitoDataValor do DepósitoObservações / ComprovanteAções21/08/2026R$ 1.000,00Depósito de teste",
+  "html": "2f666d517f3a461ffdd1a83ddbde0450d6db59b301d716d10bdb75b76f8cdcf1",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesCargas (1)Depósitos (1)Gerar Extrato PDFNovo DepósitoCSVKlabinSaldo livreR$ 800,00Total depósitosR$ 1.000,00Cargas abatidasR$ 200,00DataValor do depósitoObservações / comprovanteAções21/08/2026R$ 1.000,00Depósito de teste",
 }
 `;
 

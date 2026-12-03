@@ -290,10 +290,10 @@ export const RecordModal: React.FC<RecordModalProps> = ({
   };
 
   const modalNode = (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-[#181c23] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-[var(--graphite-border-base)] max-h-[90vh] overflow-y-auto my-auto">
-        <div className="flex items-center justify-between pb-3 mb-4 border-b border-[var(--graphite-border-subtle)]">
-          <h3 className="text-base font-bold text-white">
+    <div className="modal-backdrop">
+      <div className="modal max-w-lg">
+        <div className="flex items-center justify-between mb-5">
+          <h3 className="text-lg font-semibold text-fg">
             {isDeposito
               ? recordToEdit
                 ? 'Editar Depósito Klabin'
@@ -304,15 +304,15 @@ export const RecordModal: React.FC<RecordModalProps> = ({
           </h3>
           <button
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors"
+            className="row-action"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-slate-300 font-semibold mb-1">
+            <label className="field-label">
               {isDeposito ? 'Data do Depósito *' : 'Data do Lançamento *'}
             </label>
             <input
@@ -320,14 +320,14 @@ export const RecordModal: React.FC<RecordModalProps> = ({
               required
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)]"
+              className="field field-date"
             />
           </div>
 
           {isDeposito ? (
             <>
               <div>
-                <label htmlFor="deposit-value" className="block text-slate-300 font-semibold mb-1">Valor do Depósito (R$) *</label>
+                <label htmlFor="deposit-value" className="field-label">Valor do Depósito (R$) *</label>
                 <input
                   id="deposit-value"
                   type="text"
@@ -336,31 +336,31 @@ export const RecordModal: React.FC<RecordModalProps> = ({
                   placeholder="0,00"
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-bold text-sm font-mono"
+                  className="field"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Observações / Comprovante</label>
+                <label className="field-label">Observações / Comprovante</label>
                 <textarea
                   rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Informações adicionais de adiantamento Klabin"
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)]"
+                  className="field"
                 />
               </div>
             </>
           ) : (
             <>
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Produto de Madeira *</label>
+                <label className="field-label">Produto de Madeira *</label>
                 {displayProducts.length === 0 ? (
-                  <div className="p-3 bg-amber-950/40 border border-amber-800/80 rounded-xl text-amber-200 text-xs flex items-start space-x-2">
-                    <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="notice notice-warning">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-semibold">Nenhum produto ativo cadastrado.</p>
-                      <p className="text-[11px] text-amber-300/80 mt-0.5">
+                      <p className="font-medium">Nenhum produto ativo cadastrado.</p>
+                      <p className="mt-0.5">
                         Cadastre um produto no Catálogo de Produtos antes de lançar uma carga.
                       </p>
                     </div>
@@ -370,7 +370,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
                     required
                     value={selectedProductId}
                     onChange={handleProductSelectChange}
-                    className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-medium"
+                    className="field field-select"
                   >
                     {!selectedProductId && <option value="">Selecione um produto...</option>}
                     {displayProducts.map((p) => (
@@ -382,56 +382,56 @@ export const RecordModal: React.FC<RecordModalProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Quantidade (Toneladas) *</label>
+                  <label className="field-label">Quantidade (Toneladas) *</label>
                   <input
                     type="number"
                     step="0.1"
                     required
                     value={quantityTons}
                     onChange={(e) => handleQuantityChange(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-bold font-mono"
+                    className="field"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Valor por Tonelada (R$) *</label>
+                  <label className="field-label">Valor por Tonelada (R$) *</label>
                   <input
                     type="text"
                     inputMode="decimal"
                     required
                     value={valuePerTon}
                     onChange={(e) => setValuePerTon(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-bold font-mono"
+                    className="field"
                   />
                 </div>
               </div>
 
               {/* Total Calculated Preview */}
-              <div className="p-3 bg-[var(--graphite-surface-2)] border border-[var(--graphite-border-subtle)] rounded-xl flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-300">Total da Carga (Qtd × R$/Ton):</span>
-                <span className="text-sm font-black text-emerald-400 font-mono">
+              <div className="notice justify-between">
+                <span>Total da Carga (Qtd × R$/Ton):</span>
+                <span className="font-semibold text-fg">
                   {formatCurrency((parseFloat(quantityTons) || 0) * (parseBRLCurrency(valuePerTon) || 0))}
                 </span>
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Motorista do Transporte</label>
+                <label className="field-label">Motorista do Transporte</label>
                 {displayDrivers.length === 0 ? (
                   <input
                     type="text"
                     value={driverPlate}
                     onChange={(e) => setDriverPlate(e.target.value)}
                     placeholder="Ex: João Silva / ABC-1234"
-                    className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-medium"
+                    className="field"
                   />
                 ) : (
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <select
                       value={selectedDriverId}
                       onChange={handleDriverSelectChange}
-                      className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-medium"
+                      className="field field-select"
                     >
                       <option value="">Selecione um motorista cadastrado...</option>
                       {displayDrivers.map((d) => (
@@ -446,7 +446,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
                         value={driverPlate}
                         onChange={(e) => setDriverPlate(e.target.value)}
                         placeholder="Ou digite Motorista / Placa avulsa..."
-                        className="w-full px-3 py-1.5 bg-[#12151a] border border-[var(--graphite-border-subtle)] rounded-xl text-slate-300 text-xs focus:outline-none focus:border-[var(--graphite-accent-blue)]"
+                        className="field"
                       />
                     )}
                   </div>
@@ -455,23 +455,23 @@ export const RecordModal: React.FC<RecordModalProps> = ({
 
               {hasFreight && (
                 <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Custo Frete (R$)</label>
+                  <label className="field-label">Custo Frete (R$)</label>
                   <input
                     type="text"
                     inputMode="decimal"
                     value={freightCost}
                     onChange={(e) => setFreightCost(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-blue-400 font-mono font-bold focus:outline-none focus:border-[var(--graphite-accent-blue)]"
+                    className="field"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Abater do Saldo Klabin?</label>
+                <label className="field-label">Abater do Saldo Klabin?</label>
                 <select
                   value={deductFromBalance}
                   onChange={(e) => setDeductFromBalance(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-bold"
+                  className="field field-select"
                 >
                   <option value="YES">SIM (Diminui o Saldo Klabin)</option>
                   <option value="NO">NÃO (Não Altera Saldo)</option>
@@ -479,20 +479,20 @@ export const RecordModal: React.FC<RecordModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Observações</label>
+                <label className="field-label">Observações</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Notas sobre a carga"
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)]"
+                  className="field"
                 />
               </div>
 
               {/* Static Fornecedor Info */}
-              <div className="flex items-center justify-between px-3 py-2 bg-[var(--graphite-surface-2)] border border-[var(--graphite-border-subtle)] rounded-xl text-xs">
-                <span className="text-slate-400 font-medium">Fornecedor</span>
-                <span className="text-white font-bold tracking-wide">Klabin</span>
+              <div className="notice justify-between">
+                <span>Fornecedor</span>
+                <span className="text-fg font-medium">Klabin</span>
               </div>
 
               {attachmentHandlers && (
@@ -509,18 +509,18 @@ export const RecordModal: React.FC<RecordModalProps> = ({
             </>
           )}
 
-          <div className="pt-3 flex items-center justify-end space-x-2 border-t border-[var(--graphite-border-subtle)]">
+          <div className="pt-4 flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="mac-button-secondary"
+              className="btn-secondary"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={!isDeposito && displayProducts.length === 0}
-              className="mac-button-primary disabled:opacity-40 disabled:cursor-not-allowed"
+              className="btn-primary"
             >
               <Save className="w-4 h-4" />
               <span>{isDeposito ? 'Salvar Depósito' : 'Salvar Carga'}</span>

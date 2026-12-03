@@ -6,6 +6,8 @@ import { DashboardOverview } from './components/DashboardOverview';
 import { Header } from './components/Header';
 import { TopBarProvider } from './components/shell/TopBar';
 import { ScreenTitle } from './components/shell/ScreenTitle';
+import { isKlabinRoute } from './components/shell/screenRoutes';
+import { getPendingFreightTotal } from './utils/freightUtils';
 import { HistoricoDashboard } from './components/HistoricoDashboard';
 import { KlabinDashboard } from './components/KlabinDashboard';
 import { MaoDeObraDashboard } from './components/maoDeObra/MaoDeObraDashboard';
@@ -157,6 +159,8 @@ export default function App() {
   ]);
 
   const klabinBalance = computedMetrics.saldoLiquidoKlabin;
+  // Mesmo "Fretes a pagar" do Painel (cargas e vendas, todas as competências), exibido na tela Klabin.
+  const pendingFreightTotal = useMemo(() => getPendingFreightTotal(database), [database]);
 
   // Navigation Handler
   const handleSelectTable = (table: TableType) => {
@@ -408,7 +412,7 @@ export default function App() {
 
         {/* View Screens */}
         <main className="app-content">
-          <ScreenTitle activeTable={activeTable} />
+          {!isKlabinRoute(activeTable) && <ScreenTitle activeTable={activeTable} />}
           {activeTable === 'Dashboard' && (
             <DashboardOverview
               database={database}
@@ -440,6 +444,8 @@ export default function App() {
               initialSubTab={klabinSubTab}
               appSettings={database.appSettings}
               customLogo={database.customLogo}
+              pendingFreightTotal={pendingFreightTotal}
+              onSearchChange={setSearchTerm}
             />
           )}
 
