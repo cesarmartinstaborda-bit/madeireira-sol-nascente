@@ -8,7 +8,6 @@ import {
   setDoc,
   deleteDoc,
   onSnapshot,
-  getDocs,
   getDocsFromServer,
   writeBatch,
 } from 'firebase/firestore';
@@ -470,15 +469,19 @@ export async function checkAndSeedFirestoreIfEmpty(database: KlabinDatabase): Pr
   if (!firestore) return false;
 
   try {
+    // Só o servidor pode dizer que a nuvem está vazia. Offline, getDocs responde do cache
+    // (vazio no app recém-aberto) e a semeadura enfileirava registros não alterados, que ao
+    // reconectar sobrescreviam versões mais novas e ressuscitavam excluídos por outro cliente.
+    // Sem servidor, getDocsFromServer rejeita e a semeadura fica para a próxima abertura.
     const [cargasSnap, depositosSnap, clientesSnap, vendasSnap, produtosSnap, motoristasSnap, ...maoDeObraSnaps] =
       await Promise.all([
-        getDocs(collection(firestore, 'cargas')),
-        getDocs(collection(firestore, 'depositos')),
-        getDocs(collection(firestore, 'clientes')),
-        getDocs(collection(firestore, 'vendas')),
-        getDocs(collection(firestore, 'produtos')),
-        getDocs(collection(firestore, 'motoristas')),
-        getDocs(collection(firestore, 'maoDeObraTickets')),
+        getDocsFromServer(collection(firestore, 'cargas')),
+        getDocsFromServer(collection(firestore, 'depositos')),
+        getDocsFromServer(collection(firestore, 'clientes')),
+        getDocsFromServer(collection(firestore, 'vendas')),
+        getDocsFromServer(collection(firestore, 'produtos')),
+        getDocsFromServer(collection(firestore, 'motoristas')),
+        getDocsFromServer(collection(firestore, 'maoDeObraTickets')),
       ]);
 
     const isCompletelyEmpty =
