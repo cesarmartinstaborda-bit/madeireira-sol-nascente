@@ -37,7 +37,6 @@ import {
   type FirestoreRestoreScope,
 } from './firestorePendingOps';
 import firebaseConfigJson from '../../firebase-applet-config.json';
-import cloudConfig from '../../cloud.config.json';
 
 // Read Firebase configuration directly from config json with fallback to Vite environment
 const rawConfig = firebaseConfigJson as Record<string, any>;
@@ -52,7 +51,7 @@ const firebaseConfig = {
 const firestoreDatabaseId = rawConfig.firestoreDatabaseId || import.meta.env.VITE_FIREBASE_DATABASE_ID;
 
 export function isFirebaseConfigured(): boolean {
-  return cloudConfig.cloudEnabled && Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+  return Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
 }
 
 export type FirebaseSyncStatus =

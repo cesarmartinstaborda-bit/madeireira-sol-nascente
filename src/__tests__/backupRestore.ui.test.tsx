@@ -8,6 +8,10 @@ vi.mock('../utils/firebaseSync', () => ({
   syncFirestoreSettings: vi.fn(),
 }));
 
+// A aba Google Drive fica escondida no app (src/config/hiddenFeatures.ts), mas o fluxo
+// "Baixar e conferir" continua no código; aqui ela é mostrada para o teste alcançá-lo.
+vi.mock('../config/hiddenFeatures', () => ({ GOOGLE_DRIVE_UI_VISIBLE: true, GOOGLE_DRIVE_PDF_AUTOUPLOAD: false }));
+
 const auth = vi.hoisted(() => ({ listener: null as any }));
 const drive = vi.hoisted(() => ({ download: vi.fn() }));
 vi.mock('../utils/googleAuth', () => ({
@@ -21,6 +25,7 @@ vi.mock('../utils/googleDrive', async (importOriginal) => ({
 }));
 
 import { ConfiguracoesAjustes } from '../components/ConfiguracoesAjustes';
+import { TopBarProvider, TopBarTarget } from '../components/shell/TopBar';
 import { sanitizeDatabase } from '../utils/storage';
 import type { KlabinDatabase } from '../types';
 
@@ -34,17 +39,22 @@ function currentDatabase(): KlabinDatabase {
 }
 
 function renderSettings(database: KlabinDatabase) {
+  // As abas de Configurações vão para a faixa superior (TopBarSlot), que precisa do destino montado.
   render(
-    <ConfiguracoesAjustes
-      database={database}
-      appSettings={database.appSettings}
-      klabinBalance={0}
-      onUpdateAppSettings={vi.fn()}
-      onUpdateCustomLogo={vi.fn()}
-      onRestoreBackup={onRestoreBackup}
-    />
+    <TopBarProvider>
+      <TopBarTarget side="start" />
+      <TopBarTarget side="end" />
+      <ConfiguracoesAjustes
+        database={database}
+        appSettings={database.appSettings}
+        klabinBalance={0}
+        onUpdateAppSettings={vi.fn()}
+        onUpdateCustomLogo={vi.fn()}
+        onRestoreBackup={onRestoreBackup}
+      />
+    </TopBarProvider>
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Dados & Backup' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Dados & backup' }));
 }
 
 function selectFile(content: string, name = 'backup.json') {

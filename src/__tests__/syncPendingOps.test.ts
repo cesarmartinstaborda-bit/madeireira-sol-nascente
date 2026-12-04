@@ -5,8 +5,6 @@ const sdk = vi.hoisted(() => ({
   snapshots: [] as any[], stop: vi.fn(), getDocs: vi.fn(), setDoc: vi.fn(), deleteDoc: vi.fn(),
   commit: vi.fn(), sets: vi.fn(), deletes: vi.fn(),
 }));
-vi.mock('../../cloud.config.json', () => ({ default: { cloudEnabled: true } }));
-vi.mock('../../firebase-applet-config.json', () => ({ default: { apiKey: 'test-key', projectId: 'demo-test' } }));
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}), getApps: () => [], getApp: () => ({}) }));
 vi.mock('firebase/firestore', () => ({
   getFirestore: () => ({}), collection: (_db: any, name: string) => name, doc: (_db: any, col: string, id: string) => `${col}/${id}`,

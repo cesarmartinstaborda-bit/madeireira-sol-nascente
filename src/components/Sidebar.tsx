@@ -151,7 +151,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={item.id}
               type="button"
               onClick={() => onSelectTable(item.id)}
-              title={`${item.label} — ${item.sublabel}`}
+              title={`${item.label}: ${item.sublabel}`}
               aria-current={active ? 'page' : undefined}
               className={`nav-item${active ? ' nav-item-active' : ''}`}
             >

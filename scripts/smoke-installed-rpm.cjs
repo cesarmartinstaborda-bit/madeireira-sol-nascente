@@ -7,7 +7,7 @@ const { join } = require('node:path');
 const assert = require('node:assert/strict');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const profile = mkdtempSync(join(tmpdir(), 'madeireira-rpm-smoke-'));
-const app = spawn('/usr/bin/madeireira-sol-nascente-dev', [
+const app = spawn('/usr/bin/madeireira-sol-nascente', [
   `--user-data-dir=${profile}`, '--remote-debugging-port=9222',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost',
 ], { stdio: ['ignore', 'inherit', 'inherit'] });
@@ -93,7 +93,8 @@ const deadline = setTimeout(() => { app.kill(); process.exit(1); }, 60000);
     assert.equal(result.result.value, true, `Missing navigation: ${label}`);
     let text;
     for (let attempt = 0; attempt < 30; attempt++) {
-      const content = await send('Runtime.evaluate', { expression: 'document.querySelector("main").innerText', returnByValue: true });
+      // Abas e botões de ação da tela ficam na faixa superior (header), fora do <main>; os dois estão em .app-main.
+      const content = await send('Runtime.evaluate', { expression: 'document.querySelector(".app-main").innerText', returnByValue: true });
       text = content.result.value;
       // Cartões e rótulos usam CSS em caixa alta: innerText devolve o texto já em maiúsculas.
       if (text.toLowerCase().includes(expected.toLowerCase())) break;
@@ -116,30 +117,31 @@ const deadline = setTimeout(() => { app.kill(); process.exit(1); }, 60000);
   async function evaluate(expression) {
     return (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
   }
-  await visit('aside', 'Klabin', 'Registro de Cargas');
-  await visit('main', 'Depósitos Klabin', 'Novo Depósito');
+  await visit('aside', 'Klabin', 'Cargas abatidas');
+  await visit('header', 'Depósitos (', 'Total depósitos');
   // Mão de Obra: logo abaixo de Klabin. O fluxo de lançamento depende do cadastro do produto Tora e do
   // cliente fixo; ele é conferido pelos testes automáticos (maoDeObraModule/maoDeObraHandlers), não aqui.
   assert.match(await evaluate(`[...document.querySelectorAll('aside button')].map(b => b.textContent).join('|')`), /Klabin[^|]*\|Mão de Obra/);
   assert.equal(await evaluate(`[...document.querySelectorAll('aside button')].some(b => b.textContent.includes('Pro Cabos'))`), false, 'Pro Cabos não existe mais');
   await visit('aside', 'Mão de Obra', 'A receber');
-  await visit('main', 'Cadastro', 'Produto Tora', true);
-  await visit('main', 'Lançamentos', 'Novo lançamento', true);
-  await visit('main', 'Quitados', 'Nenhum lançamento quitado');
-  await visit('aside', 'Clientes & Produtos', 'Lançamento de Vendas Diretas');
-  await visit('main', 'Catálogo de Produtos', 'Novo Produto');
-  await visit('aside', 'Gestão de Motoristas', 'Contas de Frete por Motorista');
-  await visit('main', 'Fretes Quitados', 'Fretes Quitados');
-  await visit('main', 'Cadastro de Motoristas', 'Cadastrar Motorista');
-  await visit('aside', 'Configurações e Ajustes', 'Identidade Visual da Empresa');
+  await visit('header', 'Cadastro', 'Produto Tora', true);
+  await visit('header', 'Lançamentos', 'Novo lançamento', true);
+  await visit('header', 'Quitados (', 'Nenhum lançamento quitado');
+  await visit('aside', 'Clientes & Produtos', 'Faturamento total');
+  await visit('header', 'Produtos (', 'Novo Produto');
+  await visit('aside', 'Gestão de Motoristas', 'Total de fretes');
+  await visit('header', 'Quitados (', 'Nenhum frete quitado');
+  await visit('header', 'Motoristas (', 'Cadastrar Motorista');
+  await visit('aside', 'Configurações e Ajustes', 'Identidade visual da empresa');
   for (const [label, expected] of [
-    ['Klabin', 'Saldo'], ['Fretes', 'Fretes'], ['Ciclos', 'Ciclo'],
-    ['Dados & Backup', 'Criar backup agora'], ['Google Drive', 'Conectar Google Drive'],
-    ['Aplicativo', 'Aplicativo'],
-  ]) await visit('main', label, expected, true);
-  await visit('aside', 'Klabin', 'Novo Depósito');
-  await visit('aside', 'Clientes & Produtos', 'Lançamento de Vendas Diretas');
-  await visit('aside', 'Painel Consolidado', 'Últimas Movimentações Operacionais');
+    ['Klabin', 'Preferências para novas cargas'], ['Fretes', 'Configurações e tarifas de frete'], ['Ciclos', 'Fechamento de ciclo'],
+    ['Dados & backup', 'Criar backup agora'], ['Aplicativo', 'Informações do aplicativo'],
+  ]) await visit('header', label, expected, true);
+  // Google e Google Drive ficam escondidos (src/config/hiddenFeatures.ts): sem aba, sem cápsula e sem botão de login.
+  assert.equal(await evaluate(`[...document.querySelectorAll('header button, aside button, main button')].some(b => /Google|Drive|Conectar|Entrar/.test(b.textContent))`), false, 'Google e Drive devem ficar escondidos');
+  await visit('aside', 'Klabin', 'Cargas abatidas');
+  await visit('aside', 'Clientes & Produtos', 'Faturamento total');
+  await visit('aside', 'Painel Consolidado', 'Fechamento de competências');
   state.navigation = navigation;
   state.network = 'blocked';
   assert.deepEqual(exceptions, [], 'Renderer threw an exception');

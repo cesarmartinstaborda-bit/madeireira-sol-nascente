@@ -4,11 +4,11 @@ const { mkdtempSync, writeFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { releaseInfo, validateRpm, validateSource, verifyAssets, sha256 } = require('../release.cjs');
-const pkg = { name: 'madeireira-sol-nascente-dev', version: '1.2.3', devDependencies: { electron: '44.2.0' } };
+const pkg = { name: 'madeireira-sol-nascente', version: '1.2.3', devDependencies: { electron: '44.2.0' } };
 const lock = { version: pkg.version, packages: { '': { version: pkg.version }, 'node_modules/electron': { version: '44.2.0' } } };
 test('stable SemVer synchronizes tag, artifact and runtime; rejects unsupported versions', () => {
   const info = releaseInfo(pkg, lock, 'v1.2.3');
-  assert.equal(info.artifact, 'Madeireira-Sol-Nascente-DEV-1.2.3-x86_64.rpm');
+  assert.equal(info.artifact, 'Madeireira-Sol-Nascente-1.2.3-x86_64.rpm');
   for (const version of ['01.2.3', '1.2', 'v1.2.3', '1.2.3-rc.1', '1.2.3+build', '../1.2.3']) {
     assert.throws(() => releaseInfo({ ...pkg, version }, lock));
   }

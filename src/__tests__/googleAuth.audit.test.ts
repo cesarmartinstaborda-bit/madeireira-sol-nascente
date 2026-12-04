@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const sdk = vi.hoisted(() => ({ cb: null as any, stop: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), credential: vi.fn(), auth: { currentUser: null } }));
-vi.mock('../../cloud.config.json', () => ({ default: { cloudEnabled: true } }));
-vi.mock('../../firebase-applet-config.json', () => ({ default: { apiKey: 'test-key', projectId: 'demo-test' } }));
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}), getApps: () => [], getApp: () => ({}) }));
 vi.mock('firebase/auth', () => ({ getAuth: () => sdk.auth, onAuthStateChanged: (_a: any, cb: any) => { sdk.cb = cb; return sdk.stop; }, signInWithCredential: sdk.signIn, signOut: sdk.signOut, GoogleAuthProvider: Object.assign(class {}, { credential: sdk.credential }) }));
 beforeEach(() => { vi.resetModules(); vi.clearAllMocks(); localStorage.clear(); sdk.signIn.mockResolvedValue({ user: { uid: 'isolated-user' } }); sdk.signOut.mockResolvedValue(undefined); });

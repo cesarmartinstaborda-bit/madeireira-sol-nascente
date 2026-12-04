@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
 
-function harness({ backend = 'gnome_libsecret', encrypted = true, openFails = false, cloudEnabled = true } = {}) {
+function harness({ backend = 'gnome_libsecret', encrypted = true, openFails = false } = {}) {
   const handlers = {}, writes = [], requests = [];
   let window, callback, opened, timeout;
   const server = new EventEmitter();
@@ -33,7 +33,7 @@ function harness({ backend = 'gnome_libsecret', encrypted = true, openFails = fa
     },
   };
   const fakeFs = { writeFileSync: (...args) => writes.push(args), chmodSync: (...args) => writes.push(args), existsSync: () => true, readFileSync: () => Buffer.from('test'), unlinkSync: () => writes.push(['delete']) };
-  const context = vm.createContext({ require: name => name.endsWith('cloud.config.json') ? { cloudEnabled } : name === 'electron' ? electron : name === 'fs' ? fakeFs : name === 'http' ? { createServer: fn => { callback = fn; return server; } } : require(name),
+  const context = vm.createContext({ require: name => name === 'electron' ? electron : name === 'fs' ? fakeFs : name === 'http' ? { createServer: fn => { callback = fn; return server; } } : require(name),
     __dirname: path.resolve(__dirname, '../..'), Buffer, URL, URLSearchParams,
     process: { platform: 'linux', env: { GOOGLE_OAUTH_CLIENT_ID: 'test-client', GOOGLE_OAUTH_CLIENT_SECRET: 'test-secret', ELECTRON_START_URL: 'https://untrusted.invalid' }, loadEnvFile() {} },
     console: { warn() {} }, setTimeout: fn => { timeout = fn; return 1; }, clearTimeout() {},
@@ -68,15 +68,6 @@ test('packaged window isolates Node, enables sandbox and rejects navigation, per
   }
   h.window.webContents.mainFrame.url = 'https://evil.invalid';
   await assert.rejects(async () => h.handlers['google-restore-session'](h.event()), /IPC/);
-});
-
-test('local-only copy never signs in nor restores a Google session', async () => {
-  assert.equal(require('../../cloud.config.json').cloudEnabled, false);
-  const h = harness({ cloudEnabled: false });
-  await assert.rejects(h.handlers['google-sign-in'](h.event()), /desativada/);
-  assert.equal(await h.handlers['google-restore-session'](h.event()), null);
-  assert.equal(h.requests.length, 0);
-  assert.equal(h.opened(), undefined);
 });
 
 test('safeStorage refuses basic_text/unavailable storage and restricts token file permissions', async () => {

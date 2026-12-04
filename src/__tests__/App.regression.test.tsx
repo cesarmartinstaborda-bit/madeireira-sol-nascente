@@ -154,7 +154,7 @@ describe('App — contratos entre abas', () => {
     localStorage.setItem('klabin_base_app_auto_backups_v1', JSON.stringify([{ filename: 'historico.json', timestamp: '2026-08-30T12:00:00Z', data: restored }]));
     let confirmCloud!: () => void;
     cloud.restore.mockImplementationOnce(() => new Promise((resolve) => { confirmCloud = () => resolve({ success: true }); }));
-    render(<App />); navigate(/Configurações e Ajustes/); click('Dados & Backup'); click('Restaurar');
+    render(<App />); navigate(/Configurações e Ajustes/); click('Dados & backup'); click('Restaurar');
     const overlaps: string[] = [];
     const observer = new MutationObserver(() => {
       const text = document.body.textContent || '';
@@ -170,7 +170,7 @@ describe('App — contratos entre abas', () => {
     observer.disconnect();
     expect(overlaps).toEqual([]);
     fireEvent.click(screen.getAllByRole('button', { name: 'Restaurar' })[0]);
-    await screen.findByText('Registros atuais e do backup:');
+    await screen.findByText('Registros atuais e do backup');
     expect(screen.queryByText('Backup restaurado com sucesso.')).toBeNull();
   });
 
