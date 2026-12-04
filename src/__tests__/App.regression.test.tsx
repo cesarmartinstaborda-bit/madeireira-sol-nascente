@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { regressionDatabase } from './fixtures/regressionDatabase';
 
-const cloud = vi.hoisted(() => ({ listener: null as null | ((key: string, data: any) => void), unsubscribe: vi.fn(), upsert: vi.fn(), settings: vi.fn(), restore: vi.fn().mockResolvedValue({ success: true }) }));
+const cloud = vi.hoisted(() => ({ listener: null as null | ((key: string, data: any, confirmed?: boolean) => void), unsubscribe: vi.fn(), upsert: vi.fn(), settings: vi.fn(), restore: vi.fn().mockResolvedValue({ success: true }) }));
 vi.mock('../utils/firebaseSync', () => ({
   subscribeToFirestore: (listener: typeof cloud.listener) => { cloud.listener = listener; return cloud.unsubscribe; },
   checkAndSeedFirestoreIfEmpty: vi.fn().mockResolvedValue(false),
@@ -87,7 +87,7 @@ describe('App — contratos entre abas', () => {
 
   it('recebe snapshot remoto e atualiza saldo e outras abas, persistindo sem criar backup', () => {
     const view = render(<App />);
-    act(() => cloud.listener!('Depositos_Klabin', [{ id: 'd2', date: '2026-08-24', value: 2000 }]));
+    act(() => cloud.listener!('Depositos_Klabin', [{ id: 'd2', date: '2026-08-24', value: 2000 }], true));
     expect(JSON.parse(localStorage.getItem('klabin_base_app_database_v1')!).Depositos_Klabin[0].id).toBe('d2');
     expect(localStorage.getItem('klabin_base_app_auto_backups_v1')).toBeNull();
     navigate(/^Klabin/); click(/^Depósitos \(/);

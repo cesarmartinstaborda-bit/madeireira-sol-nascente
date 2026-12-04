@@ -10,6 +10,7 @@ import {
   retryPendingFirestoreRestore,
 } from '../utils/firebaseSync';
 import { hasPendingFirestoreRestore } from '../utils/firestorePendingOps';
+import { mergeUnconfirmedCollection } from '../utils/firebaseSyncReconcile';
 
 /**
  * Owns the application database state: local persistence and real-time Firestore sync.
@@ -78,7 +79,7 @@ export function useKlabinDatabase() {
           console.warn('[Firestore] Reenvio de alterações locais pendentes:', err);
         });
 
-      unsubscribe = subscribeToFirestore((collectionKey, data) => {
+      const stopFirestoreSubscription = subscribeToFirestore((collectionKey, data, confirmed) => {
         if (activeUser !== uid) return;
         setDatabase((prev) => {
           if (collectionKey === 'Settings') {
@@ -90,13 +91,36 @@ export function useKlabinDatabase() {
             return sanitizeDatabase(updated);
           }
 
+          const key = collectionKey as keyof KlabinDatabase;
+          const nextList = confirmed
+            ? data
+            : mergeUnconfirmedCollection(
+                (prev[key] as unknown as Array<{ id: string }>) ?? [],
+                (data as Array<{ id: string }>) ?? []
+              );
           const updated = {
             ...prev,
-            [collectionKey]: data,
+            [collectionKey]: nextList,
           };
           return sanitizeDatabase(updated);
         });
       });
+
+      // Rede volta com o app aberto (sem reiniciar): reenvia a fila de
+      // escritas/exclusões pendentes. flushPendingFirestoreUpserts já se
+      // protege contra rodar em paralelo com o flush do boot (acima) ou com
+      // uma restauração de backup em andamento.
+      const handleOnline = () => {
+        flushPendingFirestoreUpserts().catch((err) => {
+          console.warn('[Firestore] Reenvio ao reconectar:', err);
+        });
+      };
+      window.addEventListener('online', handleOnline);
+
+      unsubscribe = () => {
+        window.removeEventListener('online', handleOnline);
+        stopFirestoreSubscription();
+      };
     });
     return () => { activeUser = null; stopAuth(); unsubscribe(); };
   }, []);

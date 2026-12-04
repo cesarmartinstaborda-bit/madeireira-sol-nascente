@@ -310,8 +310,10 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
     ? rawCycles.lockedMonths.filter((m: any) => typeof m === 'string' && /^\d{4}-\d{2}$/.test(m))
     : [];
 
-  // Migration from legacy localStorage key if lockedMonths is empty
-  if (lockedMonths.length === 0 && typeof window !== 'undefined') {
+  // Migração da chave antiga só quando o campo novo nem existe — lista vazia já é o campo
+  // novo dizendo "nenhum mês trancado" (seja porque o usuário destrancou tudo, seja porque
+  // veio assim de um backup), e não deve ressuscitar uma trava antiga.
+  if (!Array.isArray(rawCycles?.lockedMonths) && typeof window !== 'undefined') {
     try {
       const legacyLocked = localStorage.getItem('klabin_locked_months');
       if (legacyLocked) {
@@ -320,6 +322,8 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
           lockedMonths = parsed.filter((m: any) => typeof m === 'string' && /^\d{4}-\d{2}$/.test(m));
         }
       }
+      // A partir de agora o campo novo é a fonte; a chave antiga não pode mais repor nada.
+      localStorage.removeItem('klabin_locked_months');
     } catch {
       // ignore
     }

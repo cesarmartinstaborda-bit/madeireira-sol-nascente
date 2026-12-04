@@ -8,6 +8,7 @@
  */
 const PENDING_DELETES_KEY = 'klabin_firestore_pending_deletes_v1';
 const PENDING_RESTORE_KEY = 'klabin_firestore_pending_restore_v1';
+const PENDING_SETTINGS_KEY = 'klabin_firestore_pending_settings_v1';
 
 export interface PendingFirestoreDelete {
   collection: string;
@@ -158,3 +159,91 @@ export function hasPendingFirestoreRestore(): boolean {
     return false;
   }
 }
+
+/**
+ * Mudança em settings/global ainda não confirmada pelo servidor (ex.: trancar/destrancar
+ * mês, trocar logo). Guardada por inteiro no localStorage para sobreviver ao fechamento do
+ * app; sem isso, uma mudança feita sem login se perdia se o app fosse fechado antes do envio,
+ * e um snapshot confirmado atrasado podia sobrescrever o valor local mais novo antes de ele
+ * sequer ter sido enviado.
+ */
+export function markPendingFirestoreSettings(partial: Record<string, any>): Record<string, any> {
+  const merged = { ...readPendingFirestoreSettings(), ...partial };
+  try {
+    localStorage.setItem(PENDING_SETTINGS_KEY, JSON.stringify(merged));
+  } catch (error) {
+    console.error('[Firestore] Falha ao registrar configurações pendentes:', error);
+  }
+  return merged;
+}
+
+export function readPendingFirestoreSettings(): Record<string, any> | null {
+  try {
+    const raw = localStorage.getItem(PENDING_SETTINGS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function hasPendingFirestoreSettings(): boolean {
+  return readPendingFirestoreSettings() !== null;
+}
+
+/** Confirma o envio: só apaga se nada mais novo chegou à fila nesse meio-tempo. */
+function isPlainObject(value: unknown): value is Record<string, any> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Lê um caminho com pontos, ex.: `appSettings.cycles.lockedMonths`. */
+function readFieldPath(data: Record<string, any>, path: string): unknown {
+  return path.split('.').reduce<any>((value, key) => (value == null ? undefined : value[key]), data);
+}
+
+/** Apaga um caminho com pontos, removendo pais que ficarem vazios. Diz se apagou algo. */
+function deleteFieldPath(data: Record<string, any>, keys: string[]): boolean {
+  const [key, ...rest] = keys;
+  if (!isPlainObject(data) || !(key in data)) return false;
+  if (rest.length === 0) {
+    delete data[key];
+    return true;
+  }
+  const child = data[key];
+  if (!isPlainObject(child)) return false;
+  const removed = deleteFieldPath(child, rest);
+  if (removed && Object.keys(child).length === 0) delete data[key];
+  return removed;
+}
+
+export function acknowledgeFirestoreSettings(sent: Record<string, any>, fields?: string[]): void {
+  try {
+    const current = readPendingFirestoreSettings();
+    if (!current) return;
+    if (!fields) {
+      if (JSON.stringify(current) === JSON.stringify(sent)) {
+        localStorage.removeItem(PENDING_SETTINGS_KEY);
+      }
+      return;
+    }
+    // Ack por campo: só some da fila o que a restauração mesma escreveu (fields). Um campo
+    // pendente fora do escopo do backup (ex.: trava de mês feita offline, backup só com
+    // Cargas) continua na fila e sobe ao servidor depois.
+    let changed = false;
+    for (const path of fields) {
+      if (JSON.stringify(readFieldPath(current, path)) === JSON.stringify(readFieldPath(sent, path))) {
+        if (deleteFieldPath(current, path.split('.'))) changed = true;
+      }
+    }
+    if (!changed) return;
+    if (Object.keys(current).length === 0) {
+      localStorage.removeItem(PENDING_SETTINGS_KEY);
+    } else {
+      localStorage.setItem(PENDING_SETTINGS_KEY, JSON.stringify(current));
+    }
+  } catch {
+    // ignore
+  }
+}
+

@@ -43,8 +43,13 @@ import {
 import { EMULATOR_HOST, EMULATOR_PROJECT_ID } from './emulatorGuard';
 import { regressionDatabase } from '../__tests__/fixtures/regressionDatabase';
 import type { KlabinDatabase } from '../types';
-import { getFirestoreDb, restoreFirestoreAuthoritatively, retryPendingFirestoreRestore } from '../utils/firebaseSync';
-import { hasPendingFirestoreRestore, readPendingFirestoreRestore } from '../utils/firestorePendingOps';
+import {
+  flushPendingFirestoreUpserts, getFirestoreDb, restoreFirestoreAuthoritatively, retryPendingFirestoreRestore,
+  subscribeToFirestore,
+} from '../utils/firebaseSync';
+import {
+  hasPendingFirestoreRestore, markPendingFirestoreSettings, readPendingFirestoreRestore, readPendingFirestoreSettings,
+} from '../utils/firestorePendingOps';
 import { parseBackupText } from '../utils/backup/backupFile';
 import {
   CLOUD_RESTORE_TIMEOUT_MS, RESTORE_CLOUD_PENDING_MESSAGE, RESTORE_SUCCESS_MESSAGE, performRestore,
@@ -241,5 +246,53 @@ describe('restauração contra o emulador do Firestore', () => {
       expect(after[name]).toEqual(recordsOf(localDatabase())[name].map((r) => String(r.id)).sort());
     }
     expect(hasPendingFirestoreRestore()).toBe(false);
+  });
+
+  it('trava pendente de mudança offline em configurações sobrevive a um backup só com Cargas e sobe ao servidor depois', async () => {
+    // markPendingFirestoreSettings é o mesmo primitivo local que syncFirestoreSettings usa antes
+    // de tentar a rede: reproduz o estado de "trancou um mês offline" sem depender de timing de
+    // retry automático do SDK do Firestore ao reconectar, o que seria uma corrida nesta rodada.
+    markPendingFirestoreSettings({ appSettings: { cycles: { lockedMonths: ['2026-11'] } } });
+
+    // Backup só com Cargas, sem appSettings: fora do escopo da restauração.
+    const outcome = await restoreLikeApp({ Cargas: [cargaDoBackup()] });
+    expect(outcome.status).toBe('success');
+
+    // A trava continua pendente — a restauração não a descartou.
+    expect(readPendingFirestoreSettings()).toEqual({ appSettings: { cycles: { lockedMonths: ['2026-11'] } } });
+    const settingsAfterRestore = (await getDoc(doc(firestore, 'settings', 'global'))).data()!;
+    expect(settingsAfterRestore.appSettings.cycles.lockedMonths).toEqual(['2026-01']); // nuvem ainda não recebeu a trava
+
+    await flushPendingFirestoreUpserts();
+    expect(readPendingFirestoreSettings()).toBeNull();
+    const settingsOnServer = (await getDoc(doc(firestore, 'settings', 'global'))).data()!;
+    expect(settingsOnServer.appSettings.cycles.lockedMonths).toEqual(['2026-11']); // agora subiu ao servidor
+
+    const settingsUpdates: any[] = [];
+    const stop = subscribeToFirestore((collectionKey, data) => {
+      if (collectionKey === 'Settings') settingsUpdates.push(data);
+    });
+    await vi.waitFor(() => expect(settingsUpdates.at(-1)?.appSettings?.cycles?.lockedMonths).toEqual(['2026-11']));
+    stop(); // e chega confirmado no local também
+  });
+
+  it('caso inverso: backup que traz o campo de meses trancados prevalece sobre a trava offline antiga', async () => {
+    markPendingFirestoreSettings({ appSettings: { cycles: { lockedMonths: ['2026-11'] } } });
+
+    const outcome = await restoreLikeApp({
+      Cargas: regressionDatabase().Cargas,
+      appSettings: { cycles: { lockedMonths: ['2026-05'] } },
+    });
+    expect(outcome.status).toBe('success');
+
+    // O backup trouxe o campo: prevalece, e a trava offline obsoleta sai da fila.
+    expect(readPendingFirestoreSettings()).toBeNull();
+    const settingsOnServer = (await getDoc(doc(firestore, 'settings', 'global'))).data()!;
+    expect(settingsOnServer.appSettings.cycles.lockedMonths).toEqual(['2026-05']);
+
+    // Sem nada pendente, um flush depois não reenvia a trava velha por cima.
+    await flushPendingFirestoreUpserts();
+    const settingsAfterFlush = (await getDoc(doc(firestore, 'settings', 'global'))).data()!;
+    expect(settingsAfterFlush.appSettings.cycles.lockedMonths).toEqual(['2026-05']);
   });
 });

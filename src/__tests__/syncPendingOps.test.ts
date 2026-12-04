@@ -9,7 +9,7 @@ vi.mock('firebase/app', () => ({ initializeApp: () => ({}), getApps: () => [], g
 vi.mock('firebase/firestore', () => ({
   getFirestore: () => ({}), collection: (_db: any, name: string) => name, doc: (_db: any, col: string, id: string) => `${col}/${id}`,
   getDoc: vi.fn(), getDocs: sdk.getDocs, getDocsFromServer: sdk.getDocs, setDoc: sdk.setDoc, deleteDoc: sdk.deleteDoc,
-  onSnapshot: (col: string, next: any, error: any) => { sdk.snapshots.push({ col, next, error }); return sdk.stop; },
+  onSnapshot: (col: string, a: any, b: any, c?: any) => { const next = typeof b === 'function' ? b : a; const error = typeof c === 'function' ? c : b; sdk.snapshots.push({ col, next, error }); return sdk.stop; },
   writeBatch: () => ({ set: sdk.sets, delete: sdk.deletes, commit: sdk.commit }),
 }));
 
@@ -19,9 +19,14 @@ import {
   getPendingFirestoreUpserts,
   restoreFirestoreAuthoritatively,
   subscribeToFirestore,
+  syncFirestoreSettings,
   upsertFirestoreRecord,
 } from '../utils/firebaseSync';
-import { hasPendingFirestoreRestore, readPendingFirestoreDeletes } from '../utils/firestorePendingOps';
+import {
+  hasPendingFirestoreRestore,
+  readPendingFirestoreDeletes,
+  readPendingFirestoreSettings,
+} from '../utils/firestorePendingOps';
 
 const snapshot = (docs: any[]) => ({
   empty: docs.length === 0,
@@ -99,5 +104,46 @@ it('restauração sem login preserva fila e dados, ignora snapshots e conclui de
   expect(getPendingFirestoreUpserts().map((p) => p.record.id)).toEqual(['mot-9']);
 
   sdk.snapshots.find((s) => s.col === 'cargas').next(snapshot([{ id: 'c-nuvem' }]));
-  expect(update).toHaveBeenCalledWith('Cargas', [expect.objectContaining({ id: 'c-nuvem' })]);
+  expect(update).toHaveBeenCalledWith('Cargas', [expect.objectContaining({ id: 'c-nuvem' })], true);
+});
+
+it('trancar um mês sem login fica pendente, ignora o retrato velho do servidor e sobe ao reconectar', async () => {
+  sdk.setDoc.mockImplementationOnce(denied);
+  const trancado = { cycles: { lockedMonths: ['2026-11'] } };
+  await syncFirestoreSettings({ appSettings: trancado });
+  expect(readPendingFirestoreSettings()).toEqual({ appSettings: trancado });
+
+  const update = vi.fn();
+  subscribeToFirestore(update);
+  sdk.snapshots
+    .find((s) => s.col === 'settings')
+    .next(snapshot([{ id: 'global', appSettings: { cycles: { lockedMonths: [] } } }]));
+  expect(update).not.toHaveBeenCalled(); // settings pendente: não deixa o servidor destrancar de volta
+
+  await flushPendingFirestoreUpserts();
+  expect(sdk.setDoc).toHaveBeenLastCalledWith('settings/global', { appSettings: trancado }, { merge: true });
+  expect(readPendingFirestoreSettings()).toBeNull();
+});
+
+it('mudança de logo chegada durante uma restauração sem escopo não trava o descarte da trava de mês já superada', async () => {
+  sdk.setDoc.mockImplementationOnce(denied);
+  await syncFirestoreSettings({ appSettings: { cycles: { lockedMonths: ['2026-11'] } } });
+  expect(readPendingFirestoreSettings()).toEqual({ appSettings: { cycles: { lockedMonths: ['2026-11'] } } });
+
+  const db = regressionDatabase();
+  db.appSettings = { ...db.appSettings, cycles: { lockedMonths: ['2026-10'] } }; // retrato novo e autoritativo
+  (db as any).customLogo = 'logo-restaurado';
+
+  // Durante o commit da restauração (sem escopo), chega uma mudança só de logo, que também fica
+  // pendente por falta de login.
+  sdk.setDoc.mockImplementationOnce(denied);
+  sdk.commit.mockImplementationOnce(async () => {
+    await syncFirestoreSettings({ customLogo: 'logo-novo-offline' });
+  });
+
+  expect((await restoreFirestoreAuthoritatively(db)).success).toBe(true);
+
+  // A trava de mês antiga, já superada pelo retrato da restauração, saiu da fila; o logo, mudado
+  // depois da captura inicial, continua pendente — não foi descartado por engano junto com ela.
+  expect(readPendingFirestoreSettings()).toEqual({ customLogo: 'logo-novo-offline' });
 });

@@ -12,8 +12,21 @@ vi.mock('firebase/firestore', () => ({
   writeBatch: () => ({ set: sdk.sets, delete: sdk.deletes, commit: sdk.commit }),
 }));
 
-import { restoreFirestoreAuthoritatively, retryPendingFirestoreRestore, upsertFirestoreRecord, getPendingFirestoreUpserts } from '../utils/firebaseSync';
-import { hasPendingFirestoreRestore, markPendingFirestoreRestore, readPendingFirestoreRestore, widenWithPendingRestoreScope } from '../utils/firestorePendingOps';
+import {
+  flushPendingFirestoreUpserts,
+  restoreFirestoreAuthoritatively,
+  retryPendingFirestoreRestore,
+  syncFirestoreSettings,
+  upsertFirestoreRecord,
+  getPendingFirestoreUpserts,
+} from '../utils/firebaseSync';
+import {
+  hasPendingFirestoreRestore,
+  markPendingFirestoreRestore,
+  readPendingFirestoreRestore,
+  readPendingFirestoreSettings,
+  widenWithPendingRestoreScope,
+} from '../utils/firestorePendingOps';
 import { parseBackupText } from '../utils/backup/backupFile';
 import { buildRestoredDatabase, getCloudRestoreScope } from '../utils/backup/backupRestore';
 import { sanitizeDatabase } from '../utils/storage';
@@ -85,6 +98,21 @@ it('8c. configurações presentes vão só nos campos do backup, com mergeFields
   const settings = sdk.sets.mock.calls.find(([ref]) => ref === 'settings/global')!;
   expect(settings[2]).toEqual({ mergeFields: ['appSettings.freightRatePerTon'] });
   expect(settings[1].appSettings.freightRatePerTon).toBe(18);
+});
+
+it('8d. restauração descarta fila de settings obsoleta e não a reenvia por cima do servidor depois', async () => {
+  // Trava de mês feita offline antes da restauração: fica na fila porque setDoc rejeita por padrão neste arquivo.
+  await syncFirestoreSettings({ appSettings: { cycles: { lockedMonths: ['2026-11'] } } });
+  expect(readPendingFirestoreSettings()).not.toBeNull();
+
+  const current = sanitizeDatabase(regressionDatabase());
+  current.appSettings = { ...current.appSettings, cycles: { lockedMonths: ['2026-10'] } };
+  expect((await restoreFirestoreAuthoritatively(current)).success).toBe(true);
+  expect(readPendingFirestoreSettings()).toBeNull(); // obsoleta: a restauração já é o retrato novo
+
+  sdk.setDoc.mockClear();
+  await flushPendingFirestoreUpserts();
+  expect(sdk.setDoc).not.toHaveBeenCalled(); // sem isso, reenviaria 2026-11 por cima do 2026-10 recém-gravado
 });
 
 it('marcador pendente antigo (só a data) continua valendo para todas as coleções', () => {

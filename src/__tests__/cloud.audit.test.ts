@@ -3,7 +3,7 @@ import { regressionDatabase } from './fixtures/regressionDatabase';
 const sdk = vi.hoisted(() => ({ snapshots: [] as any[], stop: vi.fn(), getDocs: vi.fn(), setDoc: vi.fn(), deleteDoc: vi.fn(), commit: vi.fn(), sets: vi.fn(), deletes: vi.fn() }));
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}), getApps: () => [], getApp: () => ({}) }));
 vi.mock('firebase/firestore', () => ({ getFirestore: () => ({}), collection: (_db: any, name: string) => name, doc: (_db: any, col: string, id: string) => `${col}/${id}`, getDoc: vi.fn(), getDocs: sdk.getDocs, getDocsFromServer: sdk.getDocs, setDoc: sdk.setDoc, deleteDoc: sdk.deleteDoc,
-  onSnapshot: (col: string, next: any, error: any) => { sdk.snapshots.push({ col, next, error }); return sdk.stop; },
+  onSnapshot: (col: string, a: any, b: any, c?: any) => { const next = typeof b === 'function' ? b : a; const error = typeof c === 'function' ? c : b; sdk.snapshots.push({ col, next, error }); return sdk.stop; },
   writeBatch: () => ({ set: sdk.sets, delete: sdk.deletes, commit: sdk.commit }),
 }));
 import { syncFirestoreSettings, subscribeToFirestore, restoreFirestoreAuthoritatively, isFirestoreSyncSuspended, checkAndSeedFirestoreIfEmpty, flushPendingFirestoreUpserts, getPendingFirestoreUpserts, upsertFirestoreRecord } from '../utils/firebaseSync';
@@ -18,7 +18,7 @@ it('oito listeners ignoram cache vazio, propagam remoção confirmada, ordenam d
   carga.next({ empty: true, metadata: { fromCache: true }, forEach() {} });
   expect(update).not.toHaveBeenCalled();
   carga.next({ empty: true, metadata: { fromCache: false }, forEach() {} });
-  expect(update).toHaveBeenLastCalledWith('Cargas', []);
+  expect(update).toHaveBeenLastCalledWith('Cargas', [], true);
   carga.next({ empty: false, metadata: { fromCache: false }, forEach: (fn: any) => [{ id: 'old', date: '01/08/2026' }, { id: 'new', date: '2026-09-01' }].forEach(v => fn({ id: v.id, data: () => v })) });
   expect(update.mock.calls.at(-1)![1].map((r: any) => r.id)).toEqual(['new', 'old']);
   carga.error(new Error('isolated permission-denied'));
@@ -84,7 +84,7 @@ it('preserva um status local pendente de envio contra snapshot antigo e o reenvi
     metadata: { fromCache: false },
     forEach: (fn: any) => fn({ id: paid.id, data: () => ({ ...paid, freightStatus: 'PENDING' }) }),
   });
-  expect(update).toHaveBeenLastCalledWith('Cargas', [paid]);
+  expect(update).toHaveBeenLastCalledWith('Cargas', [paid], true);
 
   rejectWrite!(new Error('permission-denied'));
   await write;
