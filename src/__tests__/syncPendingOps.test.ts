@@ -124,3 +124,26 @@ it('trancar um mês sem login fica pendente, ignora o retrato velho do servidor 
   expect(sdk.setDoc).toHaveBeenLastCalledWith('settings/global', { appSettings: trancado }, { merge: true });
   expect(readPendingFirestoreSettings()).toBeNull();
 });
+
+it('mudança de logo chegada durante uma restauração sem escopo não trava o descarte da trava de mês já superada', async () => {
+  sdk.setDoc.mockImplementationOnce(denied);
+  await syncFirestoreSettings({ appSettings: { cycles: { lockedMonths: ['2026-11'] } } });
+  expect(readPendingFirestoreSettings()).toEqual({ appSettings: { cycles: { lockedMonths: ['2026-11'] } } });
+
+  const db = regressionDatabase();
+  db.appSettings = { ...db.appSettings, cycles: { lockedMonths: ['2026-10'] } }; // retrato novo e autoritativo
+  (db as any).customLogo = 'logo-restaurado';
+
+  // Durante o commit da restauração (sem escopo), chega uma mudança só de logo, que também fica
+  // pendente por falta de login.
+  sdk.setDoc.mockImplementationOnce(denied);
+  sdk.commit.mockImplementationOnce(async () => {
+    await syncFirestoreSettings({ customLogo: 'logo-novo-offline' });
+  });
+
+  expect((await restoreFirestoreAuthoritatively(db)).success).toBe(true);
+
+  // A trava de mês antiga, já superada pelo retrato da restauração, saiu da fila; o logo, mudado
+  // depois da captura inicial, continua pendente — não foi descartado por engano junto com ela.
+  expect(readPendingFirestoreSettings()).toEqual({ customLogo: 'logo-novo-offline' });
+});

@@ -64,11 +64,10 @@ export function buildRestoredDatabase(current: KlabinDatabase, backup: ParsedBac
   merged.appSettings = settings;
   if (units.has('customLogo')) merged.customLogo = typeof data.customLogo === 'string' ? data.customLogo : undefined;
 
-  const restored = sanitizeDatabase(merged);
-  // sanitizeDatabase recorre à chave antiga `klabin_locked_months` quando a lista vem
-  // vazia; aqui a lista vazia do backup é intencional e precisa prevalecer.
-  restored.appSettings = { ...restored.appSettings, cycles: { ...restored.appSettings?.cycles, lockedMonths } };
-  return restored;
+  // `settings.cycles.lockedMonths` já é um array aqui (possivelmente vazio); sanitizeDatabase
+  // só recorre à chave antiga `klabin_locked_months` quando esse campo nem existe, então a
+  // lista vazia do backup já prevalece sem precisar de sobrescrita depois.
+  return sanitizeDatabase(merged);
 }
 
 /** O que a nuvem pode tocar: só as coleções e os campos de configuração presentes no backup. */

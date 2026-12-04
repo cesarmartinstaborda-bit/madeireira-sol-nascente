@@ -4,7 +4,7 @@ import {
   Firestore,
   collection,
   doc,
-  getDoc,
+  getDocFromServer,
   setDoc,
   deleteDoc,
   onSnapshot,
@@ -101,7 +101,9 @@ export async function testFirebaseConnection(): Promise<{ success: boolean; mess
 
   try {
     const docRef = doc(firestore, 'settings', 'global');
-    await getDoc(docRef);
+    // getDocFromServer força a ida ao servidor; se vier do cache local (offline), rejeita
+    // em vez de responder silenciosamente como sucesso.
+    await getDocFromServer(docRef);
     recordSuccessfulSync();
     return { success: true, message: 'Conexão com Firebase funcionando.' };
   } catch (error: any) {
@@ -798,11 +800,14 @@ async function runFirestoreRestore(
     readPendingFirestoreUpserts().filter((item) => inScope(item.collection)).map((item) => JSON.stringify(item))
   );
   const deletesAtStart = readPendingFirestoreDeletes().filter((item) => inScope(item.collection));
-  // A restauração grava settingsData (abaixo) como o novo retrato autoritativo. Uma mudança
-  // pendente de antes da restauração (ex.: trava de mês feita offline) fica obsoleta: o
-  // flush reenviaria o valor velho por cima do que a restauração acabou de gravar. Só é
-  // seguro descartá-la se nada mais novo chegou à fila enquanto a restauração corria.
+  // A restauração grava settingsData (abaixo) como retrato autoritativo dos campos que ela
+  // mesma toca. Uma mudança pendente de antes da restauração (ex.: trava de mês feita
+  // offline) fica obsoleta só nesses campos: o flush reenviaria o valor velho por cima do
+  // que a restauração acabou de gravar. Campo pendente fora do escopo (backup parcial que
+  // não o traz) continua na fila. Só é seguro descartar se nada mais novo chegou à fila
+  // enquanto a restauração corria — ver `writtenSettingsFields` abaixo.
   const settingsPendingAtStart = readPendingFirestoreSettings();
+  let writtenSettingsFields: string[] | undefined;
 
   setFirestoreSyncSuspended(true);
 
@@ -871,12 +876,18 @@ async function runFirestoreRestore(
     const settingsData = stripUndefinedDeep(cleanSettings);
     if (!scope) {
       operations.push({ type: 'set', colKey: 'settings', docId: 'global', data: settingsData });
+      // Sem escopo: autoritativo só para as chaves de topo realmente escritas (appSettings e/ou
+      // customLogo, o que estiver definido). Por chave, não pelo objeto inteiro, para uma mudança
+      // pendente só de customLogo chegada durante a restauração não travar o ack do appSettings
+      // já superado.
+      writtenSettingsFields = Object.keys(settingsData);
     } else {
       // mergeFields replaces exactly these paths and leaves every other remote field alone.
       const mergeFields = scope.settingsFields.filter((path) => readFieldPath(settingsData, path) !== undefined);
       if (mergeFields.length > 0) {
         operations.push({ type: 'set', colKey: 'settings', docId: 'global', data: settingsData, mergeFields });
       }
+      writtenSettingsFields = mergeFields; // com escopo: só esses campos saem da fila pendente
     }
 
     // 3. Execute queued operations in batches of max 400 (Firestore limit is 500).
@@ -900,7 +911,7 @@ async function runFirestoreRestore(
 
     writePendingFirestoreUpserts(readPendingFirestoreUpserts().filter((item) => !upsertsAtStart.has(JSON.stringify(item))));
     for (const item of deletesAtStart) clearPendingFirestoreDelete(item.collection, item.id);
-    if (settingsPendingAtStart) acknowledgeFirestoreSettings(settingsPendingAtStart);
+    if (settingsPendingAtStart) acknowledgeFirestoreSettings(settingsPendingAtStart, writtenSettingsFields);
     clearPendingFirestoreRestore(runId);
     setFirestoreSyncSuspended(false);
     return { success: true };

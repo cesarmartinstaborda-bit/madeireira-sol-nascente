@@ -193,11 +193,54 @@ export function hasPendingFirestoreSettings(): boolean {
 }
 
 /** Confirma o envio: só apaga se nada mais novo chegou à fila nesse meio-tempo. */
-export function acknowledgeFirestoreSettings(sent: Record<string, any>): void {
+function isPlainObject(value: unknown): value is Record<string, any> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Lê um caminho com pontos, ex.: `appSettings.cycles.lockedMonths`. */
+function readFieldPath(data: Record<string, any>, path: string): unknown {
+  return path.split('.').reduce<any>((value, key) => (value == null ? undefined : value[key]), data);
+}
+
+/** Apaga um caminho com pontos, removendo pais que ficarem vazios. Diz se apagou algo. */
+function deleteFieldPath(data: Record<string, any>, keys: string[]): boolean {
+  const [key, ...rest] = keys;
+  if (!isPlainObject(data) || !(key in data)) return false;
+  if (rest.length === 0) {
+    delete data[key];
+    return true;
+  }
+  const child = data[key];
+  if (!isPlainObject(child)) return false;
+  const removed = deleteFieldPath(child, rest);
+  if (removed && Object.keys(child).length === 0) delete data[key];
+  return removed;
+}
+
+export function acknowledgeFirestoreSettings(sent: Record<string, any>, fields?: string[]): void {
   try {
     const current = readPendingFirestoreSettings();
-    if (current && JSON.stringify(current) === JSON.stringify(sent)) {
+    if (!current) return;
+    if (!fields) {
+      if (JSON.stringify(current) === JSON.stringify(sent)) {
+        localStorage.removeItem(PENDING_SETTINGS_KEY);
+      }
+      return;
+    }
+    // Ack por campo: só some da fila o que a restauração mesma escreveu (fields). Um campo
+    // pendente fora do escopo do backup (ex.: trava de mês feita offline, backup só com
+    // Cargas) continua na fila e sobe ao servidor depois.
+    let changed = false;
+    for (const path of fields) {
+      if (JSON.stringify(readFieldPath(current, path)) === JSON.stringify(readFieldPath(sent, path))) {
+        if (deleteFieldPath(current, path.split('.'))) changed = true;
+      }
+    }
+    if (!changed) return;
+    if (Object.keys(current).length === 0) {
       localStorage.removeItem(PENDING_SETTINGS_KEY);
+    } else {
+      localStorage.setItem(PENDING_SETTINGS_KEY, JSON.stringify(current));
     }
   } catch {
     // ignore
