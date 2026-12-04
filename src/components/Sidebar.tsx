@@ -8,6 +8,7 @@ import {
   Truck,
   Settings,
   Archive,
+  type LucideIcon,
 } from 'lucide-react';
 import defaultLogo from '@/assets/icon.png';
 
@@ -18,8 +19,6 @@ interface SidebarProps {
     Cargas: number;
     Depositos_Klabin: number;
     Motoristas: number;
-    Resumo: number;
-    Caixa: number;
     Clientes: number;
     Vendas: number;
     Produtos: number;
@@ -37,7 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   counts,
   customLogo,
   onUpdateCustomLogo,
-  companyName = 'SOL NASCENTE',
+  companyName,
 }) => {
   const logoInputRef = useRef<HTMLInputElement>(null);
 
@@ -46,7 +45,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     id: TableType;
     label: string;
     sublabel: string;
-    icon: React.ComponentType<{ className?: string }>;
+    icon: LucideIcon;
     count?: number;
   }[] = [
     {
@@ -114,45 +113,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (activeTable === itemId) return true;
     if (itemId === 'Klabin' && (activeTable === 'Cargas' || activeTable === 'Depositos_Klabin')) return true;
     if (itemId === 'Clientes_Produtos' && (activeTable === 'Gestao_Clientes' || activeTable === 'Vendas' || activeTable === 'Produtos')) return true;
-    if (itemId === 'Dashboard' && (activeTable === 'Resumo' || activeTable === 'Caixa')) return true;
     return false;
   };
 
   return (
-    <aside className="w-64 bg-[#14171d] text-slate-100 flex flex-col h-screen sticky top-0 border-r border-[var(--graphite-border-subtle)] select-none">
+    <aside className="sidebar floating-surface">
       {/* Brand & Logo Header */}
-      <div className="p-4 border-b border-[var(--graphite-border-subtle)] flex items-center space-x-3">
-        <div
-          className="relative group cursor-pointer shrink-0"
+      <div className="sidebar-brand">
+        <img
+          src={customLogo || defaultLogo}
+          alt="Madeireira Sol Nascente"
+          className="sidebar-brand-logo"
           onClick={() => logoInputRef.current?.click()}
           title="Clique para alterar a logo"
-        >
-          {customLogo ? (
-            <img
-              src={customLogo}
-              alt="Madeireira Sol Nascente"
-              className="h-10 w-10 object-contain rounded-lg border border-[var(--graphite-border-base)] bg-[#1c2027]"
-            />
-          ) : (
-            <img
-              src={defaultLogo}
-              alt="Madeireira Sol Nascente"
-              className="h-10 w-10 object-contain rounded-lg border border-[var(--graphite-border-base)] bg-[#1c2027]"
-            />
-          )}
-          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center text-[10px] text-white font-medium">
-            Logo
-          </div>
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xs font-bold text-slate-100 tracking-tight leading-snug truncate uppercase">
-            {companyName}
-          </h1>
-          <p className="text-[10px] text-slate-400 font-medium truncate">
-            Sistema de Gestão
-          </p>
-        </div>
+        />
+        <span className="sidebar-brand-name" title={companyName || 'Sol Nascente'}>
+          {companyName || 'Sol Nascente'}
+        </span>
 
         <input
           ref={logoInputRef}
@@ -163,11 +140,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         />
       </div>
 
-      {/* Navigation Links - 5 Main Modules Only */}
-      <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
-        <div className="text-[10px] uppercase font-semibold tracking-wider text-[var(--graphite-text-tertiary)] px-2.5 py-1.5">
-          Módulos Principais
-        </div>
+      {/* Navigation Links */}
+      <nav className="sidebar-nav">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const active = isItemActive(item.id);
@@ -175,41 +149,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => onSelectTable(item.id)}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition-all text-left group ${
-                active
-                  ? 'bg-[var(--graphite-accent-blue)] text-white shadow-sm font-semibold'
-                  : 'text-slate-300 hover:bg-[var(--graphite-surface-1)] hover:text-white'
-              }`}
+              title={`${item.label} — ${item.sublabel}`}
+              aria-current={active ? 'page' : undefined}
+              className={`nav-item${active ? ' nav-item-active' : ''}`}
             >
-              <div className="flex items-center space-x-2.5 min-w-0">
-                <Icon
-                  className={`w-4 h-4 shrink-0 transition-colors ${
-                    active ? 'text-white' : 'text-slate-400 group-hover:text-slate-200'
-                  }`}
-                />
-                <div className="truncate">
-                  <div className="leading-snug truncate">{item.label}</div>
-                  <div
-                    className={`text-[10px] leading-tight truncate ${
-                      active ? 'text-blue-100' : 'text-[var(--graphite-text-tertiary)]'
-                    }`}
-                  >
-                    {item.sublabel}
-                  </div>
-                </div>
-              </div>
-
+              <Icon size={18} strokeWidth={1.6} aria-hidden="true" />
+              <span className="nav-label">{item.label}</span>
               {item.count !== undefined && item.count > 0 && (
-                <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold shrink-0 ml-1.5 ${
-                    active
-                      ? 'bg-blue-600/80 text-white'
-                      : 'bg-[#1e2229] text-slate-400 border border-[var(--graphite-border-subtle)]'
-                  }`}
-                >
-                  {item.count}
-                </span>
+                <span className="nav-count">{item.count}</span>
               )}
             </button>
           );

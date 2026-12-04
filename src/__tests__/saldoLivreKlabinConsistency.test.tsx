@@ -67,6 +67,10 @@ const OPEN_ONLY = noBreakSpace(formatBRL(350));
 const WHOLE_DATABASE_BUG_VALUE = noBreakSpace(formatBRL(1150));
 const ALL_OPEN = noBreakSpace(formatBRL(1150)); // mesmo número de WHOLE_DATABASE_BUG_VALUE, mas correto quando nada está trancado
 
+// Números de destaque: o "R$" fica num elemento próprio, então compara o texto inteiro do valor.
+const statValues = (text: string) =>
+  [...document.querySelectorAll('.stat-value')].filter((el) => noBreakSpace(el.textContent ?? '') === text);
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-09-06T12:00:00Z'));
@@ -79,20 +83,23 @@ afterEach(() => {
 });
 
 describe('Saldo Livre Klabin — mesma fonte em todos os consumidores', () => {
-  it('Header, card do Klabin e Configurações mostram o mesmo valor, ignorando a competência trancada', () => {
+  it('Painel, Klabin e Configurações mostram o mesmo valor, ignorando a competência trancada', () => {
     localStorage.setItem('klabin_base_app_database_v1', JSON.stringify(twoCompetencyDatabase(['2026-08'])));
     render(<App />);
 
     // O valor do bug (banco inteiro) não deve aparecer em lugar nenhum da UI.
     expect(screen.queryAllByText(WHOLE_DATABASE_BUG_VALUE)).toHaveLength(0);
 
-    // Cabeçalho (sempre montado).
+    // Painel: o saldo aparece uma única vez, no número de destaque (a cápsula da faixa fica escondida).
     const header = document.querySelector('header')!;
-    expect(within(header).getByText(OPEN_ONLY)).toBeTruthy();
+    expect(statValues(OPEN_ONLY)).toHaveLength(1);
+    expect(within(header).queryByText(OPEN_ONLY)).toBeNull();
 
     // Card do módulo Klabin.
     navigate(/^Klabin/);
-    expect(screen.getAllByText(OPEN_ONLY).length).toBeGreaterThanOrEqual(2); // header + card
+    // Na tela Klabin o saldo aparece só no número de destaque (a cápsula da faixa fica escondida).
+    expect(statValues(OPEN_ONLY)).toHaveLength(1);
+    expect(within(header).queryByText(OPEN_ONLY)).toBeNull();
 
     // PDF de extrato do módulo: só a competência aberta (julho) deve ser passada.
     click('Gerar Extrato PDF');
@@ -112,8 +119,10 @@ describe('Saldo Livre Klabin — mesma fonte em todos os consumidores', () => {
     localStorage.setItem('klabin_base_app_database_v1', JSON.stringify(twoCompetencyDatabase(['2026-08'])));
     render(<App />);
 
+    // Painel: saldo só no número de destaque.
     const header = document.querySelector('header')!;
-    expect(within(header).getByText(OPEN_ONLY)).toBeTruthy();
+    expect(statValues(OPEN_ONLY)).toHaveLength(1);
+    expect(within(header).queryByText(OPEN_ONLY)).toBeNull();
 
     // Reabre agosto via Configurações > Ciclos (mesmo fluxo real do usuário).
     navigate(/Configurações e Ajustes/);
@@ -125,10 +134,11 @@ describe('Saldo Livre Klabin — mesma fonte em todos os consumidores', () => {
     const confirmButtons = screen.getAllByRole('button', { name: 'Reabrir ciclo' });
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 
-    // Com tudo aberto, o saldo correto passa a ser a soma das duas competências.
+    // Com tudo aberto, o saldo correto passa a ser a soma das duas competências (cápsula visível em Configurações).
     expect(within(header).getByText(ALL_OPEN)).toBeTruthy();
 
     navigate(/^Klabin/);
-    expect(screen.getAllByText(ALL_OPEN).length).toBeGreaterThanOrEqual(2); // header + card
+    expect(statValues(ALL_OPEN)).toHaveLength(1); // só o número de destaque
+    expect(within(header).queryByText(ALL_OPEN)).toBeNull();
   }, 15000);
 });

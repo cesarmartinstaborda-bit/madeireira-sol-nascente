@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Save, X } from 'lucide-react';
+import { Save } from 'lucide-react';
+import { Dialog } from '../shell/Dialog';
 import { MaoDeObraSettings, MaoDeObraTicketRecord, ProdutoRecord } from '../../types';
 import { MaoDeObraTicketInput } from '../../hooks/useMaoDeObraHandlers';
 import { formatBRL, formatBRLCurrencyInput, formatDateBR, parseBRLCurrency } from '../../utils/formatters';
@@ -14,8 +14,7 @@ import {
   repriceTicketForEdit,
 } from '../../utils/maoDeObra';
 
-export const MAO_DE_OBRA_INPUT_CLASS =
-  'w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)]';
+export const MAO_DE_OBRA_INPUT_CLASS = 'field';
 
 interface TicketModalProps {
   tickets: MaoDeObraTicketRecord[];
@@ -34,7 +33,7 @@ function todayIso(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-const label = 'block text-slate-300 font-semibold mb-1';
+const label = 'field-label';
 
 export const TicketModal: React.FC<TicketModalProps> = ({ tickets, produtos, settings, record, onSubmit, onClose }) => {
   const isEdit = Boolean(record);
@@ -123,96 +122,91 @@ export const TicketModal: React.FC<TicketModalProps> = ({ tickets, produtos, set
     onClose();
   };
 
-  const node = (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div role="dialog" aria-label={isEdit ? 'Editar Lançamento de Mão de Obra' : 'Novo Lançamento de Mão de Obra'} className="bg-[#181c23] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-[var(--graphite-border-base)] max-h-[90vh] overflow-y-auto my-auto">
-        <div className="flex items-center justify-between pb-3 mb-4 border-b border-[var(--graphite-border-subtle)]">
-          <h3 className="text-base font-bold text-white">{isEdit ? 'Editar Lançamento de Mão de Obra' : 'Novo Lançamento de Mão de Obra'}</h3>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors">
-            <X className="w-5 h-5" />
+  return (
+    <Dialog
+      title={isEdit ? 'Editar lançamento de mão de obra' : 'Novo lançamento de mão de obra'}
+      onCancel={onClose}
+      closeButton
+      size="lg"
+      onSubmit={handleSubmit}
+      bodyClassName="space-y-4"
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="btn-secondary">Cancelar</button>
+          <button type="submit" disabled={Boolean(blockMessage)} className="btn-primary disabled:opacity-40 disabled:cursor-not-allowed">
+            <Save className="w-4 h-4" />
+            <span>Salvar lançamento</span>
           </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
-          <div>
-            <label htmlFor="mob-data" className={label}>Data do Lançamento *</label>
-            <input id="mob-data" type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={MAO_DE_OBRA_INPUT_CLASS} />
-          </div>
-
-          <div>
-            <label htmlFor="mob-tipo" className={label}>Tipo *</label>
-            <select id="mob-tipo" value={isTora ? 'TORA' : 'MO'} onChange={(e) => { setIsTora(e.target.value === 'TORA'); setPriceTouched(false); setPriceText(''); setError(''); }} className={`${MAO_DE_OBRA_INPUT_CLASS} font-medium`}>
-              <option value="MO">{options.only}</option>
-              <option value="TORA">{options.tora}</option>
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="mob-ticket" className={label}>Ticket (opcional)</label>
-            <input
-              id="mob-ticket"
-              ref={firstRef}
-              type="text"
-              value={ticket}
-              onChange={(e) => { setTicket(e.target.value); setError(''); }}
-              placeholder="Número do ticket de pesagem"
-              className={`${MAO_DE_OBRA_INPUT_CLASS} font-mono ${duplicate ? 'border-rose-500' : ''}`}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label htmlFor="mob-qtd" className={label}>Quantidade (Toneladas) *</label>
-              <input
-                id="mob-qtd"
-                type="text"
-                inputMode="decimal"
-                required
-                value={quantityText}
-                onChange={(e) => { setQuantityText(e.target.value); setError(''); }}
-                placeholder="Ex: 17,46"
-                className={`${MAO_DE_OBRA_INPUT_CLASS} font-bold font-mono`}
-              />
-            </div>
-            <div>
-              <label htmlFor="mob-valor" className={label}>Valor por Tonelada (R$) *</label>
-              <input
-                id="mob-valor"
-                type="text"
-                inputMode="decimal"
-                required
-                value={shownPrice}
-                onChange={(e) => { setPriceText(e.target.value); setPriceTouched(true); setError(''); }}
-                className={`${MAO_DE_OBRA_INPUT_CLASS} font-bold font-mono`}
-              />
-            </div>
-          </div>
-
-          <div className="p-3 bg-[var(--graphite-surface-2)] border border-[var(--graphite-border-subtle)] rounded-xl flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-slate-300">
-              Total do lançamento{tons !== null && pricing.pricing ? ` (${formatTons(tons)} t × ${formatBRL(pricing.pricing.pricePerTon)})` : ' (Qtd × R$/Ton)'}:
-            </span>
-            <span className="text-sm font-black text-emerald-400 font-mono" aria-live="polite">{formatBRL(total ?? 0)}</span>
-          </div>
-
-          <div>
-            <label htmlFor="mob-obs" className={label}>Observações (opcional)</label>
-            <textarea id="mob-obs" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} className={MAO_DE_OBRA_INPUT_CLASS} />
-          </div>
-
-          {(blockMessage || error) && <p role="alert" className="text-[11px] font-semibold text-rose-400">{blockMessage || error}</p>}
-
-          <div className="pt-3 flex items-center justify-end space-x-2 border-t border-[var(--graphite-border-subtle)]">
-            <button type="button" onClick={onClose} className="mac-button-secondary">Cancelar</button>
-            <button type="submit" disabled={Boolean(blockMessage)} className="mac-button-primary disabled:opacity-40 disabled:cursor-not-allowed">
-              <Save className="w-4 h-4" />
-              <span>Salvar lançamento</span>
-            </button>
-          </div>
-        </form>
+        </>
+      }
+    >
+      <div>
+        <label htmlFor="mob-data" className={label}>Data do Lançamento *</label>
+        <input id="mob-data" type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={`${MAO_DE_OBRA_INPUT_CLASS} field-date`} />
       </div>
-    </div>
-  );
 
-  return typeof document !== 'undefined' ? createPortal(node, document.body) : node;
+      <div>
+        <label htmlFor="mob-tipo" className={label}>Tipo *</label>
+        <select id="mob-tipo" value={isTora ? 'TORA' : 'MO'} onChange={(e) => { setIsTora(e.target.value === 'TORA'); setPriceTouched(false); setPriceText(''); setError(''); }} className={`${MAO_DE_OBRA_INPUT_CLASS} field-select`}>
+          <option value="MO">{options.only}</option>
+          <option value="TORA">{options.tora}</option>
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="mob-ticket" className={label}>Ticket (opcional)</label>
+        <input
+          id="mob-ticket"
+          ref={firstRef}
+          type="text"
+          value={ticket}
+          onChange={(e) => { setTicket(e.target.value); setError(''); }}
+          placeholder="Número do ticket de pesagem"
+          className={`${MAO_DE_OBRA_INPUT_CLASS}${duplicate ? ' border-danger' : ''}`}
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="mob-qtd" className={label}>Quantidade (Toneladas) *</label>
+          <input
+            id="mob-qtd"
+            type="text"
+            inputMode="decimal"
+            required
+            value={quantityText}
+            onChange={(e) => { setQuantityText(e.target.value); setError(''); }}
+            placeholder="Ex: 17,46"
+            className={MAO_DE_OBRA_INPUT_CLASS}
+          />
+        </div>
+        <div>
+          <label htmlFor="mob-valor" className={label}>Valor por Tonelada (R$) *</label>
+          <input
+            id="mob-valor"
+            type="text"
+            inputMode="decimal"
+            required
+            value={shownPrice}
+            onChange={(e) => { setPriceText(e.target.value); setPriceTouched(true); setError(''); }}
+            className={MAO_DE_OBRA_INPUT_CLASS}
+          />
+        </div>
+      </div>
+
+      <div className="notice justify-between">
+        <span>
+          Total do lançamento{tons !== null && pricing.pricing ? ` (${formatTons(tons)} t × ${formatBRL(pricing.pricing.pricePerTon)})` : ' (Qtd × R$/Ton)'}:
+        </span>
+        <span className="font-semibold text-fg tabular-nums" aria-live="polite">{formatBRL(total ?? 0)}</span>
+      </div>
+
+      <div>
+        <label htmlFor="mob-obs" className={label}>Observações (opcional)</label>
+        <textarea id="mob-obs" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} className={MAO_DE_OBRA_INPUT_CLASS} />
+      </div>
+
+      {(blockMessage || error) && <p role="alert" className="text-small font-medium text-danger">{blockMessage || error}</p>}
+    </Dialog>
+  );
 };

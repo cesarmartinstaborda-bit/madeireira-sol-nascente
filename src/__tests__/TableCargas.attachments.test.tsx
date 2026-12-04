@@ -64,7 +64,7 @@ describe('TableCargas — indicador de anexos', () => {
     (window as any).electron = { isElectron: true, attachments: { summary: vi.fn(async () => { throw new Error('x'); }) } };
     renderTable();
     await act(async () => { await Promise.resolve(); });
-    expect(screen.getByText('Registro de Cargas (3)')).toBeTruthy();
+    expect(screen.getAllByTitle('Editar registro')).toHaveLength(3);
   });
 });
 

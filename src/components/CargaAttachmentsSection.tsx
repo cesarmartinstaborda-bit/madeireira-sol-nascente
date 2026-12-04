@@ -104,17 +104,17 @@ export const CargaAttachmentsSection: React.FC<CargaAttachmentsSectionProps> = (
   return (
     <div className="space-y-1.5" data-testid="carga-attachments">
       <div className="flex items-center justify-between">
-        <label className="flex items-center gap-1.5 text-slate-300 font-semibold">
-          <Paperclip className="w-3.5 h-3.5 text-slate-400" />
+        <label className="field-label flex items-center gap-1.5">
+          <Paperclip className="w-3.5 h-3.5 text-fg-secondary" />
           <span>Anexos (PDF)</span>
-          {items.length > 0 && <span className="text-slate-500 font-medium">({items.length})</span>}
+          {items.length > 0 && <span className="text-fg-secondary">({items.length})</span>}
         </label>
         {available && (
           <button
             type="button"
             onClick={handleAdd}
             disabled={busy || locked}
-            className="mac-button-secondary disabled:opacity-40 disabled:cursor-not-allowed"
+            className="btn-secondary"
             title={locked ? 'Mês trancado no Fechamento de Ciclo' : 'Selecionar um ou vários PDFs'}
           >
             <Plus className="w-3.5 h-3.5" />
@@ -124,11 +124,11 @@ export const CargaAttachmentsSection: React.FC<CargaAttachmentsSectionProps> = (
       </div>
 
       {!available ? (
-        <p className="px-3 py-2 bg-[var(--graphite-surface-2)] border border-[var(--graphite-border-subtle)] rounded-xl text-slate-500">
+        <p className="notice">
           Os anexos só estão disponíveis no aplicativo instalado.
         </p>
       ) : items.length === 0 ? (
-        <p className="px-3 py-2 bg-[var(--graphite-surface-2)] border border-[var(--graphite-border-subtle)] rounded-xl text-slate-500">
+        <p className="notice">
           Nenhum anexo. Os PDFs ficam guardados somente neste computador.
         </p>
       ) : (
@@ -136,28 +136,28 @@ export const CargaAttachmentsSection: React.FC<CargaAttachmentsSectionProps> = (
           {items.map((item) => (
             <li
               key={item.id}
-              className="flex items-center gap-2 px-3 py-1.5 bg-[var(--graphite-surface-2)] border border-[var(--graphite-border-subtle)] rounded-xl"
+              className="flex items-center gap-2 py-2 border-b border-divider"
             >
-              <span className="flex-1 min-w-0 truncate text-slate-200 font-medium" title={item.fileName}>
+              <span className="flex-1 min-w-0 truncate text-fg" title={item.fileName}>
                 {item.fileName}
               </span>
-              <span className="text-[10px] text-slate-500 whitespace-nowrap">{formatFileSize(item.sizeBytes)}</span>
+              <span className="text-small text-fg-secondary whitespace-nowrap">{formatFileSize(item.sizeBytes)}</span>
 
               {confirmingId === item.id ? (
-                <span className="flex items-center gap-1.5 text-[11px]">
-                  <span className="text-rose-300 font-semibold">Excluir?</span>
+                <span className="flex items-center gap-2 text-small">
+                  <span className="text-danger font-medium">Excluir?</span>
                   <button
                     type="button"
                     onClick={() => handleRemove(item.id)}
                     disabled={busy}
-                    className="px-2 py-0.5 rounded-md bg-rose-950/80 text-rose-300 border border-rose-800 hover:bg-rose-900/80 font-bold disabled:opacity-40"
+                    className="text-danger font-medium hover:underline disabled:opacity-40"
                   >
                     Sim
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmingId(null)}
-                    className="px-2 py-0.5 rounded-md bg-[#1a1d24] text-slate-300 border border-[var(--graphite-border-subtle)] hover:bg-[#232832] font-bold"
+                    className="text-fg-secondary font-medium hover:text-fg"
                   >
                     Não
                   </button>
@@ -167,7 +167,7 @@ export const CargaAttachmentsSection: React.FC<CargaAttachmentsSectionProps> = (
                   <button
                     type="button"
                     onClick={() => handlers.handleOpenCargaAttachment(cargaId, item.id)}
-                    className="p-1 text-slate-400 hover:text-blue-400 hover:bg-[var(--graphite-surface-2)] rounded-md transition-all"
+                    className="row-action"
                     title="Abrir PDF"
                     aria-label={`Abrir ${item.fileName}`}
                   >
@@ -176,7 +176,7 @@ export const CargaAttachmentsSection: React.FC<CargaAttachmentsSectionProps> = (
                   <button
                     type="button"
                     onClick={() => handlers.handleExportCargaAttachment(cargaId, item.id)}
-                    className="p-1 text-slate-400 hover:text-blue-400 hover:bg-[var(--graphite-surface-2)] rounded-md transition-all"
+                    className="row-action"
                     title="Salvar uma cópia em outro local"
                     aria-label={`Exportar ${item.fileName}`}
                   >
@@ -186,7 +186,7 @@ export const CargaAttachmentsSection: React.FC<CargaAttachmentsSectionProps> = (
                     type="button"
                     onClick={() => setConfirmingId(item.id)}
                     disabled={busy || locked}
-                    className="p-1 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-md transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="row-action"
                     title={locked ? 'Mês trancado no Fechamento de Ciclo' : 'Excluir anexo'}
                     aria-label={`Excluir ${item.fileName}`}
                   >
@@ -200,7 +200,7 @@ export const CargaAttachmentsSection: React.FC<CargaAttachmentsSectionProps> = (
       )}
 
       {available && locked && (
-        <p className="flex items-center gap-1.5 text-amber-300/90">
+        <p className="flex items-center gap-1.5 text-fg-secondary">
           <Lock className="w-3 h-3" />
           <span>Mês trancado: não é possível adicionar nem excluir anexos.</span>
         </p>

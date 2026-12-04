@@ -24,6 +24,9 @@ try {
   // no .env file present — ignore
 }
 
+// cloud.config.json is the single switch for Firestore, Google sign-in and Drive.
+const { cloudEnabled } = require(path.join(__dirname, 'cloud.config.json'));
+
 const gotTheLock = app.requestSingleInstanceLock();
 let mainWindow = null;
 
@@ -208,6 +211,9 @@ async function exchangeCodeForTokens(code, codeVerifier, redirectUri) {
 }
 
 function startGoogleSignIn() {
+  if (!cloudEnabled) {
+    return Promise.reject(new Error('Nuvem desativada nesta cópia (cloud.config.json).'));
+  }
   if (signInState) {
     return Promise.reject(new Error('Já existe um login com Google em andamento.'));
   }
@@ -319,12 +325,13 @@ if (!gotTheLock) {
   });
 
   function createWindow() {
+    const { isDevCopy, windowTitleFor } = require(path.join(__dirname, 'electron', 'windowTitle.js'));
     mainWindow = new BrowserWindow({
       width: 1280,
       height: 800,
       minWidth: 1024,
       minHeight: 700,
-      title: 'Madeireira Sol Nascente',
+      title: windowTitleFor(app.getName(), 'Madeireira Sol Nascente'),
       icon: path.join(__dirname, 'assets', 'icon.png'),
       autoHideMenuBar: true,
       webPreferences: {
@@ -335,8 +342,17 @@ if (!gotTheLock) {
       },
     });
 
+    // Cópia de desenvolvimento: o título ganha o sufixo DEV (regra em
+    // electron/windowTitle.js). No app real o título não muda.
+    if (isDevCopy(app.getName())) {
+      mainWindow.on('page-title-updated', (event, title) => {
+        event.preventDefault();
+        mainWindow.setTitle(windowTitleFor(app.getName(), title));
+      });
+    }
+
     const isDev = !app.isPackaged;
-    const startUrl = isDev ? (process.env.ELECTRON_START_URL || 'http://localhost:3000') : null;
+    const startUrl = isDev ? (process.env.ELECTRON_START_URL || 'http://localhost:3100') : null;
     const trustedUrl = startUrl || pathToFileURL(path.join(__dirname, 'dist', 'index.html')).href;
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
       // Drive's existing 'open file' links belong in the system browser.
@@ -371,7 +387,7 @@ if (!gotTheLock) {
     }
     const expected = app.isPackaged
       ? pathToFileURL(path.join(__dirname, 'dist', 'index.html')).href
-      : (process.env.ELECTRON_START_URL || 'http://localhost:3000');
+      : (process.env.ELECTRON_START_URL || 'http://localhost:3100');
     if (new URL(event.senderFrame.url).href !== new URL(expected).href) {
       throw new Error('Origem IPC não autorizada.');
     }
@@ -384,7 +400,7 @@ if (!gotTheLock) {
   // longer valid (in which case the stale session file is removed).
   ipcMain.handle('google-restore-session', async (event) => {
     requireMainFrame(event);
-    const refreshToken = loadRefreshToken();
+    const refreshToken = cloudEnabled ? loadRefreshToken() : null;
     if (!refreshToken) return null;
     try {
       const { accessToken, idToken } = await refreshAccessToken(refreshToken);

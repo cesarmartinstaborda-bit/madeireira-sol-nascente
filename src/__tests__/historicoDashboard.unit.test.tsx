@@ -41,10 +41,10 @@ describe('HistoricoDashboard — múltiplas competências e competência sem reg
       'Julho de 2026',
     ]);
 
-    const augustCard = screen.getByText('Agosto de 2026').closest('button')!;
+    const augustCard = screen.getByText('Agosto de 2026').closest('tr')!;
     expect(within(augustCard).getByText('R$ 800,00')).toBeTruthy(); // 1000 depósito - 200 abatido
 
-    const julyCard = screen.getByText('Julho de 2026').closest('button')!;
+    const julyCard = screen.getByText('Julho de 2026').closest('tr')!;
     expect(within(julyCard).getByText('R$ 400,00')).toBeTruthy(); // 500 depósito - 100 abatido
   });
 
@@ -61,7 +61,7 @@ describe('HistoricoDashboard — múltiplas competências e competência sem reg
       />
     );
 
-    const card = screen.getByText('Junho de 2026').closest('button')!;
+    const card = screen.getByText('Junho de 2026').closest('tr')!;
     expect(within(card).getByText('R$ 0,00')).toBeTruthy();
     expect(within(card).getAllByText('0')).toHaveLength(2); // contagem de cargas e de depósitos, ambas zeradas
   });

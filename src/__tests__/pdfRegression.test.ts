@@ -38,5 +38,6 @@ it('preserva os quatro PDFs completos, inclusive layout e paginação', async ()
   });
   record(report.filename, Buffer.from(bytes).toString('binary'));
   expect(files).toMatchSnapshot();
-  expect(autoUploadPdfToDrive).toHaveBeenCalledTimes(3);
+  // OCULTO-GOOGLE-DRIVE: envio automático ao Drive desligado; o download local segue nas fotografias acima.
+  expect(autoUploadPdfToDrive).not.toHaveBeenCalled();
 }, 30000);

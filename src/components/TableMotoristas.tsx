@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { CargaRecord, VendaRecord, MotoristaRecord, AppSettings } from '../types';
 import { formatCurrency, formatNumber, formatDateBR, isMonthLocked } from '../utils/formatters';
-import { Users, CheckCircle, Clock, DollarSign, Plus, Edit2, Trash2, Phone, CreditCard, AlertCircle, Lock, FileText } from 'lucide-react';
+import { Edit2, Trash2, AlertCircle, Lock, X } from 'lucide-react';
+import { TopBarSlot } from './shell/TopBar';
+import { Dialog } from './shell/Dialog';
+import { ScreenHeader } from './shell/ScreenHeader';
 import { generateId } from '../utils/idGenerator';
 import { getFreightGroupsByDriver, getFreightRecords, DriverFreightGroup } from '../utils/freightUtils';
 import { generateDriverPendingPdf } from '../utils/pdfGenerator';
@@ -22,6 +24,7 @@ interface TableMotoristasProps {
   lockedMonths?: string[];
   appSettings?: AppSettings;
   customLogo?: string;
+  onSearchChange?: (term: string) => void;
 }
 
 export const TableMotoristas: React.FC<TableMotoristasProps> = ({
@@ -39,6 +42,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
   lockedMonths = [],
   appSettings,
   customLogo,
+  onSearchChange,
 }) => {
   const [activeTab, setActiveTab] = useState<'FREIGHTS' | 'PAID_FREIGHTS' | 'DRIVERS'>('FREIGHTS');
   const [showDriverModal, setShowDriverModal] = useState(false);
@@ -160,25 +164,21 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
   // that don't make sense in the other tab; the account grouping, totals and
   // per-record data all come straight from the status-filtered groups.
   const renderFreightGroups = (groups: DriverFreightGroup[], mode: 'PENDING' | 'PAID') => (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {pdfNotification && (
-        <div className="p-3 bg-blue-950/80 border border-blue-800 text-blue-200 rounded-xl text-xs flex items-center justify-between animate-fadeIn">
-          <div className="flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 text-blue-400 shrink-0" />
-            <span>{pdfNotification}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setPdfNotification(null)}
-            className="text-slate-400 hover:text-white text-xs ml-4"
-          >
-            ✕
+        <div className="notice items-center justify-between">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            {pdfNotification}
+          </span>
+          <button type="button" onClick={() => setPdfNotification(null)} className="row-action" aria-label="Fechar aviso">
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {groups.length === 0 ? (
-        <div className="glass-card-static p-8 text-center text-slate-500 font-medium">
+        <div className="sheet p-12 text-center text-fg-secondary">
           {mode === 'PAID'
             ? 'Nenhum frete quitado encontrado.'
             : 'Nenhum lançamento de frete pendente encontrado.'}
@@ -190,44 +190,23 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
           // by that orphan id would skip the group's other records; the
           // driverKey text matches all of them.
           const driverIdentifier = group.motoristaObj?.id || group.driverKey;
+          const contact = [
+            group.motoristaObj?.phone,
+            group.motoristaObj?.pixKey ? `Pix: ${group.motoristaObj.pixKey}` : '',
+          ].filter(Boolean).join(' · ');
           return (
-            <div key={group.groupKey} className="glass-card-static overflow-hidden">
-              {/* Driver Header */}
-              <div className="p-4 bg-[var(--graphite-surface-2)] border-b border-[var(--graphite-border-subtle)] flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-bold text-white flex items-center space-x-2">
-                    <Users className="w-4 h-4 text-blue-400" />
-                    <span>{group.driverKey}</span>
-                  </h3>
-                  <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-400">
-                    {group.motoristaObj?.phone && (
-                      <span className="flex items-center space-x-1">
-                        <Phone className="w-3 h-3 text-slate-500" />
-                        <span>{group.motoristaObj.phone}</span>
-                      </span>
-                    )}
-                    {group.motoristaObj?.pixKey && (
-                      <span className="flex items-center space-x-1 font-mono text-emerald-400">
-                        <CreditCard className="w-3 h-3 text-emerald-400" />
-                        <span>Pix: {group.motoristaObj.pixKey}</span>
-                      </span>
-                    )}
-                  </div>
+            <div key={group.groupKey} className="sheet overflow-hidden">
+              <div className="sheet-group-header cursor-default hover:bg-transparent">
+                <div className="min-w-0">
+                  <h3 className="font-semibold">{group.driverKey}</h3>
+                  {contact && <span className="cell-sub">{contact}</span>}
                 </div>
 
-                <div className="flex items-center space-x-3">
-                  <div className="text-right">
-                    <span className="text-[10px] uppercase font-semibold text-slate-400 block">
-                      {mode === 'PAID' ? 'Quitado' : 'Pendente'}
-                    </span>
-                    <span
-                      className={`text-xs font-extrabold ${
-                        mode === 'PAID' ? 'text-emerald-400' : 'text-amber-400'
-                      } font-mono`}
-                    >
-                      {formatCurrency(mode === 'PAID' ? group.paidFreightCost : group.pendingFreightCost)}
-                    </span>
-                  </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-small text-fg-secondary">{mode === 'PAID' ? 'Quitado' : 'Pendente'}</span>
+                  <span className="font-semibold tabular-nums">
+                    {formatCurrency(mode === 'PAID' ? group.paidFreightCost : group.pendingFreightCost)}
+                  </span>
 
                   {mode === 'PENDING' && (
                     <button
@@ -251,98 +230,75 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
                           setTimeout(() => setPdfNotification(null), 3500);
                         }
                       }}
-                      className="mac-button-secondary py-1.5 px-3 text-xs flex items-center space-x-1.5"
+                      className="btn-secondary"
                       title="Gerar demonstrativo de fretes em PDF"
                     >
-                      <FileText className="w-3.5 h-3.5 text-blue-400" />
-                      <span>Gerar PDF</span>
+                      Gerar PDF
                     </button>
                   )}
 
                   {mode === 'PENDING' ? (
-                    <button
-                      type="button"
-                      onClick={() => onPayFreight(driverIdentifier)}
-                      className="mac-button-primary"
-                    >
-                      <CheckCircle className="w-3.5 h-3.5" />
-                      <span>Quitar Fretes Pendentes</span>
+                    <button type="button" onClick={() => onPayFreight(driverIdentifier)} className="btn-secondary">
+                      Quitar Fretes Pendentes
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => onRevertFreight(driverIdentifier)}
-                      className="mac-button-secondary"
-                    >
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Reverter Quitação</span>
+                    <button type="button" onClick={() => onRevertFreight(driverIdentifier)} className="btn-secondary">
+                      Reverter Quitação
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Freight Records Table */}
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
+              <div className="overflow-x-auto border-t border-divider-strong">
+                <table className="data-table">
                   <thead>
-                    <tr className="mac-table-header">
-                      <th className="py-2.5 px-3">Data</th>
-                      <th className="py-2.5 px-3">Tipo</th>
-                      <th className="py-2.5 px-3">Produto</th>
-                      <th className="py-2.5 px-3 text-right">Qtd (Ton)</th>
-                      <th className="py-2.5 px-3 text-right">Custo Frete</th>
-                      <th className="py-2.5 px-3 text-center">Status Pagamento</th>
-                      <th className="py-2.5 px-3 text-center">Ação</th>
+                    <tr className="table-head">
+                      <th>Data</th>
+                      <th>Tipo</th>
+                      <th>Produto</th>
+                      <th className="num">Ton</th>
+                      <th className="num">Frete</th>
+                      <th>Status</th>
+                      <th className="center cell-actions">Ação</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--graphite-border-subtle)] text-slate-300">
+                  <tbody>
                     {group.records.map((rec) => {
                       const locked = isLocked(rec.date);
+                      const paid = rec.freightStatus === 'PAID';
                       return (
-                        <tr key={`${rec.type}-${rec.id}`} className="mac-table-row">
-                          <td className="py-2.5 px-3 font-medium text-slate-200 whitespace-nowrap">
-                            <div className="flex items-center space-x-1">
-                              {locked && <Lock className="w-3 h-3 text-amber-400" />}
-                              <span>{formatDateBR(rec.date)}</span>
+                        <tr key={`${rec.type}-${rec.id}`} className="table-row">
+                          <td>
+                            <div className="flex items-center gap-1.5">
+                              {locked && <Lock className="w-3.5 h-3.5 text-fg-secondary" aria-label="Mês trancado" />}
+                              <span className="tabular-nums">{formatDateBR(rec.date)}</span>
                             </div>
                           </td>
-                          <td className="py-2.5 px-3">
-                            <span
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                                rec.type === 'CARGA'
-                                  ? 'bg-amber-950/80 text-amber-300 border border-amber-800'
-                                  : 'bg-blue-950/80 text-blue-300 border border-blue-800'
-                              }`}
-                            >
-                              {rec.type}
-                            </span>
+                          <td>{rec.type === 'CARGA' ? 'Carga' : 'Venda'}</td>
+                          <td><span className="cell-clamp-2" title={rec.product || undefined}>{rec.product}</span></td>
+                          <td className="num">{formatNumber(rec.tons, 2)}</td>
+                          <td className="num">{formatCurrency(rec.freightCost)}</td>
+                          <td>
+                            {paid ? (
+                              <>
+                                Pago
+                                {rec.freightPaidAt && <span className="cell-sub tabular-nums">{formatDateBR(rec.freightPaidAt)}</span>}
+                              </>
+                            ) : (
+                              <span className="inline-flex items-center gap-2">
+                                <span className="status-dot-warning" aria-hidden="true" />
+                                Pendente
+                              </span>
+                            )}
                           </td>
-                          <td className="py-2.5 px-3 text-slate-300">{rec.product}</td>
-                          <td className="py-2.5 px-3 text-right font-semibold text-slate-200 font-mono">{formatNumber(rec.tons, 2)}</td>
-                          <td className="py-2.5 px-3 text-right font-extrabold text-white font-mono">
-                            {formatCurrency(rec.freightCost)}
-                          </td>
-                          <td className="py-2.5 px-3 text-center">
-                            <span
-                              className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold ${
-                                rec.freightStatus === 'PAID'
-                                  ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
-                                  : 'bg-amber-950/80 text-amber-300 border border-amber-800'
-                              }`}
-                            >
-                              {rec.freightStatus === 'PAID'
-                                ? `PAGO (${rec.freightPaidAt ? formatDateBR(rec.freightPaidAt) : 'Sim'})`
-                                : 'PENDENTE'}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3 text-center">
+                          <td className="center cell-actions">
                             <button
                               type="button"
                               disabled={locked}
                               onClick={() => onToggleSingleFreight(rec.type, rec.id)}
-                              className="px-2 py-1 bg-[#1a1d24] hover:bg-[#232832] text-slate-300 border border-[var(--graphite-border-subtle)] rounded-lg text-[11px] font-semibold transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                              className="text-action"
                             >
-                              {mode === 'PAID' ? 'Reverter para Pendente' : 'Alternar Status'}
+                              {mode === 'PAID' ? 'Reverter para pendente' : 'Alternar status'}
                             </button>
                           </td>
                         </tr>
@@ -358,242 +314,168 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
     </div>
   );
 
+  const tabButton = (tab: typeof activeTab, label: string) => (
+    <button
+      type="button"
+      onClick={() => setActiveTab(tab)}
+      className={`segmented-item${activeTab === tab ? ' segmented-item-active' : ''}`}
+    >
+      {label}
+    </button>
+  );
+
   return (
-    <div className="space-y-4">
-      {/* Metrics Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="glass-card p-4 flex items-center space-x-3">
-          <div className="p-2.5 bg-[#232832] text-blue-400 rounded-xl border border-[var(--graphite-border-subtle)]">
-            <DollarSign className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">
-              Total Geral de Fretes
-            </span>
-            <span className="text-lg font-bold text-white font-mono">{formatCurrency(grandTotalFreight)}</span>
-          </div>
+    <div>
+      <TopBarSlot side="start">
+        <div className="segmented floating-surface">
+          {tabButton('FREIGHTS', 'Pendentes')}
+          {tabButton('PAID_FREIGHTS', `Quitados (${openPaidFreightCount})`)}
+          {tabButton('DRIVERS', `Motoristas (${motoristas.length})`)}
         </div>
+      </TopBarSlot>
 
-        <div className="glass-card p-4 flex items-center space-x-3">
-          <div className="p-2.5 bg-[#232832] text-amber-400 rounded-xl border border-[var(--graphite-border-subtle)]">
-            <Clock className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">
-              Fretes Pendentes a Pagar
-            </span>
-            <span className="text-lg font-bold text-amber-400 font-mono">{formatCurrency(grandPendingFreight)}</span>
-          </div>
-        </div>
+      <TopBarSlot side="end">
+        {activeTab === 'DRIVERS' ? (
+          <button type="button" onClick={() => openDriverModal()} className="capsule capsule-primary">
+            Cadastrar Motorista
+          </button>
+        ) : (
+          <input
+            type="search"
+            className="search capsule-search floating-surface"
+            placeholder="Buscar"
+            aria-label="Buscar"
+            value={searchTerm}
+            onChange={(e) => onSearchChange?.(e.target.value)}
+          />
+        )}
+      </TopBarSlot>
 
-        <div className="glass-card p-4 flex items-center space-x-3">
-          <div className="p-2.5 bg-[#232832] text-emerald-400 rounded-xl border border-[var(--graphite-border-subtle)]">
-            <CheckCircle className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">
-              Fretes Quitados / Pagos
-            </span>
-            <span className="text-lg font-bold text-emerald-400 font-mono">{formatCurrency(grandPaidFreight)}</span>
-          </div>
-        </div>
-      </div>
+      <ScreenHeader
+        title="Gestão de Motoristas"
+        stats={[
+          { label: 'Fretes a pagar', value: formatCurrency(grandPendingFreight), size: 'lg' },
+          { label: 'Total de fretes', value: formatCurrency(grandTotalFreight), size: 'md' },
+          { label: 'Fretes quitados', value: formatCurrency(grandPaidFreight), size: 'md' },
+        ]}
+      />
 
-      {/* Tabs */}
-      <div className="flex border-b border-[var(--graphite-border-subtle)] bg-[var(--graphite-surface-1)] rounded-t-2xl px-4 pt-3 space-x-2">
-        <button
-          onClick={() => setActiveTab('FREIGHTS')}
-          className={`px-4 py-2 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 ${
-            activeTab === 'FREIGHTS'
-              ? 'border-[var(--graphite-accent-blue)] text-white'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <DollarSign className="w-4 h-4" />
-          <span>Contas de Frete por Motorista</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('PAID_FREIGHTS')}
-          className={`px-4 py-2 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 ${
-            activeTab === 'PAID_FREIGHTS'
-              ? 'border-[var(--graphite-accent-blue)] text-white'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <CheckCircle className="w-4 h-4" />
-          <span>Fretes Quitados ({openPaidFreightCount})</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('DRIVERS')}
-          className={`px-4 py-2 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 ${
-            activeTab === 'DRIVERS'
-              ? 'border-[var(--graphite-accent-blue)] text-white'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span>Cadastro de Motoristas ({motoristas.length})</span>
-        </button>
-      </div>
-
-      {/* TAB CONTENT: PENDING FREIGHTS BY DRIVER */}
       {activeTab === 'FREIGHTS' && renderFreightGroups(pendingFreightGroups, 'PENDING')}
 
-      {/* TAB CONTENT: SETTLED FREIGHTS BY DRIVER */}
       {activeTab === 'PAID_FREIGHTS' && renderFreightGroups(paidFreightGroups, 'PAID')}
 
-      {/* TAB CONTENT: DRIVER REGISTRATION */}
       {activeTab === 'DRIVERS' && (
-        <div className="glass-card-static overflow-hidden">
-          <div className="p-4 border-b border-[var(--graphite-border-subtle)] flex items-center justify-between">
-            <h2 className="text-sm font-bold text-white flex items-center space-x-2">
-              <Users className="w-4 h-4 text-blue-400" />
-              <span>Motoristas Cadastrados ({motoristas.length})</span>
-            </h2>
-            <button
-              onClick={() => openDriverModal()}
-              className="mac-button-primary"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Cadastrar Motorista</span>
-            </button>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="mac-table-header">
-                  <th className="py-2.5 px-3">Nome Motorista</th>
-                  <th className="py-2.5 px-3">Placa Veículo</th>
-                  <th className="py-2.5 px-3">Telefone</th>
-                  <th className="py-2.5 px-3">Chave Pix</th>
-                  <th className="py-2.5 px-3 text-center">Status</th>
-                  <th className="py-2.5 px-3 text-center">Ações</th>
+        <div className="sheet overflow-x-auto">
+          <table className="data-table">
+            <thead>
+              <tr className="table-head">
+                <th>Nome do motorista</th>
+                <th>Placa do veículo</th>
+                <th>Telefone</th>
+                <th>Chave Pix</th>
+                <th>Status</th>
+                <th className="center cell-actions">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {motoristas.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="cell-empty">
+                    Nenhum motorista cadastrado no sistema.
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--graphite-border-subtle)] text-slate-300">
-                {motoristas.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-500 font-medium">
-                      Nenhum motorista cadastrado no sistema.
-                    </td>
-                  </tr>
-                ) : (
-                  motoristas.map((m) => (
-                    <tr key={m.id} className="mac-table-row">
-                      <td className="py-2.5 px-3 font-semibold text-white">{m.name}</td>
-                      <td className="py-2.5 px-3 font-mono font-bold text-slate-300">{m.licensePlate}</td>
-                      <td className="py-2.5 px-3 text-slate-400">{m.phone || '-'}</td>
-                      <td className="py-2.5 px-3 font-mono text-slate-400">{m.pixKey || '-'}</td>
-                      <td className="py-2.5 px-3 text-center">
-                        <span
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                            m.status === 'INACTIVE' ? 'bg-[#1a1d24] text-slate-400 border border-[var(--graphite-border-subtle)]' : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
-                          }`}
-                        >
-                          {m.status === 'INACTIVE' ? 'INATIVO (Soft Delete)' : 'ATIVO'}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-3 text-center">
-                        <div className="flex items-center justify-center space-x-1">
-                          <button
-                            onClick={() => openDriverModal(m)}
-                            className="p-1 text-slate-400 hover:text-blue-400 hover:bg-[var(--graphite-surface-2)] rounded-md transition-all"
-                            title="Editar motorista"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
+              ) : (
+                motoristas.map((m) => {
+                  const inactive = m.status === 'INACTIVE';
+                  return (
+                    <tr key={m.id} className={`table-row${inactive ? ' text-fg-secondary' : ''}`}>
+                      <td><span className="cell-clamp-2 cell-clamp-wide" title={m.name}>{m.name}</span></td>
+                      <td>{m.licensePlate}</td>
+                      <td className={m.phone ? undefined : 'cell-secondary'}>{m.phone || '-'}</td>
+                      <td className={m.pixKey ? undefined : 'cell-secondary'}>{m.pixKey || '-'}</td>
+                      <td>{inactive ? 'Inativo' : 'Ativo'}</td>
+                      <td className="center cell-actions">
+                        <div className="inline-flex items-center gap-1">
+                          <button type="button" onClick={() => openDriverModal(m)} className="row-action" title="Editar motorista">
+                            <Edit2 className="w-4 h-4" />
                           </button>
-                          <button
-                            onClick={() => onDeleteMotorista(m.id)}
-                            className="p-1 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-md transition-all"
-                            title="Excluir motorista"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
+                          <button type="button" onClick={() => onDeleteMotorista(m.id)} className="row-action" title="Excluir motorista">
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
       )}
 
-      {/* Driver Add/Edit Modal */}
-      {showDriverModal && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#181c23] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[var(--graphite-border-base)] max-h-[90vh] overflow-y-auto my-auto">
-            <h3 className="text-base font-bold text-white mb-4">
-              {editingDriver ? 'Editar Cadastro de Motorista' : 'Cadastrar Novo Motorista'}
-            </h3>
-            <form onSubmit={handleSaveDriverModal} className="space-y-3 text-xs">
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Nome Completo *</label>
-                <input
-                  type="text"
-                  required
-                  value={driverName}
-                  onChange={(e) => setDriverName(e.target.value)}
-                  placeholder="Ex: João da Silva"
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Placa do Veículo *</label>
-                <input
-                  type="text"
-                  required
-                  value={driverPlate}
-                  onChange={(e) => setDriverPlate(e.target.value.toUpperCase())}
-                  placeholder="Ex: ABC-1234 ou ABC1D23"
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] uppercase font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Telefone / WhatsApp</label>
-                <input
-                  type="text"
-                  value={driverPhone}
-                  onChange={(e) => setDriverPhone(e.target.value)}
-                  placeholder="Ex: (42) 99988-7766"
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Chave Pix para Acertos</label>
-                <input
-                  type="text"
-                  value={driverPixKey}
-                  onChange={(e) => setDriverPixKey(e.target.value)}
-                  placeholder="CPF, Telefone, E-mail ou Chave Aleatória"
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-mono"
-                />
-              </div>
-
-              <div className="pt-3 flex items-center justify-end space-x-2 border-t border-[var(--graphite-border-subtle)]">
-                <button
-                  type="button"
-                  onClick={() => setShowDriverModal(false)}
-                  className="mac-button-secondary"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="mac-button-primary"
-                >
-                  Salvar Motorista
-                </button>
-              </div>
-            </form>
+      {showDriverModal && (
+        <Dialog
+          title={editingDriver ? 'Editar cadastro de motorista' : 'Cadastrar novo motorista'}
+          onCancel={() => setShowDriverModal(false)}
+          onSubmit={handleSaveDriverModal}
+          bodyClassName="space-y-4"
+          footer={
+            <>
+              <button type="button" onClick={() => setShowDriverModal(false)} className="btn-secondary">
+                Cancelar
+              </button>
+              <button type="submit" className="btn-primary">
+                Salvar Motorista
+              </button>
+            </>
+          }
+        >
+          <div>
+            <label className="field-label">Nome Completo *</label>
+            <input
+              type="text"
+              required
+              value={driverName}
+              onChange={(e) => setDriverName(e.target.value)}
+              placeholder="Ex: João da Silva"
+              className="field"
+            />
           </div>
-        </div>,
-        document.body
+
+          <div>
+            <label className="field-label">Placa do Veículo *</label>
+            <input
+              type="text"
+              required
+              value={driverPlate}
+              onChange={(e) => setDriverPlate(e.target.value.toUpperCase())}
+              placeholder="Ex: ABC-1234 ou ABC1D23"
+              className="field"
+            />
+          </div>
+
+          <div>
+            <label className="field-label">Telefone / WhatsApp</label>
+            <input
+              type="text"
+              value={driverPhone}
+              onChange={(e) => setDriverPhone(e.target.value)}
+              placeholder="Ex: (42) 99988-7766"
+              className="field"
+            />
+          </div>
+
+          <div>
+            <label className="field-label">Chave Pix para Acertos</label>
+            <input
+              type="text"
+              value={driverPixKey}
+              onChange={(e) => setDriverPixKey(e.target.value)}
+              placeholder="CPF, Telefone, E-mail ou Chave Aleatória"
+              className="field"
+            />
+          </div>
+        </Dialog>
       )}
     </div>
   );

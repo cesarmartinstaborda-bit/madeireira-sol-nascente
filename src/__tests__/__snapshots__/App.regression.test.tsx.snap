@@ -156,9 +156,13 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "checked": false,
       "value": "",
     },
+    {
+      "checked": false,
+      "value": "",
+    },
   ],
-  "html": "6f4e7617ef5bb19f966f77a432d651c27be7b9fd7445388908fba54cfe976c66",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Módulo KlabinControle de Cargas Fornecidas e Depósitos de Adiantamento Klabin S.A.Google DriveSaldo Livre KlabinR$ 800,00CSVSaldo Livre KlabinR$ 800,00Cargas de Madeira (1)Depósitos Klabin (1)Gerar Extrato PDFMódulo Klabin S.A.Registro de Cargas (1)Adicionar CargaDataFornecedorProdutoQtd (Ton)R$/TonValor TotalMotorista / PlacaFreteAbater Saldo?Ações20/08/2026KlabinPinus Teste2,00R$ 100,00R$ 200,00Motorista Teste - ABC-1234R$ 30,00SIM (Abatido)",
+  "html": "9025a6eaa455e8c69e84e8a786ad592b043621f72cec583ef5ea21ba75d8fac0",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesCargas (1)Depósitos (1)Gerar Extrato PDFAdicionar CargaCSVKlabinSaldo livreR$ 800,00Cargas abatidasR$ 200,00Fretes a pagarR$ 75,00DataFornecedorProdutoTonR$/tonTotalMotoristaFreteAbater saldoAções20/08/2026KlabinPinus Teste2,00R$ 100,00R$ 200,00Motorista TesteABC-1234R$ 30,00Sim",
 }
 `;
 
@@ -170,8 +174,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "fd4f1d87b79106576e8ecc12207c9240bd6b1347c4f66e54e70d57a7c422cd21",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Clientes & ProdutosGestão comercial de vendas a terceiros e catálogo de produtosGoogle DriveSaldo Livre KlabinR$ 800,00CSVClientes & Vendas (1)Catálogo de Produtos (1)Módulo Comercial & ProdutosFaturamento Total VendasR$ 300,00Vendas Recebidas / QuitadasR$ 0,00A Receber (Pendentes)R$ 300,00Lançamento de Vendas Diretas (1)Cadastro de Clientes (1)Clientes CadastradosCadastrar ClienteNome / Razão SocialContato / TelefoneObservaçõesAçõesCliente TesteContato Teste-",
+  "html": "814ee67e02fe59bdbce90086623bc21906b3208c8958c492f52c6d7b41988d31",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Cadastrar ClienteSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,00Nome / razão socialContato / telefoneObservaçõesAçõesCliente TesteContato Teste-",
 }
 `;
 
@@ -183,8 +187,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "d396d12715aa6447b5387e10a87f49219b1228b098daf979febdfc2f2942df24",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Configurações e AjustesCópias de segurança, tarifa padrão de frete e auditoriaGoogle DriveSaldo Livre KlabinR$ 800,00Configurações e AjustesCentral de preferências globais, informações institucionais e administração do sistemaPreferências Globais • Persistência SincronizadaEmpresaKlabinFretesCiclosDados & BackupGoogle DriveAplicativoInformações do AplicativoEspecificações técnicas e ambiente de execuçãoNome do SistemaMadeireira Sol NascenteVersão da Aplicaçãov0.0.0Ambiente de ExecuçãoWebArmazenamento LocalDisponívelPreferências de InicializaçãoDefina qual tela deve ser apresentada ao abrir a aplicação neste dispositivoAo abrir o aplicativo:Painel Consolidado (Padrão)Inicia sempre no Dashboard com visão geral dos indicadores operacionais e financeiros.Último módulo utilizadoReabre automaticamente o último módulo visualizado (Klabin, Clientes, Motoristas ou Ajustes).Madeireira Sol NascenteSistema de Gestão Operacional e Controle FinanceiroVersão 0.0.0 • Madeireira V3",
+  "html": "2d6a267ca438177be3fe698ddcb05cf0135f13834c852ec804203b8322c6a149",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesInformações do aplicativoNome do sistemaMadeireira Sol NascenteVersão da aplicaçãov0.0.0Ambiente de execuçãoWebArmazenamento localDisponívelPreferências de inicializaçãoAo abrir o aplicativo:Defina qual tela deve ser apresentada ao abrir a aplicação neste dispositivoPainel Consolidado (padrão)Inicia sempre no Dashboard com visão geral dos indicadores operacionais e financeiros.Último módulo utilizadoReabre automaticamente o último módulo visualizado (Klabin, Clientes, Motoristas ou Ajustes).Madeireira Sol Nascente · Sistema de gestão operacional e controle financeiro · Versão 0.0.0 • Madeireira V3",
 }
 `;
 
@@ -204,12 +208,12 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "2026",
     },
   ],
-  "html": "85160e3f1eee01a9d878f71e90092488fc573b9ad2da34f46660b236e0a896a5",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Configurações e AjustesCópias de segurança, tarifa padrão de frete e auditoriaGoogle DriveSaldo Livre KlabinR$ 800,00Configurações e AjustesCentral de preferências globais, informações institucionais e administração do sistemaPreferências Globais • Persistência SincronizadaEmpresaKlabinFretesCiclosDados & BackupGoogle DriveAplicativoAdministração de Fechamento de CicloBloqueie períodos mensais para impedir inclusões, edições ou exclusões acidentaisSelecionar PeríodoEscolha o mês e ano para consultar o estado ou alterar o fechamentoABERTOMêsJaneiroFevereiroMarçoAbrilMaioJunhoJulhoAgostoSetembroOutubroNovembroDezembroAno2024202520262027202820292030Fechar cicloPeríodos Fechados0Nenhum ciclo fechado no momento. Todos os períodos estão abertos para lançamento.O que acontece ao fechar um ciclo mensal?O fechamento bloqueia a criação, edição e exclusão de Cargas, Depósitos Klabin, Vendas e quitação de Fretes pertencentes àquele mês. Cadastros de Clientes, Produtos e Motoristas continuam disponíveis. O estado de fechamento é sincronizado para todos os dispositivos.",
+  "html": "6eecae39efeefce4c716dd67a27e0854686b258ab395694b7c704c073a2fc992",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesFechamento de cicloSelecionar períodoEscolha o mês e ano para consultar o estado ou alterar o fechamentoAbertoMêsJaneiroFevereiroMarçoAbrilMaioJunhoJulhoAgostoSetembroOutubroNovembroDezembroAno2024202520262027202820292030Fechar cicloPeríodos fechados (0)Nenhum ciclo fechado no momento. Todos os períodos estão abertos para lançamento.O que acontece ao fechar um ciclo mensal?O fechamento bloqueia a criação, edição e exclusão de Cargas, Depósitos Klabin, Vendas e quitação de Fretes pertencentes àquele mês. Cadastros de Clientes, Produtos e Motoristas continuam disponíveis. O estado de fechamento é sincronizado para todos os dispositivos.",
 }
 `;
 
-exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas as telas e subabas > config Dados & Backup 1`] = `
+exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas as telas e subabas > config Dados & backup 1`] = `
 {
   "fields": [
     {
@@ -221,8 +225,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "a8217db3fb300c3a3ca9e3770413d21bad0dcd17e170f528f66079ee8c36607c",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Configurações e AjustesCópias de segurança, tarifa padrão de frete e auditoriaGoogle DriveSaldo Livre KlabinR$ 800,00Configurações e AjustesCentral de preferências globais, informações institucionais e administração do sistemaPreferências Globais • Persistência SincronizadaEmpresaKlabinFretesCiclosDados & BackupGoogle DriveAplicativoSincronização de DadosEstado do serviço de persistência e banco remotoTestar conexãoFirebase FirestoreNão configuradoA aplicação está funcionando com armazenamento local neste dispositivo.Estado da SincronizaçãoNão configuradoOperando em modo local seguro neste navegador.Última SincronizaçãoAinda não sincronizadoRegistro da última comunicação confirmada com o servidor.Backups Automáticos0 / 5Histórico rotativo de cópias de segurança locais salvas automaticamenteCriar backup agoraExportar backup atualNenhum backup automático registrado até o momento.Importação e Restauração de ArquivoCarregue um arquivo JSON de backup gerado anteriormente para restaurar a base de dadosSelecione um arquivo de backup em formato JSON (.json)Antes da restauração, o sistema validará o conteúdo do arquivo e apresentará o resumo completo das coleções contidas.Selecionar arquivo JSON",
+  "html": "27c913c946227f69b1fb468b4795a4109a0fb5b88e074d470e924c61d010b6c1",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesSincronização de dadosTestar conexãoFirebase FirestoreA aplicação está funcionando com armazenamento local neste dispositivo.Não configuradoEstado da sincronizaçãoOperando em modo local seguro neste navegador.Não configuradoÚltima sincronizaçãoRegistro da última comunicação confirmada com o servidor.Ainda não sincronizadoBackups automáticos (0 / 5)Criar backup agoraExportar backup atualNenhum backup automático registrado até o momento.Importação e restauração de arquivoSelecione um arquivo de backup em formato JSON (.json)Antes da restauração, o sistema validará o conteúdo do arquivo e apresentará o resumo completo das coleções contidas.Selecionar arquivo JSON",
 }
 `;
 
@@ -238,21 +242,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "15,00",
     },
   ],
-  "html": "805a032f11e52a087cd63e49c28c1193354c8eaeb376dc6239c5761d31e22591",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Configurações e AjustesCópias de segurança, tarifa padrão de frete e auditoriaGoogle DriveSaldo Livre KlabinR$ 800,00Configurações e AjustesCentral de preferências globais, informações institucionais e administração do sistemaPreferências Globais • Persistência SincronizadaEmpresaKlabinFretesCiclosDados & BackupGoogle DriveAplicativoTarifa AtualR$ 15,00 / tonValor base para novos lançamentosMotoristas Ativos1Disponíveis para fretesMotoristas Inativos0Histórico preservadoConfigurações e Tarifas de FretePreferências globais aplicadas na criação de novos registrosValor padrão do frete por tonelada (R$)Utilizado para o cálculo automático do custo de frete (Quantidade em Toneladas × Tarifa) ao selecionar frete a pagar em novos registros.R$Preferências para novos lançamentosFrete a pagar por padrão em novas VendasQuando ativo, o campo "Frete a Pagar" iniciará marcado como SIM ao abrir o formulário de Nova Venda.Esta opção define apenas o estado inicial ao cadastrar novos registros.Registros e fretes já lançados continuam com os valores salvos. A gestão operacional e a quitação de fretes continuam disponíveis em Gestão de Motoristas → Fretes.Salvar alterações",
-}
-`;
-
-exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas as telas e subabas > config Google Drive 1`] = `
-{
-  "fields": [
-    {
-      "checked": false,
-      "value": "",
-    },
-  ],
-  "html": "14dd1c2bbf6b4e935c36f75109c3cbda0248d9cf919b673bb593bf4269627125",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Configurações e AjustesCópias de segurança, tarifa padrão de frete e auditoriaGoogle DriveSaldo Livre KlabinR$ 800,00Configurações e AjustesCentral de preferências globais, informações institucionais e administração do sistemaPreferências Globais • Persistência SincronizadaEmpresaKlabinFretesCiclosDados & BackupGoogle DriveAplicativoIntegração Google DriveOficial Google WorkspaceArmazenamento em nuvem de alta segurança. Salve backups automáticos e manuais em JSON, exporte planilhas CSV consolidadas e anexe comprovantes e documentos fiscais na sua pasta dedicada do Google Drive.Conectar Google DriveConecte sua Conta Google DriveVincule sua conta para criar cópias de segurança criptografadas em nuvem, exportar relatórios diretamente para planilhas e gerenciar recibos fiscais com total comodidade e segurança.Fazer Login com o Google",
+  "html": "5edc0a42de3d24f2f7e006a978010568d1cfd4d8424c2aa6e4812ce8d27cc6b4",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesConfigurações e tarifas de freteTarifa atualR$ 15,00 / tonMotoristas ativos1Motoristas inativos0Valor padrão do frete por tonelada (R$)Utilizado para o cálculo automático do custo de frete (Quantidade em Toneladas × Tarifa) ao selecionar frete a pagar em novos registros.R$Preferências para novos lançamentosFrete a pagar por padrão em novas vendasQuando ativo, o campo "Frete desta Venda" iniciará marcado como "Sim (frete a pagar)" ao abrir o formulário "Lançar nova venda".Esta opção define apenas o estado inicial ao cadastrar novos registros.Registros e fretes já lançados continuam com os valores salvos. A gestão operacional e a quitação de fretes continuam disponíveis em Gestão de Motoristas → Pendentes.Salvar alterações",
 }
 `;
 
@@ -264,8 +255,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "97d1299f303f1b213a20b8b0541c3106163303d5d765eeb8d4b1708f39732525",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Configurações e AjustesCópias de segurança, tarifa padrão de frete e auditoriaGoogle DriveSaldo Livre KlabinR$ 800,00Configurações e AjustesCentral de preferências globais, informações institucionais e administração do sistemaPreferências Globais • Persistência SincronizadaEmpresaKlabinFretesCiclosDados & BackupGoogle DriveAplicativoSaldo Livre KlabinIndicador derivado em tempo realSomente Leitura • Calculado AutomaticamenteR$ 800,00O Saldo Livre Klabin é calculado automaticamente a partir dos depósitos e das cargas abatidas.Preferências para novas cargasComportamento padrão inicial ao criar novos registros de cargasAbater novas cargas do Saldo Klabin por padrãoQuando ativo, o campo "Abater do Saldo Klabin" iniciará marcado como SIM ao abrir o formulário de Nova Carga.Esta opção define apenas o estado inicial de novas cargas.Cargas já cadastradas não são alteradas. Ao editar uma carga existente, o valor salvo naquela carga será sempre preservado.Salvar alterações",
+  "html": "3925354c2632525572f94a6187c49f8b42e4ea62e88129501e3c195af119c2b2",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesSaldo KlabinSaldo livreCalculado automaticamente a partir dos depósitos e das cargas abatidas.R$ 800,00Preferências para novas cargasAbater novas cargas do saldo Klabin por padrãoQuando ativo, o campo "Abater do Saldo Klabin?" iniciará marcado como "SIM (Diminui o Saldo Klabin)" ao abrir o formulário "Nova carga de madeira".Esta opção define apenas o estado inicial de novas cargas.Cargas já cadastradas não são alteradas. Ao editar uma carga existente, o valor salvo naquela carga será sempre preservado.Salvar alterações",
 }
 `;
 
@@ -277,8 +268,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "75b4823a85b4d9ed77377bc3f4a49cb9ad368214498aadcf4237eec681042e11",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Painel ConsolidadoVisão unificada de saldos, cargas, fretes e movimentaçõesGoogle DriveSaldo Livre KlabinR$ 800,00Saldo Operacional Livre KlabinR$ 800,00Total Depósitos (R$ 1.000,00) − Total Cargas Abatidas (R$ 200,00)Módulo KlabinClientes & VendasVolume Florestal2,00 Ton1 cargas lançadasTotal de CargasR$ 200,00Abatido: R$ 200,00Depósitos KlabinR$ 1.000,001 adiantamentos creditadosFretes a PagarR$ 75,00Quitados: R$ 0,00Visão IntegradaDemonstrativo de CaixaVolumes por MadeiraConsolidação Operacional & FinanceiraFechamento de CompetênciasBloqueie meses encerrados para proteger lançamentos de cargas e depósitos contra alterações.setembro de 2026Abertoagosto de 2026AbertoÚltimas Movimentações OperacionaisVenda Direta: Cliente TestePinus Teste (3 un/ton)R$ 300,0022/08/2026Depósito / Adiantamento KlabinDepósito de testeR$ 1.000,0021/08/2026Carga: Klabin (Pinus Teste)2,00 Ton - NF S/NR$ 200,0020/08/2026",
+  "html": "983d526b03f3d8f73b90c53a0262f3ce8e6c929ff588cf5708e8df2d19bc56d0",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVisão integradaDemonstrativo de caixaVolumes por madeiraClientes & ProdutosKlabinPainel ConsolidadoSaldo livreR$ 800,00KlabinDepósitosR$ 1.000,00Total de cargasR$ 200,00AbatidoR$ 200,00FretesFretes a pagarR$ 75,00Fretes quitadosR$ 0,00VolumeVolume florestal2,00 TonCargas lançadas11 adiantamentos creditadosFechamento de competênciasBloqueie meses encerrados para proteger lançamentos de cargas e depósitos contra alterações.setembro de 2026Abertoagosto de 2026AbertoÚltimas movimentações operacionaisVenda Direta: Cliente TestePinus Teste (3 un/ton)R$ 300,0022/08/2026Depósito / Adiantamento KlabinDepósito de testeR$ 1.000,0021/08/2026Carga: Klabin (Pinus Teste)2,00 Ton - NF S/NR$ 200,0020/08/2026",
 }
 `;
 
@@ -289,9 +280,13 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "checked": false,
       "value": "",
     },
+    {
+      "checked": false,
+      "value": "",
+    },
   ],
-  "html": "18ef1d620228bf4f75b1621333233cc1375088efe8bbc27f964c69eb81c924c5",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Módulo KlabinControle de Cargas Fornecidas e Depósitos de Adiantamento Klabin S.A.Google DriveSaldo Livre KlabinR$ 800,00CSVSaldo Livre KlabinR$ 800,00Cargas de Madeira (1)Depósitos Klabin (1)Gerar Extrato PDFMódulo Klabin S.A.Total Depósitos e Adiantamentos RecebidosR$ 1.000,00Depósitos Klabin (1)Novo DepósitoDataValor do DepósitoObservações / ComprovanteAções21/08/2026R$ 1.000,00Depósito de teste",
+  "html": "1b7d827dd7a60c4e743dfe4a5934fe6fa43205e1c0c302e4e67f3172b69a2cbf",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesCargas (1)Depósitos (1)Gerar Extrato PDFNovo DepósitoCSVKlabinSaldo livreR$ 800,00Total depósitosR$ 1.000,00Cargas abatidasR$ 200,00DataValor do depósitoObservações / comprovanteAções21/08/2026R$ 1.000,00Depósito de teste",
 }
 `;
 
@@ -323,8 +318,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "PR",
     },
   ],
-  "html": "20ea8df9ea866f30ccbf5267abba4d1a91095bf16dd256815eeb318a755cc4d5",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Configurações e AjustesCópias de segurança, tarifa padrão de frete e auditoriaGoogle DriveSaldo Livre KlabinR$ 800,00Configurações e AjustesCentral de preferências globais, informações institucionais e administração do sistemaPreferências Globais • Persistência SincronizadaEmpresaKlabinFretesCiclosDados & BackupGoogle DriveAplicativoIdentidade Visual da EmpresaLogotipo exibido no cabeçalho e na navegação lateralPadrãoEnviar imagem da logoFormatos aceitos: PNG, JPG ou WEBP. Tamanho máximo recomendado: 2MB.Dados da EmpresaInformações cadastrais e institucionaisNome da Empresa / Razão Social *CNPJ (opcional)Cidade (opcional)UFACALAPAMBACEDFESGOMAMTMSMGPAPBPRPEPIRJRNRSRORRSCSPSETOSalvar alterações",
+  "html": "5713c909c8e93fb3433cd3485f34bafde2165a6dcc28b938d6650ff4bc41fef0",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesIdentidade visual da empresaPadrãoLogotipoLogotipo exibido no cabeçalho e na navegação lateral.Formatos aceitos: PNG, JPG ou WEBP. Tamanho máximo recomendado: 2MB.Enviar imagem da logoDados da empresaNome da empresa / razão social *CNPJ (opcional)Cidade (opcional)UFACALAPAMBACEDFESGOMAMTMSMGPAPBPRPEPIRJRNRSRORRSCSPSETOSalvar alterações",
 }
 `;
 
@@ -335,9 +330,13 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "checked": false,
       "value": "",
     },
+    {
+      "checked": false,
+      "value": "",
+    },
   ],
-  "html": "2e2c09f79117b9d570ae9812b84885e0b1e35e5e1d648bdab0ebe7d005619d04",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Gestão de MotoristasControle de fretes a pagar, quitações e cadastro de veículosGoogle DriveSaldo Livre KlabinR$ 800,00CSVTotal Geral de FretesR$ 75,00Fretes Pendentes a PagarR$ 75,00Fretes Quitados / PagosR$ 0,00Contas de Frete por MotoristaFretes Quitados (0)Cadastro de Motoristas (1)Motorista Teste / ABC-1234PendenteR$ 75,00Gerar PDFQuitar Fretes PendentesDataTipoProdutoQtd (Ton)Custo FreteStatus PagamentoAção22/08/2026VENDAPinus Teste3,00R$ 45,00PENDENTEAlternar Status20/08/2026CARGAPinus Teste2,00R$ 30,00PENDENTEAlternar Status",
+  "html": "5a579cf945774ac3b7b3eac0570a6f3096ecd282353b24137119f500334129c8",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesPendentesQuitados (0)Motoristas (1)Saldo Livre KlabinR$ 800,00CSVGestão de MotoristasFretes a pagarR$ 75,00Total de fretesR$ 75,00Fretes quitadosR$ 0,00Motorista Teste / ABC-1234PendenteR$ 75,00Gerar PDFQuitar Fretes PendentesDataTipoProdutoTonFreteStatusAção22/08/2026VendaPinus Teste3,00R$ 45,00PendenteAlternar status20/08/2026CargaPinus Teste2,00R$ 30,00PendenteAlternar status",
 }
 `;
 
@@ -348,9 +347,13 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "checked": false,
       "value": "",
     },
+    {
+      "checked": false,
+      "value": "",
+    },
   ],
-  "html": "2f18b6865714a03e4793e8627e0f07e9ac844a0efdd1e8a9f80f38d287c0e57b",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Clientes & ProdutosGestão comercial de vendas a terceiros e catálogo de produtosGoogle DriveSaldo Livre KlabinR$ 800,00CSVClientes & Vendas (1)Catálogo de Produtos (1)Módulo Comercial & ProdutosCatálogo de Produtos (1)Novo ProdutoNome do ProdutoUnidade de MedidaPreço Referência (R$)StatusAçõesPinus TestetonR$ 100,00ATIVO",
+  "html": "8f31999cb68a5f469753e0960ba2e9bba8f6f17fb4900440246aef2a8cadba63",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Novo ProdutoSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosProdutoUnidadePreço de referênciaStatusAçõesPinus TestetonR$ 100,00Ativo",
 }
 `;
 
@@ -366,8 +369,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "dccdfe4162b7f341ab9041655f60f4917026b25bd51c87aa8fa9c6f4273d84cf",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Clientes & ProdutosGestão comercial de vendas a terceiros e catálogo de produtosGoogle DriveSaldo Livre KlabinR$ 800,00CSVClientes & Vendas (1)Catálogo de Produtos (1)Módulo Comercial & ProdutosFaturamento Total VendasR$ 300,00Vendas Recebidas / QuitadasR$ 0,00A Receber (Pendentes)R$ 300,00Lançamento de Vendas Diretas (1)Cadastro de Clientes (1)Pendentes (1)Quitadas (0)Nova Venda1 cliente com valores a receberRecolher TodosCliente TesteContato Teste1 venda pendenteTotal a Receber:R$ 300,00Gerar PDFDataProdutoQtdPreço Un.Valor TotalFreteStatus / CobrançaAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00 (Pend.)PENDENTE (Quitar)",
+  "html": "9c570acea3ba4cd819551a21786f672aff2224ed4385a9f49f77fca070f036eb",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher todosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitar",
 }
 `;
 
@@ -383,8 +386,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "be1dfcf96c3fcb68ac6f1cc5a8b5f0446528eddab79bef0dc5eadc43dc3dc576",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Clientes & ProdutosGestão comercial de vendas a terceiros e catálogo de produtosGoogle DriveSaldo Livre KlabinR$ 800,00CSVClientes & Vendas (1)Catálogo de Produtos (1)Módulo Comercial & ProdutosFaturamento Total VendasR$ 300,00Vendas Recebidas / QuitadasR$ 0,00A Receber (Pendentes)R$ 300,00Lançamento de Vendas Diretas (1)Cadastro de Clientes (1)Pendentes (1)Quitadas (0)Nova VendaNenhuma venda quitada.",
+  "html": "490afb21ecdd08d67593d9d1ed9df59ee5c70d90126d2076a663edb2b7205444",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,00Nenhuma venda quitada.",
 }
 `;
 
@@ -408,8 +411,8 @@ exports[`App — contratos entre abas > preserva modais e rascunhos de configura
       "value": "",
     },
   ],
-  "html": "2f6e109279946e3841b22cacfe413ebd519d6881535608ebf275d2b808a57355",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Clientes & ProdutosGestão comercial de vendas a terceiros e catálogo de produtosGoogle DriveSaldo Livre KlabinR$ 800,00CSVClientes & Vendas (1)Catálogo de Produtos (1)Módulo Comercial & ProdutosFaturamento Total VendasR$ 300,00Vendas Recebidas / QuitadasR$ 0,00A Receber (Pendentes)R$ 300,00Lançamento de Vendas Diretas (1)Cadastro de Clientes (1)Clientes CadastradosCadastrar ClienteNome / Razão SocialContato / TelefoneObservaçõesAçõesCliente TesteContato Teste-Cadastrar Novo ClienteNome / Razão Social *Contato / TelefoneObservaçõesCancelarSalvar Cliente",
+  "html": "a1b0fc3f1487368ab5197d4817b678a5b0187ebb902ccce9f47e9c6a6534106e",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Cadastrar ClienteSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,00Nome / razão socialContato / telefoneObservaçõesAçõesCliente TesteContato Teste-Cadastrar novo clienteNome / Razão Social *Contato / TelefoneObservaçõesCancelarSalvar Cliente",
 }
 `;
 
@@ -453,7 +456,7 @@ exports[`App — contratos entre abas > preserva modais e rascunhos de configura
       "value": "",
     },
   ],
-  "html": "2d1e219a0aba6be5fbe00cbd8c87855e19b5e3a77a90a6df4905f41792263380",
-  "text": "LogoMadeireira Sol NascenteSistema de GestãoMódulos PrincipaisPainel ConsolidadoVisão Geral & IndicadoresKlabinCargas & Depósitos2Mão de ObraToneladas & QuitaçãoClientes & ProdutosVendas & Catálogo2Gestão de MotoristasFretes & Cadastro1HistóricoCompetências EncerradasConfigurações e AjustesBackups & SistemaMadeireira Sol Nascente/Clientes & ProdutosGestão comercial de vendas a terceiros e catálogo de produtosGoogle DriveSaldo Livre KlabinR$ 800,00CSVClientes & Vendas (1)Catálogo de Produtos (1)Módulo Comercial & ProdutosFaturamento Total VendasR$ 300,00Vendas Recebidas / QuitadasR$ 0,00A Receber (Pendentes)R$ 300,00Lançamento de Vendas Diretas (1)Cadastro de Clientes (1)Pendentes (1)Quitadas (0)Nova Venda1 cliente com valores a receberRecolher TodosCliente TesteContato Teste1 venda pendenteTotal a Receber:R$ 300,00Gerar PDFDataProdutoQtdPreço Un.Valor TotalFreteStatus / CobrançaAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00 (Pend.)PENDENTE (Quitar)Lançar Nova VendaData da Venda *Cliente *Cliente TesteProduto Vendido *Pinus Teste  — R$ 100/tonQuantidade *Preço Unitário (R$) *Total da Venda (Qtd × Preço):R$ 100,00Frete desta VendaNÃO (Sem Frete)SIM (Frete a Pagar)ObservaçõesCancelarSalvar Venda",
+  "html": "42f048a9a9f6f2b4fcffaf8a6753e8fd56ae69aa47514aacd59bf50372b96ff4",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher todosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitarLançar nova vendaData da Venda *Cliente *Cliente TesteProduto Vendido *Pinus Teste  — R$ 100/tonQuantidade *Preço Unitário (R$) *Total da Venda (Qtd × Preço):R$ 100,00Frete desta VendaNão (sem frete)Sim (frete a pagar)ObservaçõesCancelarSalvar Venda",
 }
 `;

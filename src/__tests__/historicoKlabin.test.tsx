@@ -65,9 +65,9 @@ describe('Histórico — separação por competência do módulo Klabin', () => 
 
     // Antes de trancar: registros e contadores no Klabin, Histórico vazio.
     navigate(/^Klabin/);
-    expect(screen.getByText('Registro de Cargas (1)')).toBeTruthy();
-    click(/Depósitos Klabin/);
-    expect(screen.getAllByText('Depósitos Klabin (1)').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Cargas (1)' })).toBeTruthy();
+    click(/^Depósitos \(/);
+    expect(screen.getByRole('button', { name: 'Depósitos (1)' })).toBeTruthy();
     expect(within(document.querySelector('aside')!).getByRole('button', { name: /^Klabin/ }).textContent).toContain('2');
     expect(within(document.querySelector('aside')!).getByRole('button', { name: /^Histórico/ }).textContent).not.toMatch(/Histórico.*[1-9]/);
 
@@ -81,17 +81,17 @@ describe('Histórico — separação por competência do módulo Klabin', () => 
     // (a subaba permanece em Depósitos, herdada da navegação anterior ao módulo.)
     navigate(/^Klabin/);
     expect(screen.getByText('Nenhum depósito cadastrado.')).toBeTruthy();
-    click(/Cargas de Madeira/);
+    click(/^Cargas \(/);
     expect(screen.getByText('Nenhuma carga encontrada.')).toBeTruthy();
     expect(within(document.querySelector('aside')!).getByRole('button', { name: /^Klabin/ }).textContent).not.toMatch(/[1-9]/);
 
     // Histórico agora lista a competência fechada com os totais corretos.
     navigate(/^Histórico/);
     expect(within(document.querySelector('aside')!).getByRole('button', { name: /^Histórico/ }).textContent).toContain('2');
-    const card = screen.getByText('Agosto de 2026').closest('button')!;
+    const card = screen.getByText('Agosto de 2026').closest('tr')!;
     expect(within(card).getByText('R$ 800,00')).toBeTruthy(); // saldo da competência: 1000 depósito - 200 abatido
     fireEvent.click(card);
-    expect(screen.getByText('Registro de Cargas (1)')).toBeTruthy();
+    expect(screen.getByText('Registro de cargas (1)')).toBeTruthy();
     expect(screen.getAllByText('Depósitos Klabin (1)').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Adicionar Carga' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Novo Depósito' })).toBeNull();
@@ -108,7 +108,7 @@ describe('Histórico — separação por competência do módulo Klabin', () => 
     // Destranca o mês: os registros voltam automaticamente para o Klabin.
     toggleAugustCycle('Reabrir ciclo');
     navigate(/^Klabin/);
-    expect(screen.getByText('Registro de Cargas (1)')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cargas (1)' })).toBeTruthy();
     expect(within(document.querySelector('aside')!).getByRole('button', { name: /^Klabin/ }).textContent).toContain('2');
     navigate(/^Histórico/);
     expect(screen.getByText(/Nenhuma competência encerrada/)).toBeTruthy();

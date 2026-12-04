@@ -5,7 +5,9 @@ import { TableDepositos } from './TableDepositos';
 import { formatBRL, formatMonthYearBR } from '../utils/formatters';
 import { calcKlabinBalance } from '../utils/klabinBalance';
 import { generateKlabinStatementPdf } from '../utils/pdfGenerator';
-import { Archive, ArrowLeft, Building2, ChevronRight, FileText, Truck } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { TopBarSlot } from './shell/TopBar';
+import { ScreenHeader } from './shell/ScreenHeader';
 
 interface HistoricoDashboardProps {
   /** Cargas already restricted to closed competencies (appSettings.cycles.lockedMonths). */
@@ -79,30 +81,28 @@ export const HistoricoDashboard: React.FC<HistoricoDashboardProps> = ({
   if (selected) {
     return (
       <div className="space-y-6">
-        <div className="flex items-center justify-between border-b border-[var(--graphite-border-subtle)] pb-4">
+        <TopBarSlot side="end">
           <button
-            onClick={() => setSelectedMonth(null)}
-            className="mac-button-secondary py-1.5 px-3 text-xs flex items-center space-x-1.5"
+            type="button"
+            onClick={() => handleGenerateCompetencyPdf(selected)}
+            className="capsule floating-surface"
+            title="Gerar Extrato da Competência em PDF"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Voltar ao Histórico</span>
+            Gerar PDF da Competência
           </button>
+        </TopBarSlot>
 
-          <div className="flex items-center space-x-3">
-            <button
-              type="button"
-              onClick={() => handleGenerateCompetencyPdf(selected)}
-              className="mac-button-secondary py-1.5 px-3 text-xs flex items-center space-x-1.5"
-              title="Gerar Extrato da Competência em PDF"
-            >
-              <FileText className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Gerar PDF da Competência</span>
+        <ScreenHeader
+          before={
+            <button type="button" onClick={() => setSelectedMonth(null)} className="text-action inline-flex items-center gap-1.5">
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              Voltar ao Histórico
             </button>
-            <div className="hidden sm:block text-xs text-[var(--graphite-text-secondary)] font-medium capitalize">
-              {formatMonthYearBR(selected.monthKey)} · Competência Encerrada
-            </div>
-          </div>
-        </div>
+          }
+          title={formatMonthYearBR(selected.monthKey)}
+          subtitle="Competência encerrada"
+          stats={[{ label: 'Saldo da competência', value: formatBRL(selected.saldo), size: 'lg' }]}
+        />
 
         <TableCargas
           records={selected.cargas}
@@ -133,57 +133,46 @@ export const HistoricoDashboard: React.FC<HistoricoDashboardProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between border-b border-[var(--graphite-border-subtle)] pb-4">
-        <div className="flex items-center space-x-2 text-white font-bold text-sm">
-          <Archive className="w-4 h-4 text-amber-400" />
-          <span>Histórico de Competências Encerradas</span>
-        </div>
-        <div className="hidden sm:block text-xs text-[var(--graphite-text-secondary)] font-medium">
-          Módulo Klabin S.A.
-        </div>
-      </div>
+      <ScreenHeader title="Histórico" />
 
       {competencies.length === 0 ? (
-        <div className="glass-card-static p-10 text-center text-slate-500 text-xs font-medium">
+        <div className="sheet p-12 text-center text-fg-secondary">
           Nenhuma competência encerrada até o momento. Tranque um mês em Configurações → Ciclos
           para movê-lo automaticamente para o Histórico.
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {competencies.map((c) => (
-            <button
-              key={c.monthKey}
-              onClick={() => setSelectedMonth(c.monthKey)}
-              className="glass-card p-4 text-left hover:border-[var(--graphite-border-base)] transition-all"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-bold text-white capitalize">{formatMonthYearBR(c.monthKey)}</span>
-                <ChevronRight className="w-4 h-4 text-slate-500" />
-              </div>
-              <div className="space-y-1.5 text-[11px] text-slate-400">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center space-x-1.5">
-                    <Truck className="w-3 h-3" />
-                    <span>Cargas</span>
-                  </span>
-                  <span className="font-mono text-slate-200">{c.cargas.length}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center space-x-1.5">
-                    <Building2 className="w-3 h-3" />
-                    <span>Depósitos</span>
-                  </span>
-                  <span className="font-mono text-slate-200">{c.depositos.length}</span>
-                </div>
-                <div className="flex items-center justify-between pt-1.5 border-t border-[var(--graphite-border-subtle)] mt-1.5">
-                  <span className="font-semibold text-slate-300">Saldo da Competência</span>
-                  <span className={`font-mono font-bold ${c.saldo >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    {formatBRL(c.saldo)}
-                  </span>
-                </div>
-              </div>
-            </button>
-          ))}
+        <div className="sheet overflow-x-auto">
+          <table className="data-table">
+            <thead>
+              <tr className="table-head">
+                <th>Competência</th>
+                <th className="num">Cargas</th>
+                <th className="num">Depósitos</th>
+                <th className="num">Saldo da competência</th>
+              </tr>
+            </thead>
+            <tbody>
+              {competencies.map((c) => (
+                <tr key={c.monthKey} className="table-row cursor-pointer" onClick={() => setSelectedMonth(c.monthKey)}>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedMonth(c.monthKey);
+                      }}
+                      className="text-action text-fg capitalize"
+                    >
+                      {formatMonthYearBR(c.monthKey)}
+                    </button>
+                  </td>
+                  <td className="num">{c.cargas.length}</td>
+                  <td className="num">{c.depositos.length}</td>
+                  <td className="num">{formatBRL(c.saldo)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

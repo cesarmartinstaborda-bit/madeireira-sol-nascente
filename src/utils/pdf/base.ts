@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import { AppSettings } from '../../types';
 import { formatCNPJ } from '../formatters';
 import { autoUploadPdfToDrive } from '../googleDrive';
+import { GOOGLE_DRIVE_PDF_AUTOUPLOAD } from '../../config/hiddenFeatures';
 import { COMPANY_PDF_LOGO, registerPdfFonts, renderBrandFooter, renderBrandHeader } from '../pdfVisualStyle';
 
 export interface CompanyPdfData {
@@ -114,6 +115,10 @@ export function finalizePdfAndDownload(
   renderBrandFooter(doc, companyName);
 
   doc.save(filename);
+
+  // OCULTO-GOOGLE-DRIVE: cópia automática ao Drive desligada; com a sessão
+  // restaurada ela ainda dispararia. O download local acima não muda.
+  if (!GOOGLE_DRIVE_PDF_AUTOUPLOAD) return;
 
   try {
     const blob = doc.output('blob');

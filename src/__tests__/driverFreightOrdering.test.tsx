@@ -46,7 +46,7 @@ const venda = (id: string, date: string, extra: Record<string, unknown> = {}) =>
 const cards = () =>
   screen.getAllByRole('heading', { level: 3 }).map((heading) => ({
     nome: heading.textContent ?? '',
-    card: heading.closest('.glass-card-static') as HTMLElement,
+    card: heading.closest('.sheet') as HTMLElement,
   }));
 
 /** Freight dates of one block, read from the first cell of each row. */

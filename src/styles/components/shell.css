@@ -1,0 +1,237 @@
+/*
+ * Casca do app: janela, área que rola, menu lateral flutuante, faixa superior
+ * de cápsulas e superfície flutuante. Importado depois de base.css.
+ */
+@layer components {
+  /* ---------- Casca do app ---------- */
+
+  /*
+   * Material único do menu e das cápsulas. Hoje é branco sólido; a etapa do
+   * vidro troca só esta regra. Fica depois de .search e .segmented para o
+   * background-color daqui prevalecer quando as classes se combinam.
+   */
+  .floating-surface {
+    background-color: var(--ds-floating-bg);
+  }
+
+  /* A janela não rola; só .app-content rola */
+  .app-shell {
+    height: 100vh;
+    overflow: hidden;
+    color: var(--ds-text-primary);
+  }
+
+  .app-main {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-width: 0;
+    margin-left: var(--ds-content-left);
+    margin-right: var(--ds-content-right);
+  }
+
+  .app-content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin-top: var(--ds-shell-gap);
+    padding-bottom: var(--ds-content-bottom);
+  }
+
+  /* Menu lateral flutuante, fixo */
+  .sidebar {
+    position: fixed;
+    top: var(--ds-shell-gap);
+    bottom: var(--ds-shell-gap);
+    left: var(--ds-shell-gap);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    width: var(--ds-sidebar-width);
+    padding: var(--ds-sidebar-pad-y) var(--ds-sidebar-pad-x);
+    border-radius: var(--ds-radius-sidebar);
+    overflow-y: auto;
+    user-select: none;
+  }
+
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-nav-icon-gap);
+    min-width: 0;
+    padding: 0 var(--ds-nav-pad-x);
+    margin-bottom: var(--ds-space-6);
+  }
+
+  .sidebar-brand-logo {
+    flex-shrink: 0;
+    width: var(--ds-logo-size);
+    height: var(--ds-logo-size);
+    object-fit: contain;
+    cursor: pointer;
+  }
+
+  .sidebar-brand-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ds-text-primary);
+    font-size: var(--ds-text-brand);
+    font-weight: var(--ds-weight-semibold);
+    letter-spacing: var(--ds-tracking-brand);
+  }
+
+  .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-nav-gap);
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-nav-icon-gap);
+    width: 100%;
+    padding: var(--ds-nav-pad);
+    border: 0;
+    border-radius: var(--ds-radius-nav);
+    background-color: transparent;
+    color: var(--ds-text-tertiary);
+    font-family: inherit;
+    font-size: var(--ds-text-nav);
+    font-weight: var(--ds-weight-regular);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--ds-transition), color var(--ds-transition);
+  }
+
+  .nav-item:hover {
+    background-color: var(--ds-nav-hover);
+  }
+
+  .nav-item-active,
+  .nav-item-active:hover {
+    background-color: var(--ds-fill);
+    color: var(--ds-text-primary);
+    font-weight: var(--ds-weight-medium);
+  }
+
+  .nav-item svg {
+    flex-shrink: 0;
+  }
+
+  .nav-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nav-count {
+    flex-shrink: 0;
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-text-count);
+    font-weight: var(--ds-weight-regular);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /*
+   * Faixa superior de cápsulas: fora da área que rola. Quando falta espaço, quebra
+   * linha em vez de encolher: abas à esquerda na primeira linha; busca e ações
+   * descem para a linha de baixo, alinhadas à direita. A área de conteúdo vem
+   * logo abaixo (.app-main é flex em coluna), então acompanha a altura da faixa.
+   * Nada aqui corta o conteúdo: a sombra das cápsulas de vidro sai inteira.
+   */
+  .topbar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-capsule-gap);
+    min-width: 0;
+    padding-top: var(--ds-shell-gap);
+    user-select: none;
+  }
+
+  .topbar-start,
+  .topbar-end {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-capsule-gap);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .topbar-end {
+    justify-content: flex-end;
+    margin-left: auto;
+  }
+
+  .topbar-slot {
+    display: contents;
+  }
+
+  /* Cápsula: geometria; o material vem de .floating-surface (ou do azul na primária) */
+  .capsule {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--ds-space-2);
+    padding: var(--ds-capsule-pad);
+    border: 0;
+    border-radius: var(--ds-radius-pill);
+    color: var(--ds-text-primary);
+    font-family: inherit;
+    font-size: var(--ds-text-capsule);
+    font-weight: var(--ds-weight-medium);
+    line-height: var(--ds-leading-capsule);
+    white-space: nowrap;
+  }
+
+  button.capsule {
+    cursor: pointer;
+  }
+
+  button.capsule:disabled {
+    opacity: var(--ds-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  .capsule-primary {
+    background-color: var(--ds-accent);
+    color: var(--ds-on-accent);
+    transition: background-color var(--ds-transition);
+  }
+
+  .capsule-primary:hover {
+    background-color: var(--ds-accent-hover);
+  }
+
+  .capsule-search {
+    width: var(--ds-search-width);
+    min-height: 0;
+    padding: var(--ds-capsule-pad-y) var(--ds-search-pad-end) var(--ds-capsule-pad-y) var(--ds-space-10);
+    font-size: var(--ds-text-capsule);
+    line-height: var(--ds-leading-capsule);
+  }
+
+  /* Abas segmentadas na faixa: contêiner flutuante, item ativo em --ds-fill */
+  .segmented.floating-surface {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .segmented.floating-surface .segmented-item {
+    font-size: var(--ds-text-capsule);
+    white-space: nowrap;
+  }
+
+  .segmented.floating-surface .segmented-item-active {
+    background-color: var(--ds-fill);
+    box-shadow: none;
+  }
+}

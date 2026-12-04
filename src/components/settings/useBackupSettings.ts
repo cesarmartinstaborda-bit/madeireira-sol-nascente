@@ -150,7 +150,7 @@ export function useBackupSettings({ database, onRestoreBackup, onRestoreNotice, 
     const reader = new FileReader();
     reader.onload = (evt) => {
       const content = typeof evt.target?.result === 'string' ? evt.target.result : '';
-      prepareRestoreModal('Importar Arquivo de Backup', `Arquivo: ${file.name}`, parseBackupText(content));
+      prepareRestoreModal('Importar arquivo de backup', `Arquivo: ${file.name}`, parseBackupText(content));
     };
 
     reader.onerror = () => {

@@ -20,6 +20,9 @@ export interface GestaoClientesDashboardProps {
   lockedMonths?: string[];
   appSettings?: AppSettings;
   customLogo?: string;
+  /** Aba controlada pelo ClientesProdutosDashboard (abas na faixa). Sem ela, a aba é interna. */
+  activeSubTab?: 'CLIENTS' | 'SALES';
+  onActiveSubTabChange?: (tab: 'CLIENTS' | 'SALES') => void;
 }
 
 
@@ -41,8 +44,12 @@ export function useSalesController({
   lockedMonths = [],
   appSettings,
   customLogo,
+  activeSubTab: controlledSubTab,
+  onActiveSubTabChange,
 }: GestaoClientesDashboardProps) {
-  const [activeSubTab, setActiveSubTab] = useState<'CLIENTS' | 'SALES'>('SALES');
+  const [internalSubTab, setInternalSubTab] = useState<'CLIENTS' | 'SALES'>('SALES');
+  const activeSubTab = controlledSubTab ?? internalSubTab;
+  const setActiveSubTab = onActiveSubTabChange ?? setInternalSubTab;
   const [vendaStatusFilter, setVendaStatusFilter] = useState<'PENDING' | 'PAID'>('PENDING');
   const [pdfNotification, setPdfNotification] = useState<string | null>(null);
   const [vendaSearchTerm, setVendaSearchTerm] = useState('');

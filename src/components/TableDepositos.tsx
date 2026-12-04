@@ -2,7 +2,7 @@ import React from 'react';
 import { DepositoKlabinRecord } from '../types';
 import { formatCurrency, formatDateBR } from '../utils/formatters';
 import { sumDepositos } from '../utils/klabinBalance';
-import { Building2, Plus, Edit2, Trash2, Lock } from 'lucide-react';
+import { Edit2, Trash2, Lock } from 'lucide-react';
 import { sortByDateDescending } from '../utils/dateSorting';
 
 interface TableDepositosProps {
@@ -12,7 +12,7 @@ interface TableDepositosProps {
   onDelete: (id: string) => void;
   onAdd: () => void;
   lockedMonths?: string[];
-  /** Hides the "Novo Depósito" action — used by the Histórico view over closed competencies. */
+  /** Histórico (competências encerradas): mostra o título interno e o total. O "Novo Depósito" fica na faixa da tela Klabin. */
   readOnly?: boolean;
 }
 
@@ -21,7 +21,6 @@ export const TableDepositos: React.FC<TableDepositosProps> = ({
   searchTerm,
   onEdit,
   onDelete,
-  onAdd,
   lockedMonths = [],
   readOnly = false,
 }) => {
@@ -39,98 +38,75 @@ export const TableDepositos: React.FC<TableDepositosProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Metric Header Card */}
-      <div className="glass-card p-4 flex items-center space-x-3">
-        <div className="p-2.5 bg-[#232832] text-emerald-400 rounded-xl border border-[var(--graphite-border-subtle)]">
-          <Building2 className="w-5 h-5" />
-        </div>
-        <div>
-          <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">
-            Total Depósitos e Adiantamentos Recebidos
+    <div className="sheet overflow-x-auto">
+      {readOnly && (
+        <h2 className="sheet-heading">
+          <span>Depósitos Klabin ({filtered.length})</span>
+          <span className="font-normal text-fg-secondary">
+            Total de depósitos e adiantamentos recebidos{' '}
+            <span className="font-semibold text-fg tabular-nums">{formatCurrency(totalDeposits)}</span>
           </span>
-          <span className="text-xl font-extrabold text-emerald-400 font-mono">{formatCurrency(totalDeposits)}</span>
-        </div>
-      </div>
-
-      {/* Table Card */}
-      <div className="glass-card-static overflow-hidden">
-        <div className="p-4 border-b border-[var(--graphite-border-subtle)] flex items-center justify-between">
-          <h2 className="text-sm font-bold text-white flex items-center space-x-2">
-            <Building2 className="w-4 h-4 text-emerald-400" />
-            <span>Depósitos Klabin ({filtered.length})</span>
-          </h2>
-          {!readOnly && (
-            <button
-              onClick={onAdd}
-              className="mac-button-primary"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Novo Depósito</span>
-            </button>
-          )}
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="mac-table-header">
-                <th className="py-2.5 px-3">Data</th>
-                <th className="py-2.5 px-3 text-right">Valor do Depósito</th>
-                <th className="py-2.5 px-3">Observações / Comprovante</th>
-                <th className="py-2.5 px-3 text-center">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--graphite-border-subtle)] text-slate-300">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="p-8 text-center text-slate-500 font-medium">
-                    Nenhum depósito cadastrado.
+        </h2>
+      )}
+      <table className="data-table">
+        <thead>
+          <tr className="table-head">
+            <th>Data</th>
+            <th className="num">Valor do depósito</th>
+            <th>Observações / comprovante</th>
+            <th className="center cell-actions">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filtered.length === 0 ? (
+            <tr>
+              <td colSpan={4} className="cell-empty">
+                Nenhum depósito cadastrado.
+              </td>
+            </tr>
+          ) : (
+            filtered.map((r) => {
+              const locked = isLocked(r.date);
+              return (
+                <tr key={r.id} className="table-row">
+                  <td>
+                    <div className="flex items-center gap-1.5">
+                      {locked && <Lock className="w-3.5 h-3.5 text-fg-secondary" aria-label="Mês trancado" />}
+                      <span className="tabular-nums">{formatDateBR(r.date)}</span>
+                    </div>
+                  </td>
+                  <td className="num">{formatCurrency(r.value)}</td>
+                  <td className={r.notes ? 'cell-fill' : 'cell-fill cell-secondary'}>
+                    <span className="cell-clamp-2" title={r.notes || undefined}>{r.notes || 'Sem observações'}</span>
+                  </td>
+                  <td className="center cell-actions">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() => onEdit(r)}
+                        className="row-action"
+                        title="Editar depósito"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() => onDelete(r.id)}
+                        className="row-action"
+                        title="Excluir depósito"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
-              ) : (
-                filtered.map((r) => {
-                  const locked = isLocked(r.date);
-                  return (
-                    <tr key={r.id} className="mac-table-row">
-                      <td className="py-2.5 px-3 font-medium text-slate-200 whitespace-nowrap">
-                        <div className="flex items-center space-x-1">
-                          {locked && <Lock className="w-3 h-3 text-amber-400" />}
-                          <span>{formatDateBR(r.date)}</span>
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-extrabold text-emerald-400 font-mono text-sm">
-                        {formatCurrency(r.value)}
-                      </td>
-                      <td className="py-2.5 px-3 text-slate-400">{r.notes || 'Sem observações'}</td>
-                      <td className="py-2.5 px-3 text-center">
-                        <div className="flex items-center justify-center space-x-1">
-                          <button
-                            disabled={locked}
-                            onClick={() => onEdit(r)}
-                            className="p-1 text-slate-400 hover:text-blue-400 hover:bg-[var(--graphite-surface-2)] rounded-md transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                            title="Editar depósito"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            disabled={locked}
-                            onClick={() => onDelete(r.id)}
-                            className="p-1 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-md transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                            title="Excluir depósito"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+              );
+            })
+          )}
+        </tbody>
+      </table>
     </div>
   );
 };

@@ -4,14 +4,15 @@ import { ConfiguracoesAjustes } from './components/ConfiguracoesAjustes';
 import { ConfirmModal } from './components/ConfirmModal';
 import { DashboardOverview } from './components/DashboardOverview';
 import { Header } from './components/Header';
+import { TopBarProvider } from './components/shell/TopBar';
+import { glassRootProps } from './config/glass';
+import { getPendingFreightTotal } from './utils/freightUtils';
 import { HistoricoDashboard } from './components/HistoricoDashboard';
 import { KlabinDashboard } from './components/KlabinDashboard';
 import { MaoDeObraDashboard } from './components/maoDeObra/MaoDeObraDashboard';
 import { RecordModal } from './components/RecordModal';
 import { Sidebar } from './components/Sidebar';
-import { TableCaixa } from './components/TableCaixa';
 import { TableMotoristas } from './components/TableMotoristas';
-import { TableResumo } from './components/TableResumo';
 import { useCargaDepositoHandlers } from './hooks/useCargaDepositoHandlers';
 import { useCargaAttachmentHandlers } from './hooks/useCargaAttachmentHandlers';
 import { AttachmentHandlersContext } from './hooks/AttachmentHandlersContext';
@@ -32,6 +33,7 @@ import { mergeAppSettings } from './utils/settings/mergeAppSettings';
 import { createAutoBackup, saveDatabase } from './utils/storage';
 import type { ParsedBackup } from './utils/backup/backupFile';
 import { performRestore, type RestoreOutcome } from './utils/backup/backupRestore';
+import { GOOGLE_DRIVE_PDF_AUTOUPLOAD } from './config/hiddenFeatures';
 
 type CadastroKind = 'cliente' | 'produto' | 'motorista';
 const CADASTRO_LABELS: Record<CadastroKind, string> = {
@@ -108,6 +110,8 @@ export default function App() {
 
   // Discreet feedback when an auto-generated PDF is (or isn't) mirrored to Google Drive
   useEffect(() => {
+    // OCULTO-GOOGLE-DRIVE: sem envio automático, sem aviso depois do PDF.
+    if (!GOOGLE_DRIVE_PDF_AUTOUPLOAD) return;
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail as
         | { status: string; usedFallbackFolder?: boolean; message?: string }
@@ -158,6 +162,8 @@ export default function App() {
   ]);
 
   const klabinBalance = computedMetrics.saldoLiquidoKlabin;
+  // Mesmo "Fretes a pagar" do Painel (cargas e vendas, todas as competências), exibido na tela Klabin.
+  const pendingFreightTotal = useMemo(() => getPendingFreightTotal(database), [database]);
 
   // Navigation Handler
   const handleSelectTable = (table: TableType) => {
@@ -347,7 +353,8 @@ export default function App() {
 
   return (
     <AttachmentHandlersContext.Provider value={attachmentHandlers}>
-    <div className="mac-window min-h-screen bg-[var(--graphite-bg)] text-[var(--graphite-text-primary)] font-sans flex antialiased">
+    <TopBarProvider>
+    <div className="app-shell" {...glassRootProps()}>
       {/* Left Sidebar Navigation - 5 Modules Only */}
       <Sidebar
         activeTable={activeTable}
@@ -356,8 +363,6 @@ export default function App() {
           Cargas: openCargas.length,
           Depositos_Klabin: openDepositos.length,
           Motoristas: (database.Motoristas || []).length,
-          Resumo: computedMetrics.resumoRecords.length,
-          Caixa: computedMetrics.caixaRecords.length,
           Clientes: database.Clientes?.length || 0,
           Vendas: database.Vendas?.length || 0,
           Produtos: database.Produtos?.length || 0,
@@ -370,17 +375,15 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+      <div className="app-main">
         <Header
           activeTable={activeTable}
           onExportCSV={handleExportCSV}
           klabinBalance={klabinBalance}
-          customLogo={database.customLogo}
-          companyName={database.appSettings?.company?.name || database.appSettings?.companyName}
         />
 
         {/* View Screens */}
-        <main className="p-6 max-w-7xl w-full mx-auto flex-1">
+        <main className="app-content">
           {activeTable === 'Dashboard' && (
             <DashboardOverview
               database={database}
@@ -412,6 +415,8 @@ export default function App() {
               initialSubTab={klabinSubTab}
               appSettings={database.appSettings}
               customLogo={database.customLogo}
+              pendingFreightTotal={pendingFreightTotal}
+              onSearchChange={setSearchTerm}
             />
           )}
 
@@ -453,6 +458,7 @@ export default function App() {
               initialSubTab={activeTable === 'Produtos' ? 'PRODUTOS' : 'CLIENTES_VENDAS'}
               appSettings={database.appSettings}
               customLogo={database.customLogo}
+              onSearchChange={setSearchTerm}
             />
           )}
 
@@ -472,6 +478,7 @@ export default function App() {
               lockedMonths={lockedMonths}
               appSettings={database.appSettings}
               customLogo={database.customLogo}
+              onSearchChange={setSearchTerm}
             />
           )}
 
@@ -509,20 +516,6 @@ export default function App() {
               onRestoreNotice={(message) => (message ? showToast(message) : dismissToast())}
             />
           )}
-
-          {activeTable === 'Resumo' && (
-            <TableResumo
-              records={computedMetrics.resumoRecords}
-              searchTerm={searchTerm}
-            />
-          )}
-
-          {activeTable === 'Caixa' && (
-            <TableCaixa
-              records={computedMetrics.caixaRecords}
-              searchTerm={searchTerm}
-            />
-          )}
         </main>
       </div>
 
@@ -545,7 +538,7 @@ export default function App() {
       {/* Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={confirmDeleteTarget !== null}
-        title={confirmDeleteTarget?.table === 'Depositos_Klabin' ? 'Excluir Depósito Klabin' : 'Excluir Carga'}
+        title={confirmDeleteTarget?.table === 'Depositos_Klabin' ? 'Excluir depósito Klabin' : 'Excluir carga'}
         message={
           confirmDeleteTarget?.table === 'Depositos_Klabin'
             ? 'Tem certeza de que deseja remover este depósito da Klabin? Esta ação não poderá ser desfeita e será sincronizada.'
@@ -558,7 +551,7 @@ export default function App() {
       {/* Confirmação de exclusão de cliente, produto ou motorista */}
       <ConfirmModal
         isOpen={pendingCadastroDelete !== null}
-        title={pendingCadastroDelete ? `Excluir ${CADASTRO_LABELS[pendingCadastroDelete.kind]}` : ''}
+        title={pendingCadastroDelete ? `Excluir ${CADASTRO_LABELS[pendingCadastroDelete.kind].toLowerCase()}` : ''}
         message={
           pendingCadastroDelete
             ? `Tem certeza de que deseja excluir ${pendingCadastroDelete.name ? `"${pendingCadastroDelete.name}"` : `este ${CADASTRO_LABELS[pendingCadastroDelete.kind].toLowerCase()}`}? Esta ação será sincronizada.`
@@ -570,12 +563,12 @@ export default function App() {
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-[60] bg-[#16191f] text-slate-100 text-xs font-semibold px-4 py-3 rounded-xl shadow-2xl border border-[var(--graphite-border-base)] flex items-center space-x-2.5">
-          <div className="w-2 h-2 rounded-full bg-[var(--graphite-accent-blue)] animate-pulse" />
+        <div className="toast toast-surface fixed bottom-5 right-5 z-60">
           <span>{toastMessage}</span>
         </div>
       )}
     </div>
+    </TopBarProvider>
     </AttachmentHandlersContext.Provider>
   );
 }

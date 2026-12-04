@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { TableType, ProdutoRecord, ClientRecord, MotoristaRecord } from '../types';
 import { generateId } from '../utils/idGenerator';
 import { formatBRLCurrencyInput, formatCurrency, parseBRLCurrency } from '../utils/formatters';
-import { X, Save, AlertCircle } from 'lucide-react';
+import { Save, AlertCircle } from 'lucide-react';
 import { CargaAttachmentsSection } from './CargaAttachmentsSection';
+import { Dialog } from './shell/Dialog';
 import type { CargaAttachmentHandlers } from '../hooks/useCargaAttachmentHandlers';
 
 interface RecordModalProps {
@@ -289,251 +289,239 @@ export const RecordModal: React.FC<RecordModalProps> = ({
     }
   };
 
-  const modalNode = (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-[#181c23] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-[var(--graphite-border-base)] max-h-[90vh] overflow-y-auto my-auto">
-        <div className="flex items-center justify-between pb-3 mb-4 border-b border-[var(--graphite-border-subtle)]">
-          <h3 className="text-base font-bold text-white">
-            {isDeposito
-              ? recordToEdit
-                ? 'Editar Depósito Klabin'
-                : 'Novo Depósito Klabin'
-              : recordToEdit
-              ? 'Editar Carga de Madeira'
-              : 'Nova Carga de Madeira'}
-          </h3>
+  return (
+    <Dialog
+      title={
+        isDeposito
+          ? recordToEdit
+            ? 'Editar depósito Klabin'
+            : 'Novo depósito Klabin'
+          : recordToEdit
+          ? 'Editar carga de madeira'
+          : 'Nova carga de madeira'
+      }
+      onCancel={onClose}
+      closeButton
+      size="lg"
+      onSubmit={handleSubmit}
+      bodyClassName="space-y-4"
+      footer={
+        <>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors"
+            className="btn-secondary"
           >
-            <X className="w-5 h-5" />
+            Cancelar
           </button>
-        </div>
+          <button
+            type="submit"
+            disabled={!isDeposito && displayProducts.length === 0}
+            className="btn-primary"
+          >
+            <Save className="w-4 h-4" />
+            <span>{isDeposito ? 'Salvar Depósito' : 'Salvar Carga'}</span>
+          </button>
+        </>
+      }
+    >
+      <div>
+        <label className="field-label">
+          {isDeposito ? 'Data do Depósito *' : 'Data do Lançamento *'}
+        </label>
+        <input
+          type="date"
+          required
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          className="field field-date"
+        />
+      </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+      {isDeposito ? (
+        <>
           <div>
-            <label className="block text-slate-300 font-semibold mb-1">
-              {isDeposito ? 'Data do Depósito *' : 'Data do Lançamento *'}
-            </label>
+            <label htmlFor="deposit-value" className="field-label">Valor do Depósito (R$) *</label>
             <input
-              type="date"
+              id="deposit-value"
+              type="text"
+              inputMode="decimal"
               required
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)]"
+              placeholder="0,00"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              className="field"
             />
           </div>
 
-          {isDeposito ? (
-            <>
-              <div>
-                <label htmlFor="deposit-value" className="block text-slate-300 font-semibold mb-1">Valor do Depósito (R$) *</label>
-                <input
-                  id="deposit-value"
-                  type="text"
-                  inputMode="decimal"
-                  required
-                  placeholder="0,00"
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-bold text-sm font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Observações / Comprovante</label>
-                <textarea
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Informações adicionais de adiantamento Klabin"
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)]"
-                />
-              </div>
-            </>
-          ) : (
-            <>
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Produto de Madeira *</label>
-                {displayProducts.length === 0 ? (
-                  <div className="p-3 bg-amber-950/40 border border-amber-800/80 rounded-xl text-amber-200 text-xs flex items-start space-x-2">
-                    <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-semibold">Nenhum produto ativo cadastrado.</p>
-                      <p className="text-[11px] text-amber-300/80 mt-0.5">
-                        Cadastre um produto no Catálogo de Produtos antes de lançar uma carga.
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <select
-                    required
-                    value={selectedProductId}
-                    onChange={handleProductSelectChange}
-                    className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-medium"
-                  >
-                    {!selectedProductId && <option value="">Selecione um produto...</option>}
-                    {displayProducts.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} {p.status === 'INACTIVE' ? '(INATIVO)' : ''} — R$ {p.referencePrice}/{p.unitOfMeasure || 'ton'}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
+          <div>
+            <label className="field-label">Observações / Comprovante</label>
+            <textarea
+              rows={3}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Informações adicionais de adiantamento Klabin"
+              className="field"
+            />
+          </div>
+        </>
+      ) : (
+        <>
+          <div>
+            <label className="field-label">Produto de Madeira *</label>
+            {displayProducts.length === 0 ? (
+              <div className="notice notice-warning">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Quantidade (Toneladas) *</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    required
-                    value={quantityTons}
-                    onChange={(e) => handleQuantityChange(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-bold font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Valor por Tonelada (R$) *</label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    required
-                    value={valuePerTon}
-                    onChange={(e) => setValuePerTon(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-bold font-mono"
-                  />
+                  <p className="font-medium">Nenhum produto ativo cadastrado.</p>
+                  <p className="mt-0.5">
+                    Cadastre um produto no Catálogo de Produtos antes de lançar uma carga.
+                  </p>
                 </div>
               </div>
+            ) : (
+              <select
+                required
+                value={selectedProductId}
+                onChange={handleProductSelectChange}
+                className="field field-select"
+              >
+                {!selectedProductId && <option value="">Selecione um produto...</option>}
+                {displayProducts.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} {p.status === 'INACTIVE' ? '(inativo)' : ''} — R$ {p.referencePrice}/{p.unitOfMeasure || 'ton'}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
 
-              {/* Total Calculated Preview */}
-              <div className="p-3 bg-[var(--graphite-surface-2)] border border-[var(--graphite-border-subtle)] rounded-xl flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-300">Total da Carga (Qtd × R$/Ton):</span>
-                <span className="text-sm font-black text-emerald-400 font-mono">
-                  {formatCurrency((parseFloat(quantityTons) || 0) * (parseBRLCurrency(valuePerTon) || 0))}
-                </span>
-              </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="field-label">Quantidade (Toneladas) *</label>
+              <input
+                type="number"
+                step="0.1"
+                required
+                value={quantityTons}
+                onChange={(e) => handleQuantityChange(e.target.value)}
+                className="field"
+              />
+            </div>
 
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Motorista do Transporte</label>
-                {displayDrivers.length === 0 ? (
+            <div>
+              <label className="field-label">Valor por Tonelada (R$) *</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                required
+                value={valuePerTon}
+                onChange={(e) => setValuePerTon(e.target.value)}
+                className="field"
+              />
+            </div>
+          </div>
+
+          {/* Total Calculated Preview */}
+          <div className="notice justify-between">
+            <span>Total da Carga (Qtd × R$/Ton):</span>
+            <span className="font-semibold text-fg">
+              {formatCurrency((parseFloat(quantityTons) || 0) * (parseBRLCurrency(valuePerTon) || 0))}
+            </span>
+          </div>
+
+          <div>
+            <label className="field-label">Motorista do Transporte</label>
+            {displayDrivers.length === 0 ? (
+              <input
+                type="text"
+                value={driverPlate}
+                onChange={(e) => setDriverPlate(e.target.value)}
+                placeholder="Ex: João Silva / ABC-1234"
+                className="field"
+              />
+            ) : (
+              <div className="space-y-2">
+                <select
+                  value={selectedDriverId}
+                  onChange={handleDriverSelectChange}
+                  className="field field-select"
+                >
+                  <option value="">Selecione um motorista cadastrado...</option>
+                  {displayDrivers.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} — Placa: {d.licensePlate} {d.status === 'INACTIVE' ? '(inativo)' : ''}
+                    </option>
+                  ))}
+                </select>
+                {!selectedDriverId && (
                   <input
                     type="text"
                     value={driverPlate}
                     onChange={(e) => setDriverPlate(e.target.value)}
-                    placeholder="Ex: João Silva / ABC-1234"
-                    className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-medium"
+                    placeholder="Ou digite Motorista / Placa avulsa..."
+                    className="field"
                   />
-                ) : (
-                  <div className="space-y-1.5">
-                    <select
-                      value={selectedDriverId}
-                      onChange={handleDriverSelectChange}
-                      className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-medium"
-                    >
-                      <option value="">Selecione um motorista cadastrado...</option>
-                      {displayDrivers.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name} — Placa: {d.licensePlate} {d.status === 'INACTIVE' ? '(INATIVO)' : ''}
-                        </option>
-                      ))}
-                    </select>
-                    {!selectedDriverId && (
-                      <input
-                        type="text"
-                        value={driverPlate}
-                        onChange={(e) => setDriverPlate(e.target.value)}
-                        placeholder="Ou digite Motorista / Placa avulsa..."
-                        className="w-full px-3 py-1.5 bg-[#12151a] border border-[var(--graphite-border-subtle)] rounded-xl text-slate-300 text-xs focus:outline-none focus:border-[var(--graphite-accent-blue)]"
-                      />
-                    )}
-                  </div>
                 )}
               </div>
+            )}
+          </div>
 
-              {hasFreight && (
-                <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Custo Frete (R$)</label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={freightCost}
-                    onChange={(e) => setFreightCost(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-blue-400 font-mono font-bold focus:outline-none focus:border-[var(--graphite-accent-blue)]"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Abater do Saldo Klabin?</label>
-                <select
-                  value={deductFromBalance}
-                  onChange={(e) => setDeductFromBalance(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)] font-bold"
-                >
-                  <option value="YES">SIM (Diminui o Saldo Klabin)</option>
-                  <option value="NO">NÃO (Não Altera Saldo)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Observações</label>
-                <textarea
-                  rows={2}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Notas sobre a carga"
-                  className="w-full px-3 py-2 bg-[#12151a] border border-[var(--graphite-border-base)] rounded-xl text-white focus:outline-none focus:border-[var(--graphite-accent-blue)]"
-                />
-              </div>
-
-              {/* Static Fornecedor Info */}
-              <div className="flex items-center justify-between px-3 py-2 bg-[var(--graphite-surface-2)] border border-[var(--graphite-border-subtle)] rounded-xl text-xs">
-                <span className="text-slate-400 font-medium">Fornecedor</span>
-                <span className="text-white font-bold tracking-wide">Klabin</span>
-              </div>
-
-              {attachmentHandlers && (
-                <CargaAttachmentsSection
-                  key={recordToEdit?.id || draftCargaId}
-                  cargaId={recordToEdit?.id || draftCargaId}
-                  isNewCarga={!recordToEdit}
-                  date={date}
-                  locked={Boolean(isDateLocked && isDateLocked(date))}
-                  handlers={attachmentHandlers}
-                  savedRef={attachmentsSavedRef}
-                />
-              )}
-            </>
+          {hasFreight && (
+            <div>
+              <label className="field-label">Custo Frete (R$)</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={freightCost}
+                onChange={(e) => setFreightCost(e.target.value)}
+                className="field"
+              />
+            </div>
           )}
 
-          <div className="pt-3 flex items-center justify-end space-x-2 border-t border-[var(--graphite-border-subtle)]">
-            <button
-              type="button"
-              onClick={onClose}
-              className="mac-button-secondary"
+          <div>
+            <label className="field-label">Abater do Saldo Klabin?</label>
+            <select
+              value={deductFromBalance}
+              onChange={(e) => setDeductFromBalance(e.target.value as any)}
+              className="field field-select"
             >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={!isDeposito && displayProducts.length === 0}
-              className="mac-button-primary disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <Save className="w-4 h-4" />
-              <span>{isDeposito ? 'Salvar Depósito' : 'Salvar Carga'}</span>
-            </button>
+              <option value="YES">SIM (Diminui o Saldo Klabin)</option>
+              <option value="NO">NÃO (Não Altera Saldo)</option>
+            </select>
           </div>
-        </form>
-      </div>
-    </div>
+
+          <div>
+            <label className="field-label">Observações</label>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Notas sobre a carga"
+              className="field"
+            />
+          </div>
+
+          {/* Static Fornecedor Info */}
+          <div className="notice justify-between">
+            <span>Fornecedor</span>
+            <span className="text-fg font-medium">Klabin</span>
+          </div>
+
+          {attachmentHandlers && (
+            <CargaAttachmentsSection
+              key={recordToEdit?.id || draftCargaId}
+              cargaId={recordToEdit?.id || draftCargaId}
+              isNewCarga={!recordToEdit}
+              date={date}
+              locked={Boolean(isDateLocked && isDateLocked(date))}
+              handlers={attachmentHandlers}
+              savedRef={attachmentsSavedRef}
+            />
+          )}
+        </>
+      )}
+    </Dialog>
   );
-
-  if (typeof document !== 'undefined') {
-    return createPortal(modalNode, document.body);
-  }
-
-  return modalNode;
 };
