@@ -525,7 +525,7 @@ function isUnconfirmedEmptySnapshot(
 }
 
 /**
- * Subscribes to all 6 Firestore collections and settings in realtime.
+ * Subscribes to all 7 Firestore collections and settings in realtime.
  * Sends authoritative collection snapshots to the callback to ensure creations, updates,
  * and remote deletions are accurately reflected without resurrection.
  */
