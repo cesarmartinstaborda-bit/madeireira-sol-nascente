@@ -34,7 +34,7 @@ export function generateKlabinStatementPdf({
 
   const headerEndY = renderStandardHeader(
     doc,
-    periodLabel ? `EXTRATO DO SALDO KLABIN — ${periodLabel.toUpperCase()}` : 'EXTRATO DO SALDO KLABIN',
+    periodLabel ? `EXTRATO DO SALDO KLABIN: ${periodLabel.toUpperCase()}` : 'EXTRATO DO SALDO KLABIN',
     companyInfo
   );
 

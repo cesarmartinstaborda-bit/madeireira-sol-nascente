@@ -97,7 +97,7 @@ describe('RecordModal — carga com motorista mantém o comportamento', () => {
   it('retirar o motorista de uma carga que tinha frete zera o frete ao salvar', () => {
     const onSave = vi.fn(() => true);
     render(<RecordModal {...baseProps} recordToEdit={sanitizedCarga({ driverPlate: undefined, freightCost: 777 })} onSave={onSave} />);
-    fireEvent.change(screen.getByDisplayValue(/Motorista Teste — Placa/), { target: { value: '' } });
+    fireEvent.change(screen.getByDisplayValue(/Motorista Teste, placa/), { target: { value: '' } });
     fireEvent.submit(document.querySelector('form')!);
     expect((onSave.mock.calls[0] as any[])[0]).toMatchObject({ freightPayable: 'NO', freightCost: 0 });
   });
@@ -147,7 +147,7 @@ describe('RecordModal — frete já pago não some ao salvar', () => {
   it('retirar o motorista de carga com frete quitado é bloqueado', () => {
     expectBlocked(
       sanitizedCarga({ driverPlate: undefined, freightCost: 777, freightStatus: 'PAID', freightPaidAt: '2026-08-25T12:00:00Z' }),
-      () => fireEvent.change(screen.getByDisplayValue(/Motorista Teste — Placa/), { target: { value: '' } })
+      () => fireEvent.change(screen.getByDisplayValue(/Motorista Teste, placa/), { target: { value: '' } })
     );
   });
 

@@ -55,17 +55,19 @@ app.whenReady().then(async () => {
   }
   await capture('01-dashboard');
   await click('Klabin', 'aside'); await capture('02-cargas');
-  await click('Depósitos Klabin'); await capture('03-depositos');
+  await click('Depósitos ('); await capture('03-depositos');
   await click('Clientes & Produtos', 'aside'); await capture('04-vendas');
   await click('Nova Venda'); await capture('05-modal-venda');
   await click('Cancelar', 'body', true);
-  await click('Cadastro de Clientes'); await capture('06-clientes');
-  await click('Catálogo de Produtos'); await capture('07-produtos');
+  await click('Clientes ('); await capture('06-clientes');
+  await click('Produtos ('); await capture('07-produtos');
   await click('Gestão de Motoristas', 'aside'); await capture('08-motoristas');
   await click('Configurações e Ajustes', 'aside'); await capture('09-empresa');
-  for (const [i, tab] of ['Klabin', 'Fretes', 'Ciclos', 'Dados & Backup', 'Google Drive', 'Aplicativo'].entries()) {
+  // Interface 3.0: sem aba "Google Drive" nem botão de login (GOOGLE_DRIVE_UI_VISIBLE = false).
+  for (const [i, tab] of ['Klabin', 'Fretes', 'Ciclos', 'Dados & backup', 'Aplicativo'].entries()) {
     await click(tab, 'main', true); await capture(`${10 + i}-config-${i}`);
   }
+  assert.equal(await evaluate("!!document.body.innerText.match(/Conectar (com )?Google Drive/)"), false, 'Botão de login do Google Drive não deveria existir na interface 3.0');
   assert.deepEqual(exceptions, [], 'Renderer exceptions');
   writeFileSync(join(output, 'report.json'), JSON.stringify({ captures, exceptions, network: 'blocked', profile: 'temporary' }, null, 2));
   console.log(`PASS: ${captures.length} isolated UI captures, no renderer exceptions.`);

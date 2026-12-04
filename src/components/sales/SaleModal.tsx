@@ -148,7 +148,7 @@ export function SaleModal({ model }: Props) {
               {!vendaProductId && <option value="">Selecione um produto...</option>}
               {displayVendaProducts.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} {p.status === 'INACTIVE' ? '(inativo)' : ''} — R$ {p.referencePrice}/{p.unitOfMeasure || 'ton'}
+                  {p.name} {p.status === 'INACTIVE' ? '(inativo)' : ''}, R$ {p.referencePrice}/{p.unitOfMeasure || 'ton'}
                 </option>
               ))}
             </select>
@@ -249,7 +249,7 @@ export function SaleModal({ model }: Props) {
                       <option value="">Selecione um motorista...</option>
                       {displayDrivers.map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.name} — Placa: {d.licensePlate} {d.status === 'INACTIVE' ? '(inativo)' : ''}
+                          {d.name}, placa: {d.licensePlate} {d.status === 'INACTIVE' ? '(inativo)' : ''}
                         </option>
                       ))}
                     </select>

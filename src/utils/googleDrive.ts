@@ -225,7 +225,7 @@ export async function autoUploadPdfToDrive(blob: Blob, filename: string): Promis
       result = {
         status: 'skipped-no-session',
         filename,
-        message: 'Sem sessão do Google Drive ativa — upload ignorado.',
+        message: 'Sem sessão do Google Drive ativa, upload ignorado.',
       };
       emitPdfUploadNotice(result);
       return result;

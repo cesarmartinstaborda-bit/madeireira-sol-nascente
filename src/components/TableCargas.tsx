@@ -114,7 +114,7 @@ export const TableCargas: React.FC<TableCargasProps> = ({
                               type="button"
                               onClick={() => setAttachmentsOf(r)}
                               className="row-action gap-0.5 text-small"
-                              title={`${attachmentCounts[r.id]} anexo${attachmentCounts[r.id] > 1 ? 's' : ''} PDF — clique para ver`}
+                              title={`${attachmentCounts[r.id]} anexo${attachmentCounts[r.id] > 1 ? 's' : ''} PDF, clique para ver`}
                               aria-label={`Ver anexos (${attachmentCounts[r.id]})`}
                               data-testid="attachment-indicator"
                             >

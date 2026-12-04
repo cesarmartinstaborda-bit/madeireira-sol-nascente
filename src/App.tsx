@@ -124,7 +124,7 @@ export default function App() {
             : 'PDF também salvo na pasta "Madereira Desktop" do Google Drive.'
         );
       } else if (detail.status === 'skipped-no-session') {
-        showToast('PDF gerado localmente. Google Drive desconectado — upload ignorado.');
+        showToast('PDF gerado localmente. Google Drive desconectado, upload ignorado.');
       } else {
         showToast(`PDF gerado. Falha ao enviar ao Drive: ${detail.message || 'erro desconhecido'}.`);
       }
