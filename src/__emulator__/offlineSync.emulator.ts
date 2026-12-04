@@ -39,9 +39,11 @@ import {
   getFirestoreDb,
   getStoredLastSyncTime,
   subscribeToFirestore,
+  syncFirestoreSettings,
   upsertFirestoreRecord,
 } from '../utils/firebaseSync';
 import { mergeUnconfirmedCollection } from '../utils/firebaseSyncReconcile';
+import { readPendingFirestoreSettings } from '../utils/firestorePendingOps';
 
 // Coleção Firestore -> chave do KlabinDatabase, igual ao mapeamento real de subscribeToFirestore.
 const KEY_BY_COLLECTION: Record<string, string> = {
@@ -69,6 +71,11 @@ async function clearEmulator() {
 
 async function serverIds(col: string): Promise<string[]> {
   return (await getDocsFromServer(collection(firestore, col))).docs.map((d) => d.id).sort();
+}
+
+async function serverSettings(): Promise<any> {
+  const snap = await getDocsFromServer(collection(firestore, 'settings'));
+  return snap.docs.find((d) => d.id === 'global')?.data();
 }
 
 /** Nuvem com a base de cada coleção, mais um documento criado por "outra máquina" (nunca visto localmente). */
@@ -230,6 +237,33 @@ describe('sincronização offline contra o emulador do Firestore', () => {
     // Nenhuma escrita em clientes: a única mudança possível é de metadata (fromCache -> false).
     await enableNetwork(firestore);
     await vi.waitFor(() => expect(confirmedFlags.at(-1)).toBe(true), { timeout: 5_000 });
+    stop();
+  }, 20_000);
+
+  it('tranca um mês offline, fecha o app, reabre online: o mês continua trancado no local e no servidor', async () => {
+    await setDoc(doc(seedFirestore, 'settings', 'global'), { appSettings: { cycles: { lockedMonths: [] } } });
+    await disableNetwork(firestore);
+
+    // handleToggleLockMonth -> handleUpdateAppSettings -> syncFirestoreSettings, sem esperar
+    // (void): o app fecha antes de a escrita terminar; só a fila em localStorage sobrevive.
+    void syncFirestoreSettings({ appSettings: { cycles: { lockedMonths: ['2026-11'] } } });
+    await settle();
+    expect(readPendingFirestoreSettings()).toEqual({ appSettings: { cycles: { lockedMonths: ['2026-11'] } } });
+
+    // Reabre o app online: o flush de boot reenvia a configuração pendente.
+    await enableNetwork(firestore);
+    await flushPendingFirestoreUpserts();
+    expect(readPendingFirestoreSettings()).toBeNull();
+
+    const settingsOnServer = await serverSettings();
+    expect(settingsOnServer.appSettings.cycles.lockedMonths).toEqual(['2026-11']);
+
+    // No local, o listener agora recebe a confirmação com o mês trancado.
+    const settingsUpdates: any[] = [];
+    const stop = subscribeToFirestore((collectionKey, data) => {
+      if (collectionKey === 'Settings') settingsUpdates.push(data);
+    });
+    await vi.waitFor(() => expect(settingsUpdates.at(-1)?.appSettings?.cycles?.lockedMonths).toEqual(['2026-11']));
     stop();
   }, 20_000);
 });

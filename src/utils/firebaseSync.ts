@@ -25,15 +25,19 @@ import {
 import { sortByDateDescending } from './dateSorting';
 import { isSnapshotConfirmed } from './firebaseSyncReconcile';
 import {
+  acknowledgeFirestoreSettings,
   clearAllPendingFirestoreDeletes,
   clearPendingFirestoreDelete,
   clearPendingFirestoreRestore,
   hasPendingFirestoreRestore,
+  hasPendingFirestoreSettings,
   markPendingFirestoreRestore,
+  markPendingFirestoreSettings,
   pendingDeleteIds,
   queueFirestoreDelete,
   readPendingFirestoreDeletes,
   readPendingFirestoreRestore,
+  readPendingFirestoreSettings,
   widenWithPendingRestoreScope,
   type FirestoreRestoreScope,
 } from './firestorePendingOps';
@@ -357,6 +361,16 @@ export async function flushPendingFirestoreUpserts(): Promise<void> {
         console.warn(`[Firestore] Escrita pendente mantida para nova tentativa (${pending.collection}/${pending.record.id}):`, error);
       }
     }
+
+    const pendingSettings = readPendingFirestoreSettings();
+    if (pendingSettings) {
+      try {
+        await setDoc(doc(firestore, 'settings', 'global'), pendingSettings, { merge: true });
+        acknowledgeFirestoreSettings(pendingSettings);
+      } catch (error) {
+        console.warn('[Firestore] Configurações pendentes mantidas para nova tentativa:', error);
+      }
+    }
   } finally {
     isFlushingPendingFirestoreUpserts = false;
   }
@@ -394,16 +408,19 @@ export async function syncFirestoreSettings(settings: {
   appSettings?: any;
   customLogo?: string | null;
 }): Promise<void> {
+  const partial: Record<string, any> = {};
+  if (settings.appSettings !== undefined) partial.appSettings = settings.appSettings;
+  if (settings.customLogo !== undefined) partial.customLogo = settings.customLogo;
+
+  const merged = markPendingFirestoreSettings(stripUndefinedDeep(partial));
+
   const firestore = getFirestoreDb();
   if (!firestore) return;
 
   try {
-    const cleanSettings: Record<string, any> = {};
-    if (settings.appSettings !== undefined) cleanSettings.appSettings = settings.appSettings;
-    if (settings.customLogo !== undefined) cleanSettings.customLogo = settings.customLogo;
-
     const docRef = doc(firestore, 'settings', 'global');
-    await setDoc(docRef, stripUndefinedDeep(cleanSettings), { merge: true });
+    await setDoc(docRef, merged, { merge: true });
+    acknowledgeFirestoreSettings(merged);
   } catch (error) {
     console.error('[Firestore Error] sync settings/global:', error);
   }
@@ -672,7 +689,9 @@ export function subscribeToFirestore(
     // 10. Settings (global doc) — doc único, sem semântica de upsert parcial:
     // enquanto não confirmado, ignora o snapshot por inteiro (mantém o que já
     // está local) em vez de arriscar sobrepor um campo mais novo com um valor
-    // velho vindo do cache.
+    // velho vindo do cache. Enquanto houver mudança local ainda não confirmada
+    // (fila de settings pendente), ignora qualquer snapshot, mesmo confirmado:
+    // ele reflete o servidor antes do envio, e aplicá-lo apagaria a mudança local.
     const unsubSettings = onSnapshot(
       collection(firestore, 'settings'),
       { includeMetadataChanges: true },
@@ -680,6 +699,7 @@ export function subscribeToFirestore(
         if (isSyncSuspended || hasPendingFirestoreRestore()) return;
         if (isUnconfirmedEmptySnapshot(snap, 'settings')) return;
         if (!isSnapshotConfirmed(snap)) return;
+        if (hasPendingFirestoreSettings()) return;
         recordSuccessfulSync();
         snap.forEach((d) => {
           if (d.id === 'global') {
@@ -778,6 +798,11 @@ async function runFirestoreRestore(
     readPendingFirestoreUpserts().filter((item) => inScope(item.collection)).map((item) => JSON.stringify(item))
   );
   const deletesAtStart = readPendingFirestoreDeletes().filter((item) => inScope(item.collection));
+  // A restauração grava settingsData (abaixo) como o novo retrato autoritativo. Uma mudança
+  // pendente de antes da restauração (ex.: trava de mês feita offline) fica obsoleta: o
+  // flush reenviaria o valor velho por cima do que a restauração acabou de gravar. Só é
+  // seguro descartá-la se nada mais novo chegou à fila enquanto a restauração corria.
+  const settingsPendingAtStart = readPendingFirestoreSettings();
 
   setFirestoreSyncSuspended(true);
 
@@ -875,6 +900,7 @@ async function runFirestoreRestore(
 
     writePendingFirestoreUpserts(readPendingFirestoreUpserts().filter((item) => !upsertsAtStart.has(JSON.stringify(item))));
     for (const item of deletesAtStart) clearPendingFirestoreDelete(item.collection, item.id);
+    if (settingsPendingAtStart) acknowledgeFirestoreSettings(settingsPendingAtStart);
     clearPendingFirestoreRestore(runId);
     setFirestoreSyncSuspended(false);
     return { success: true };

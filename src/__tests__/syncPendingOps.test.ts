@@ -19,9 +19,14 @@ import {
   getPendingFirestoreUpserts,
   restoreFirestoreAuthoritatively,
   subscribeToFirestore,
+  syncFirestoreSettings,
   upsertFirestoreRecord,
 } from '../utils/firebaseSync';
-import { hasPendingFirestoreRestore, readPendingFirestoreDeletes } from '../utils/firestorePendingOps';
+import {
+  hasPendingFirestoreRestore,
+  readPendingFirestoreDeletes,
+  readPendingFirestoreSettings,
+} from '../utils/firestorePendingOps';
 
 const snapshot = (docs: any[]) => ({
   empty: docs.length === 0,
@@ -100,4 +105,22 @@ it('restauração sem login preserva fila e dados, ignora snapshots e conclui de
 
   sdk.snapshots.find((s) => s.col === 'cargas').next(snapshot([{ id: 'c-nuvem' }]));
   expect(update).toHaveBeenCalledWith('Cargas', [expect.objectContaining({ id: 'c-nuvem' })], true);
+});
+
+it('trancar um mês sem login fica pendente, ignora o retrato velho do servidor e sobe ao reconectar', async () => {
+  sdk.setDoc.mockImplementationOnce(denied);
+  const trancado = { cycles: { lockedMonths: ['2026-11'] } };
+  await syncFirestoreSettings({ appSettings: trancado });
+  expect(readPendingFirestoreSettings()).toEqual({ appSettings: trancado });
+
+  const update = vi.fn();
+  subscribeToFirestore(update);
+  sdk.snapshots
+    .find((s) => s.col === 'settings')
+    .next(snapshot([{ id: 'global', appSettings: { cycles: { lockedMonths: [] } } }]));
+  expect(update).not.toHaveBeenCalled(); // settings pendente: não deixa o servidor destrancar de volta
+
+  await flushPendingFirestoreUpserts();
+  expect(sdk.setDoc).toHaveBeenLastCalledWith('settings/global', { appSettings: trancado }, { merge: true });
+  expect(readPendingFirestoreSettings()).toBeNull();
 });
