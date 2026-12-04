@@ -26,7 +26,7 @@ it('persiste mutações locais e adia backup; snapshots e setter bruto não agen
   expect(getAutoBackups()).toHaveLength(0);
   act(() => vi.runOnlyPendingTimers());
   expect(getAutoBackups()[0].data.Depositos_Klabin[0].value).toBe(2000);
-  act(() => cloud.listener('Depositos_Klabin', []));
+  act(() => cloud.listener('Depositos_Klabin', [], true));
   expect(result.current.database.Depositos_Klabin).toEqual([]);
   act(() => vi.advanceTimersByTime(100000));
   expect(getAutoBackups()[0].data.Depositos_Klabin[0].value).toBe(2000);
@@ -113,3 +113,11 @@ it('se a restauração pendente falhar de novo, nada é reenviado e a marca cont
   expect(cloud.flush).not.toHaveBeenCalled();
   expect(localStorage.getItem('klabin_firestore_pending_restore_v1')).not.toBeNull();
 });
+
+it('rede volta com o app aberto, sem reiniciar: reenvia a fila de escritas pendentes', async () => {
+  renderHook(() => useKlabinDatabase());
+  await vi.waitFor(() => expect(cloud.flush).toHaveBeenCalledTimes(1)); // flush de boot
+  act(() => { window.dispatchEvent(new Event('online')); });
+  await vi.waitFor(() => expect(cloud.flush).toHaveBeenCalledTimes(2));
+});
+

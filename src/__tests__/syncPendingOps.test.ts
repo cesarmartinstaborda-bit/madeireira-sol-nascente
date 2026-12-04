@@ -9,7 +9,7 @@ vi.mock('firebase/app', () => ({ initializeApp: () => ({}), getApps: () => [], g
 vi.mock('firebase/firestore', () => ({
   getFirestore: () => ({}), collection: (_db: any, name: string) => name, doc: (_db: any, col: string, id: string) => `${col}/${id}`,
   getDoc: vi.fn(), getDocs: sdk.getDocs, getDocsFromServer: sdk.getDocs, setDoc: sdk.setDoc, deleteDoc: sdk.deleteDoc,
-  onSnapshot: (col: string, next: any, error: any) => { sdk.snapshots.push({ col, next, error }); return sdk.stop; },
+  onSnapshot: (col: string, a: any, b: any, c?: any) => { const next = typeof b === 'function' ? b : a; const error = typeof c === 'function' ? c : b; sdk.snapshots.push({ col, next, error }); return sdk.stop; },
   writeBatch: () => ({ set: sdk.sets, delete: sdk.deletes, commit: sdk.commit }),
 }));
 
@@ -99,5 +99,5 @@ it('restauração sem login preserva fila e dados, ignora snapshots e conclui de
   expect(getPendingFirestoreUpserts().map((p) => p.record.id)).toEqual(['mot-9']);
 
   sdk.snapshots.find((s) => s.col === 'cargas').next(snapshot([{ id: 'c-nuvem' }]));
-  expect(update).toHaveBeenCalledWith('Cargas', [expect.objectContaining({ id: 'c-nuvem' })]);
+  expect(update).toHaveBeenCalledWith('Cargas', [expect.objectContaining({ id: 'c-nuvem' })], true);
 });

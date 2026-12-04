@@ -23,6 +23,7 @@ import {
   MaoDeObraTicketRecord,
 } from '../types';
 import { sortByDateDescending } from './dateSorting';
+import { isSnapshotConfirmed } from './firebaseSyncReconcile';
 import {
   clearAllPendingFirestoreDeletes,
   clearPendingFirestoreDelete,
@@ -141,6 +142,7 @@ let app: FirebaseApp | null = null;
 let db: Firestore | null = null;
 let hasLoggedConfigWarning = false;
 let isSyncSuspended = false;
+let isFlushingPendingFirestoreUpserts = false;
 
 export function setFirestoreSyncSuspended(suspended: boolean): void {
   isSyncSuspended = suspended;
@@ -330,26 +332,33 @@ export async function upsertFirestoreRecord(
 
 /** Retries writes and deletes made locally while Firestore was unavailable or unauthenticated. */
 export async function flushPendingFirestoreUpserts(): Promise<void> {
-  const firestore = getFirestoreDb();
-  if (!firestore) return;
+  if (isFlushingPendingFirestoreUpserts) return;
+  if (hasPendingFirestoreRestore()) return;
+  isFlushingPendingFirestoreUpserts = true;
+  try {
+    const firestore = getFirestoreDb();
+    if (!firestore) return;
 
-  for (const pending of readPendingFirestoreDeletes()) {
-    try {
-      await deleteDoc(doc(firestore, pending.collection, pending.id));
-      clearPendingFirestoreDelete(pending.collection, pending.id);
-    } catch (error) {
-      console.warn(`[Firestore] Exclusão pendente mantida para nova tentativa (${pending.collection}/${pending.id}):`, error);
+    for (const pending of readPendingFirestoreDeletes()) {
+      try {
+        await deleteDoc(doc(firestore, pending.collection, pending.id));
+        clearPendingFirestoreDelete(pending.collection, pending.id);
+      } catch (error) {
+        console.warn(`[Firestore] Exclusão pendente mantida para nova tentativa (${pending.collection}/${pending.id}):`, error);
+      }
     }
-  }
 
-  for (const pending of readPendingFirestoreUpserts()) {
-    try {
-      const docRef = doc(firestore, pending.collection, String(pending.record.id));
-      await setDoc(docRef, pending.record, { merge: true });
-      acknowledgeFirestoreUpsert(pending.collection, pending.record);
-    } catch (error) {
-      console.warn(`[Firestore] Escrita pendente mantida para nova tentativa (${pending.collection}/${pending.record.id}):`, error);
+    for (const pending of readPendingFirestoreUpserts()) {
+      try {
+        const docRef = doc(firestore, pending.collection, String(pending.record.id));
+        await setDoc(docRef, pending.record, { merge: true });
+        acknowledgeFirestoreUpsert(pending.collection, pending.record);
+      } catch (error) {
+        console.warn(`[Firestore] Escrita pendente mantida para nova tentativa (${pending.collection}/${pending.record.id}):`, error);
+      }
     }
+  } finally {
+    isFlushingPendingFirestoreUpserts = false;
   }
 }
 
@@ -521,7 +530,7 @@ function isUnconfirmedEmptySnapshot(
  * and remote deletions are accurately reflected without resurrection.
  */
 export function subscribeToFirestore(
-  onCollectionUpdate: (collectionKey: string, data: any) => void
+  onCollectionUpdate: (collectionKey: string, data: any, confirmed: boolean) => void
 ): () => void {
   const firestore = getFirestoreDb();
   if (!firestore) {
@@ -534,17 +543,19 @@ export function subscribeToFirestore(
     // 1. Cargas
     const unsubCargas = onSnapshot(
       collection(firestore, 'cargas'),
+      { includeMetadataChanges: true },
       (snap) => {
         if (isSyncSuspended || hasPendingFirestoreRestore()) return;
         if (isUnconfirmedEmptySnapshot(snap, 'cargas')) return;
-        recordSuccessfulSync();
+        const confirmed = isSnapshotConfirmed(snap);
+        if (confirmed) recordSuccessfulSync();
         let list: CargaRecord[] = [];
         snap.forEach((d) => list.push({ ...d.data(), id: d.id } as CargaRecord));
         list = overlayPendingFirestoreUpserts('cargas', list);
         // Firestore devolve os documentos em ordem de id (uuid), não de data, e
         // essa ordem é o que fica salvo no localStorage. Ordenar já na entrada
         // faz qualquer tela ou PDF herdar a ordem certa, mesmo sem ordenar de novo.
-        onCollectionUpdate('Cargas', sortByDateDescending(list, (c) => c.date));
+        onCollectionUpdate('Cargas', sortByDateDescending(list, (c) => c.date), confirmed);
       },
       (err) => console.error('[Firestore Error] snapshot cargas:', err)
     );
@@ -553,14 +564,16 @@ export function subscribeToFirestore(
     // 2. Depositos
     const unsubDepositos = onSnapshot(
       collection(firestore, 'depositos'),
+      { includeMetadataChanges: true },
       (snap) => {
         if (isSyncSuspended || hasPendingFirestoreRestore()) return;
         if (isUnconfirmedEmptySnapshot(snap, 'depositos')) return;
-        recordSuccessfulSync();
+        const confirmed = isSnapshotConfirmed(snap);
+        if (confirmed) recordSuccessfulSync();
         let list: DepositoKlabinRecord[] = [];
         snap.forEach((d) => list.push({ ...d.data(), id: d.id } as DepositoKlabinRecord));
         list = overlayPendingFirestoreUpserts('depositos', list);
-        onCollectionUpdate('Depositos_Klabin', sortByDateDescending(list, (d) => d.date));
+        onCollectionUpdate('Depositos_Klabin', sortByDateDescending(list, (d) => d.date), confirmed);
       },
       (err) => console.error('[Firestore Error] snapshot depositos:', err)
     );
@@ -569,14 +582,16 @@ export function subscribeToFirestore(
     // 3. Clientes
     const unsubClientes = onSnapshot(
       collection(firestore, 'clientes'),
+      { includeMetadataChanges: true },
       (snap) => {
         if (isSyncSuspended || hasPendingFirestoreRestore()) return;
         if (isUnconfirmedEmptySnapshot(snap, 'clientes')) return;
-        recordSuccessfulSync();
+        const confirmed = isSnapshotConfirmed(snap);
+        if (confirmed) recordSuccessfulSync();
         let list: ClientRecord[] = [];
         snap.forEach((d) => list.push({ ...d.data(), id: d.id } as ClientRecord));
         list = overlayPendingFirestoreUpserts('clientes', list);
-        onCollectionUpdate('Clientes', list);
+        onCollectionUpdate('Clientes', list, confirmed);
       },
       (err) => console.error('[Firestore Error] snapshot clientes:', err)
     );
@@ -585,14 +600,16 @@ export function subscribeToFirestore(
     // 4. Vendas
     const unsubVendas = onSnapshot(
       collection(firestore, 'vendas'),
+      { includeMetadataChanges: true },
       (snap) => {
         if (isSyncSuspended || hasPendingFirestoreRestore()) return;
         if (isUnconfirmedEmptySnapshot(snap, 'vendas')) return;
-        recordSuccessfulSync();
+        const confirmed = isSnapshotConfirmed(snap);
+        if (confirmed) recordSuccessfulSync();
         let list: VendaRecord[] = [];
         snap.forEach((d) => list.push({ ...d.data(), id: d.id } as VendaRecord));
         list = overlayPendingFirestoreUpserts('vendas', list);
-        onCollectionUpdate('Vendas', sortByDateDescending(list, (v) => v.date));
+        onCollectionUpdate('Vendas', sortByDateDescending(list, (v) => v.date), confirmed);
       },
       (err) => console.error('[Firestore Error] snapshot vendas:', err)
     );
@@ -601,14 +618,16 @@ export function subscribeToFirestore(
     // 5. Produtos
     const unsubProdutos = onSnapshot(
       collection(firestore, 'produtos'),
+      { includeMetadataChanges: true },
       (snap) => {
         if (isSyncSuspended || hasPendingFirestoreRestore()) return;
         if (isUnconfirmedEmptySnapshot(snap, 'produtos')) return;
-        recordSuccessfulSync();
+        const confirmed = isSnapshotConfirmed(snap);
+        if (confirmed) recordSuccessfulSync();
         let list: ProdutoRecord[] = [];
         snap.forEach((d) => list.push({ ...d.data(), id: d.id } as ProdutoRecord));
         list = overlayPendingFirestoreUpserts('produtos', list);
-        onCollectionUpdate('Produtos', list);
+        onCollectionUpdate('Produtos', list, confirmed);
       },
       (err) => console.error('[Firestore Error] snapshot produtos:', err)
     );
@@ -617,14 +636,16 @@ export function subscribeToFirestore(
     // 6. Motoristas
     const unsubMotoristas = onSnapshot(
       collection(firestore, 'motoristas'),
+      { includeMetadataChanges: true },
       (snap) => {
         if (isSyncSuspended || hasPendingFirestoreRestore()) return;
         if (isUnconfirmedEmptySnapshot(snap, 'motoristas')) return;
-        recordSuccessfulSync();
+        const confirmed = isSnapshotConfirmed(snap);
+        if (confirmed) recordSuccessfulSync();
         let list: MotoristaRecord[] = [];
         snap.forEach((d) => list.push({ ...d.data(), id: d.id } as MotoristaRecord));
         list = overlayPendingFirestoreUpserts('motoristas', list);
-        onCollectionUpdate('Motoristas', list);
+        onCollectionUpdate('Motoristas', list, confirmed);
       },
       (err) => console.error('[Firestore Error] snapshot motoristas:', err)
     );
@@ -633,30 +654,37 @@ export function subscribeToFirestore(
     // 7–9. Mão de Obra (lançamentos e cadastros próprios do módulo)
     const unsubMaoDeObraTickets = onSnapshot(
       collection(firestore, 'maoDeObraTickets'),
+      { includeMetadataChanges: true },
       (snap) => {
         if (isSyncSuspended || hasPendingFirestoreRestore()) return;
         if (isUnconfirmedEmptySnapshot(snap, 'maoDeObraTickets')) return;
-        recordSuccessfulSync();
+        const confirmed = isSnapshotConfirmed(snap);
+        if (confirmed) recordSuccessfulSync();
         let list: MaoDeObraTicketRecord[] = [];
         snap.forEach((d) => list.push({ ...d.data(), id: d.id } as MaoDeObraTicketRecord));
         list = overlayPendingFirestoreUpserts('maoDeObraTickets', list);
-        onCollectionUpdate('MaoDeObra_Tickets', sortByDateDescending(list, (t) => t.date, (t) => t.createdAt));
+        onCollectionUpdate('MaoDeObra_Tickets', sortByDateDescending(list, (t) => t.date, (t) => t.createdAt), confirmed);
       },
       (err) => console.error('[Firestore Error] snapshot maoDeObraTickets:', err)
     );
     unsubscribes.push(unsubMaoDeObraTickets);
 
-    // 10. Settings (global doc)
+    // 10. Settings (global doc) — doc único, sem semântica de upsert parcial:
+    // enquanto não confirmado, ignora o snapshot por inteiro (mantém o que já
+    // está local) em vez de arriscar sobrepor um campo mais novo com um valor
+    // velho vindo do cache.
     const unsubSettings = onSnapshot(
       collection(firestore, 'settings'),
+      { includeMetadataChanges: true },
       (snap) => {
         if (isSyncSuspended || hasPendingFirestoreRestore()) return;
         if (isUnconfirmedEmptySnapshot(snap, 'settings')) return;
+        if (!isSnapshotConfirmed(snap)) return;
         recordSuccessfulSync();
         snap.forEach((d) => {
           if (d.id === 'global') {
             const data = d.data();
-            onCollectionUpdate('Settings', data);
+            onCollectionUpdate('Settings', data, true);
           }
         });
       },
