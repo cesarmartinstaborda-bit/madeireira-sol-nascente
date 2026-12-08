@@ -7,6 +7,8 @@ export interface StatItem {
   value: string;
   size: 'lg' | 'md';
   testId?: string;
+  /** Cor de valores (regra bancária, ver DESIGN.md e src/utils/amountColor.ts). Omitido = neutro. */
+  tone?: 'positive' | 'negative';
 }
 
 // Separa sinal, "R$" e o restante sem alterar o texto: sign + "R$" + rest === value.
@@ -21,16 +23,18 @@ export interface StatSection {
   openLabel?: string;
 }
 
-const StatValue: React.FC<{ value: string; size: StatItem['size']; testId?: string; inline?: boolean }> = ({
+const StatValue: React.FC<{ value: string; size: StatItem['size']; testId?: string; inline?: boolean; tone?: StatItem['tone'] }> = ({
   value,
   size,
   testId,
   inline,
+  tone,
 }) => {
   const match = CURRENCY.exec(value);
   const Tag = inline ? 'span' : 'div';
+  const toneClass = tone === 'positive' ? ' text-amount-positive' : tone === 'negative' ? ' text-amount-negative' : '';
   return (
-    <Tag className={size === 'lg' ? 'stat-value' : 'stat-value-sm'} data-testid={testId}>
+    <Tag className={(size === 'lg' ? 'stat-value' : 'stat-value-sm') + toneClass} data-testid={testId}>
       {match ? (
         <>
           {match[1]}
@@ -50,7 +54,7 @@ export const StatGroup: React.FC<{ items: StatItem[] }> = ({ items }) => (
     {items.map((item) => (
       <div key={item.label} className="stat">
         <span className="stat-label">{item.label}</span>
-        <StatValue value={item.value} size={item.size} testId={item.testId} />
+        <StatValue value={item.value} size={item.size} testId={item.testId} tone={item.tone} />
       </div>
     ))}
   </div>
@@ -67,7 +71,7 @@ const StatSectionBody: React.FC<{ section: StatSection }> = ({ section }) => (
       {section.items.map((item) => (
         <span key={item.label} className="stat">
           <span className="stat-label">{item.label}</span>
-          <StatValue value={item.value} size="md" testId={item.testId} inline />
+          <StatValue value={item.value} size="md" testId={item.testId} tone={item.tone} inline />
         </span>
       ))}
     </span>

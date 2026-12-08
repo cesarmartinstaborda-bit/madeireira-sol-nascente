@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { TableType } from '../types';
 import { formatBRL } from '../utils/formatters';
+import { amountToneClass } from '../utils/amountColor';
 import { Download, Wallet } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { initAuth, googleSignIn, googleSignOut, getCurrentGoogleUser } from '../utils/googleAuth';
@@ -99,7 +100,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="capsule floating-surface">
             <Wallet className="w-4 h-4 text-fg-secondary" />
             <span className="text-fg-secondary">Saldo Livre Klabin</span>
-            <span className={klabinBalance >= 0 ? 'text-fg' : 'text-danger'}>{formatBRL(klabinBalance)}</span>
+            <span className={amountToneClass(klabinBalance, 'saldo') || 'text-fg'}>{formatBRL(klabinBalance)}</span>
           </div>
         )}
 

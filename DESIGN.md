@@ -53,17 +53,24 @@ Limites que caem na escala de 4px usam a escala do Tailwind (`max-w-45` = 180px)
 
 ### Fundo, fonte e números
 
-- O `body` tem `#f5f5f7` e três brilhos num `body::before` fixo (âmbar no alto
-  à esquerda, azul à direita, rosa na base): únicos gradientes do app. Força em
-  `--ds-glow-strength`, opacidade da camada: 0,5 (1 = rodada 3; 0 = liso).
+- O `body` tem `#f5f5f7` e três brilhos (elipses 620×420, 760×460, 640×380px)
+  da primeira versão em `--ds-glow-strength`: 1, aprovado; 0 = liso.
 - Barras de rolagem (`index.css`): área de 6px (a mesma de antes, para não
   mudar larguras), trilho transparente, polegar `rgba(0,0,0,0.16)` de 4px que
   ocupa os 6px a `0.32` ao passar o mouse. Não declare `scrollbar-width` nem
   `scrollbar-color`: no Chromium eles desligam o `::-webkit-scrollbar`.
 - Fonte Inter Variable, empacotada com `@fontsource-variable/inter`
   (`latin` e `latin-ext`, em `src/styles/fonts.css`). Funciona offline; sem CDN.
-- `font-variant-numeric: tabular-nums` no `body`. Números usam a mesma fonte e
-  cor neutra: sem `font-mono` e sem cor por valor.
+- `font-variant-numeric: tabular-nums` no `body`. Números usam a mesma fonte;
+  sem `font-mono`. Cor segue "Cor de valores" abaixo, nunca fixa no componente.
+
+### Cor de valores
+
+Única exceção a "cor nasce de tamanho e espaço": saldo e dívida mudam de cor
+como em banco (`src/utils/amountColor.ts`, `amountTone`/`amountToneClass`).
+Saldo positivo `--ds-amount-positive` `#118a4b`, negativo `--ds-amount-negative`
+`#d92d20`; dívida maior que zero também vermelha, zero neutro. Resto — totais,
+preços, fretes por carga, a receber — em `--ds-text-primary`.
 
 ## Componentes base
 
@@ -390,8 +397,8 @@ Sucesso em texto secundário, sem verde; erro em `text-danger`; alerta real em
 - Rótulos em maiúsculas ou com espaçamento entre letras (`uppercase`,
   `tracking-*`).
 - Card dentro de card. Dentro de uma folha, use divisórias e espaço.
-- Sombras fora da folha principal, da aba ativa e das superfícies de vidro;
-  sombra sempre preta neutra, nunca com tom quente.
+- Sombras fora da folha, da aba ativa e do vidro; sempre preta, exceto a do
+  próprio vidro (`--ds-glass-shadow`), aprovada em tom quente.
 - Vidro, transparência ou `backdrop-filter` fora de `floating-surface`.
 - Gradientes ou brilhos decorativos fora do fundo global.
 - `font-mono` para números.
@@ -442,8 +449,7 @@ DANFE, que têm paleta própria.
 ## Liquid Glass
 
 Vidro translúcido só no menu lateral e nas cápsulas da faixa (aba segmentada,
-busca, cápsulas brancas e a cápsula primária azul). Folhas, tabelas, campos,
-diálogos, o aviso flutuante e o fundo continuam sólidos.
+busca, cápsulas brancas e a primária azul); o resto continua sólido.
 
 ### Interruptor
 
@@ -455,42 +461,35 @@ diálogos, o aviso flutuante e o fundo continuam sólidos.
 | `css` | Vidro só com `backdrop-filter`, nos valores abaixo. Padrão fora dos testes. |
 | `library` | Vidro CSS mais uma camada decorativa da `liquid-glass-react` atrás de cada cápsula da faixa. O menu fica no vidro CSS. Disponível, mas não é o padrão: no teste no app o ganho visual não se distinguiu do `css` e custou cerca de 146% de um núcleo de processador, contra 52% do `css`. |
 
-- Para gerar o app num modo sem editar código:
-  `VITE_GLASS_MODE=library npm run build` (aceita `solid`, `css` e `library`;
-  valor inválido vira `css`). Nos testes o modo é sempre `solid`.
-- Para voltar ao sólido de vez, troque o padrão em `resolveGlassMode` para
-  `'solid'`. Nada de layout muda: o modo só liga ou desliga regras.
-- Como funciona: fora do modo `solid`, a `.app-shell` ganha `data-glass="css"`
-  ou `data-glass="library"`. Todas as regras de vidro ficam presas a esse
-  atributo e dentro de `@media (prefers-reduced-transparency: no-preference)`.
-  Quem pede menos transparência no sistema vê o sólido.
+- `VITE_GLASS_MODE=library npm run build` gera outro modo sem editar código
+  (valor inválido vira `css`; testes sempre `solid`). Padrão fica em
+  `resolveGlassMode`; o modo só liga ou desliga regras, nunca muda layout.
+- Fora de `solid`, a `.app-shell` ganha `data-glass="css"`/`"library"`; as
+  regras de vidro ficam presas a esse atributo e a `@media
+  (prefers-reduced-transparency: no-preference)`.
 
 ### Valores (tokens `--ds-glass-*` em `tokens.css`)
 
-Meio-termo: o vidro pega a cor dos brilhos a meia força com saturação
-moderada; contorno de luz e sombra em `box-shadow` (seguem os raios).
+Vidro quase transparente aprovado pelo usuário; saturação sempre 1 (realçar satura o vidro de amarelo, reprovado).
 
-| Uso | Valor (antes, rodada 3) |
+| Uso | Valor |
 |---|---|
-| Fundo | `rgba(255,255,255,0.4)` (0,42; neutro 0,34) |
-| Filtro | `blur(24px) saturate(1.4)` (28px e 2,1; neutro 1,1) |
-| Fio de luz no alto | `inset 0 1px 0 rgba(255,255,255,0.95)` (realce 1) |
-| Anel nas laterais | 1px `rgba(255,255,255,0.45)` (0,9 uniforme) |
-| Fio na base | `inset 0 -1px 0 rgba(0,0,0,0.035)` (novo) |
-| Brilho interno | `inset 0 8px 12px -10px rgba(255,255,255,0.6)` (novo) |
-| Sombra | `0 1px 2px rgba(0,0,0,0.04), 0 10px 30px rgba(0,0,0,0.08)` (`rgba(40,30,20,0.11)`) |
-| Hover / pressionado | `rgba(255,255,255,0.55)` / `0.7` (menu e cápsulas) |
-| Ativo (menu e aba) | `rgba(255,255,255,0.9)` com sombra `0 1px 2px rgba(0,0,0,0.06)` |
+| Preenchimento | `linear-gradient(135deg, rgba(255,255,255,0.20), rgba(255,255,255,0.05) 45%, rgba(255,255,255,0.12))` |
+| Brilho especular | `radial-gradient(120% 70% at 12% 0%, rgba(255,255,255,0.55), transparente 55%)` |
+| Filtro | `blur(5px) saturate(1) brightness(1.03)` + refração (ver abaixo) |
+| Borda / fio no alto | `rgba(255,255,255,0.55)` 1px / `inset 0 1.5px 1px rgba(255,255,255,0.95)` |
+| Fio na base / anel lateral | `inset 0 -1.5px 1px rgba(255,255,255,0.55)` / `inset 1.5px 0 1px rgba(255,255,255,0.45)` e `inset -1.5px 0 1px rgba(255,255,255,0.30)` |
+| Brilho interno / sombra | `inset 0 0 26px rgba(255,255,255,0.20)` / `0 12px 32px rgba(40,30,20,0.14)` (tom quente, única exceção à regra de sombra preta) |
+| Hover / pressionado / ativo | `rgba(255,255,255,0.12)` / `0.22` / `0.55` com `inset 0 1px 1px rgba(255,255,255,0.95)` e sombra `0 2px 8px rgba(60,40,20,0.12)` |
 | Texto secundário | terciária `#515154` (`--ds-glass-text-secondary`) |
-| Cápsula primária | `rgba(0,102,204,0.9)` (hover `rgba(0,88,176,0.9)`), fio alto 0,35 e anel 0,15 |
+| Cápsula primária | `linear-gradient(135deg, rgba(20,120,235,0.82), rgba(0,90,200,0.78))` (hover 0,92/0,88), mesmo fio e anel do vidro comum |
 
-Sombra da folha neutra: `0 10px 30px rgba(0,0,0,0.05)`. O modo `library`
-mantém os valores originais (bloco `[data-glass='library']` de `tokens.css` e a
-regra genérica de `glass.css`); as camadas novas ficam em `[data-glass='css']`.
+Refração nas bordas: filtro SVG `#liquid-glass-edge` (`index.html`), dentro de `--ds-glass-filter`; sem JavaScript e nunca deixa o vidro invisível ou opaco se a referência falhar.
 
-Contraste no pior ponto dos brilhos (vidro sobre o azul, `rgb(235,242,255)`):
-primário 14,9:1; terciário 7,0:1 (`#6e6e73` daria 4,5:1); ativo 16,6:1; branco
-na cápsula azul 4,7:1 (hover 5,7:1), pior sobre o cinza. Todos em AA.
+Sombra da folha (`0 10px 30px rgba(0,0,0,0.05)`) não muda, sem tom quente. O
+`library` mantém os valores anteriores (bloco `[data-glass='library']`); as
+camadas novas ficam em `[data-glass='css']`. Preenchimento quase transparente
+não garante mais contraste por cálculo; o texto secundário segue na terciária.
 
 ### Camada da biblioteca (modo `library`)
 

@@ -161,7 +161,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "dcb9db6eb641ff16415465999af6cff88d1f3e8f882c0c8d6ea904003673d2b8",
+  "html": "8999425bbd6d0b1363400d06cb0593f1430061f47a71063b512073be8adb4c70",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesCargas (1)Depósitos (1)Gerar Extrato PDFAdicionar CargaCSVKlabinSaldo livreR$ 800,00Cargas abatidasR$ 200,00Fretes a pagarR$ 75,00DataFornecedorProdutoTonR$/tonTotalMotoristaFreteAbater saldoAções20/08/2026KlabinPinus Teste2,00R$ 100,00R$ 200,00Motorista TesteABC-1234R$ 30,00Sim",
 }
 `;
@@ -174,7 +174,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "ebe98d26596e4107272fa4db7869dfa10da0cf94488b613ee7ae6174846109ae",
+  "html": "8a00ede0f73435351f64f2a3b4d99380aa4f12d96b109ba0b1a4328a66eeaa10",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Cadastrar ClienteSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,00Nome / razão socialContato / telefoneObservaçõesAçõesCliente TesteContato Teste-",
 }
 `;
@@ -187,7 +187,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "71267c33bfd622f95d2d3700540d78a5f6ece4a6df6251ffee837af703d64849",
+  "html": "0ec284e23f76b344dacd559b019750cf5c636cba74afcbc6e51304146fa43b30",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesInformações do aplicativoNome do sistemaMadeireira Sol NascenteVersão da aplicaçãov0.0.0Ambiente de execuçãoWebArmazenamento localDisponívelPreferências de inicializaçãoAo abrir o aplicativo:Defina qual tela deve ser apresentada ao abrir a aplicação neste dispositivoPainel Consolidado (padrão)Inicia sempre no Dashboard com visão geral dos indicadores operacionais e financeiros.Último módulo utilizadoReabre automaticamente o último módulo visualizado (Klabin, Clientes, Motoristas ou Ajustes).Madeireira Sol Nascente · Sistema de gestão operacional e controle financeiro · Versão 0.0.0 • Madeireira V3",
 }
 `;
@@ -208,7 +208,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "2026",
     },
   ],
-  "html": "bb03f8b207bbe765454b720f5af77bb43e6ef90867db3e1ce36055b11f84c9b1",
+  "html": "209439258b4f48cf04eabba5069f7f329217d77fa48181942b8a07fe28ab0827",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesFechamento de cicloSelecionar períodoEscolha o mês e ano para consultar o estado ou alterar o fechamentoAbertoMêsJaneiroFevereiroMarçoAbrilMaioJunhoJulhoAgostoSetembroOutubroNovembroDezembroAno2024202520262027202820292030Fechar cicloPeríodos fechados (0)Nenhum ciclo fechado no momento. Todos os períodos estão abertos para lançamento.O que acontece ao fechar um ciclo mensal?O fechamento bloqueia a criação, edição e exclusão de Cargas, Depósitos Klabin, Vendas e quitação de Fretes pertencentes àquele mês. Cadastros de Clientes, Produtos e Motoristas continuam disponíveis. O estado de fechamento é sincronizado para todos os dispositivos.",
 }
 `;
@@ -225,7 +225,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "b3911b649c69d7e92b40fd8546b0810567d1b747253add85841bb450d4fc7604",
+  "html": "2afe6ecc790e8e2e6ae3ac30c64a990de677d61d8a3ca2583b316c6b51edb4ac",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesSincronização de dadosTestar conexãoFirebase FirestoreA aplicação está funcionando com armazenamento local neste dispositivo.Não configuradoEstado da sincronizaçãoOperando em modo local seguro neste navegador.Não configuradoÚltima sincronizaçãoRegistro da última comunicação confirmada com o servidor.Ainda não sincronizadoBackups automáticos (0 / 5)Criar backup agoraExportar backup atualNenhum backup automático registrado até o momento.Importação e restauração de arquivoSelecione um arquivo de backup em formato JSON (.json)Antes da restauração, o sistema validará o conteúdo do arquivo e apresentará o resumo completo das coleções contidas.Selecionar arquivo JSON",
 }
 `;
@@ -242,7 +242,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "15,00",
     },
   ],
-  "html": "07381784057a51e6ff08ee17c0e3b49db195e787ebe664d9ae7ddcfd866fbc0e",
+  "html": "0e56be7baabfdb17bca72d9c85249fd204b5bc6ff00c2fbe32a4c8829be8bf20",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesConfigurações e tarifas de freteTarifa atualR$ 15,00 / tonMotoristas ativos1Motoristas inativos0Valor padrão do frete por tonelada (R$)Utilizado para o cálculo automático do custo de frete (Quantidade em Toneladas × Tarifa) ao selecionar frete a pagar em novos registros.R$Preferências para novos lançamentosFrete a pagar por padrão em novas vendasQuando ativo, o campo "Frete desta Venda" iniciará marcado como "Sim (frete a pagar)" ao abrir o formulário "Lançar nova venda".Esta opção define apenas o estado inicial ao cadastrar novos registros.Registros e fretes já lançados continuam com os valores salvos. A gestão operacional e a quitação de fretes continuam disponíveis em Gestão de Motoristas → Pendentes.Salvar alterações",
 }
 `;
@@ -255,7 +255,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "f0ed94e2cc21b5c86237bd5393947fe73786ef512684752b249dedf89739417b",
+  "html": "6fbb5600b73e4882c5032b08a5252a3b4aabdfeb3641a8677829e4beadd4e643",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesSaldo KlabinSaldo livreCalculado automaticamente a partir dos depósitos e das cargas abatidas.R$ 800,00Preferências para novas cargasAbater novas cargas do saldo Klabin por padrãoQuando ativo, o campo "Abater do Saldo Klabin?" iniciará marcado como "SIM (Diminui o Saldo Klabin)" ao abrir o formulário "Nova carga de madeira".Esta opção define apenas o estado inicial de novas cargas.Cargas já cadastradas não são alteradas. Ao editar uma carga existente, o valor salvo naquela carga será sempre preservado.Salvar alterações",
 }
 `;
@@ -268,7 +268,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "237117294f56a4a3c50ebb6c35d9bc783875b1cadeb52a3fa7a958ee43956446",
+  "html": "ad19189bcd41dfb5f1485c09c065b57f96fa32cd9e68fee05583e0a7b0d30833",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVisão integradaDemonstrativo de caixaVolumes por madeiraClientes & ProdutosKlabinPainel ConsolidadoSaldo livreR$ 800,00KlabinDepósitosR$ 1.000,00Total de cargasR$ 200,00AbatidoR$ 200,00FretesFretes a pagarR$ 75,00Fretes quitadosR$ 0,00VolumeVolume florestal2,00 TonCargas lançadas11 adiantamentos creditadosFechamento de competênciasBloqueie meses encerrados para proteger lançamentos de cargas e depósitos contra alterações.setembro de 2026Abertoagosto de 2026AbertoÚltimas movimentações operacionaisVenda Direta: Cliente TestePinus Teste (3 un/ton)R$ 300,0022/08/2026Depósito / Adiantamento KlabinDepósito de testeR$ 1.000,0021/08/2026Carga: Klabin (Pinus Teste)2,00 Ton - NF S/NR$ 200,0020/08/2026",
 }
 `;
@@ -285,7 +285,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "7946e8bb92c2d7296d0791a038c84d6b194c5dbab353b7b93da3b4bca0d759a4",
+  "html": "53dddea21bf2565e48d156fdbba5fda97b3531aa3bd6a5467d9455dd5d082204",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesCargas (1)Depósitos (1)Gerar Extrato PDFNovo DepósitoCSVKlabinSaldo livreR$ 800,00Total depósitosR$ 1.000,00Cargas abatidasR$ 200,00DataValor do depósitoObservações / comprovanteAções21/08/2026R$ 1.000,00Depósito de teste",
 }
 `;
@@ -318,7 +318,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "PR",
     },
   ],
-  "html": "429992dbca779eb801aef9c4ba1cbbb1df857d02a82e1479b0a8ddc658c52fa9",
+  "html": "89333609d79b8af316a4567249bd621fd01dc9dfa4a6d401ff90b37fef349805",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesIdentidade visual da empresaPadrãoLogotipoLogotipo exibido no cabeçalho e na navegação lateral.Formatos aceitos: PNG, JPG ou WEBP. Tamanho máximo recomendado: 2MB.Enviar imagem da logoDados da empresaNome da empresa / razão social *CNPJ (opcional)Cidade (opcional)UFACALAPAMBACEDFESGOMAMTMSMGPAPBPRPEPIRJRNRSRORRSCSPSETOSalvar alterações",
 }
 `;
@@ -335,7 +335,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "e9d15cb09001891c18d65c3253fd013a43b49194e17af6d3224d29b9704abe76",
+  "html": "29e555a13826e08f3c528f0630d2c300cbb5e3689566e69954372e1de980e22c",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesPendentesQuitados (0)Motoristas (1)Saldo Livre KlabinR$ 800,00CSVGestão de MotoristasFretes a pagarR$ 75,00Total de fretesR$ 75,00Fretes quitadosR$ 0,00Motorista Teste / ABC-1234PendenteR$ 75,00Gerar PDFQuitar Fretes PendentesDataTipoProdutoTonFreteStatusAção22/08/2026VendaPinus Teste3,00R$ 45,00PendenteAlternar status20/08/2026CargaPinus Teste2,00R$ 30,00PendenteAlternar status",
 }
 `;
@@ -352,7 +352,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "cc7e2699e65274a6e95fba402c8649bb4d8c7cfc9e2e732e760217495109edec",
+  "html": "1c0e4c8a065c5e2b0b3fca2215f01142e613f3f3e8b83aa0d0b85039e89d31e6",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Novo ProdutoSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosProdutoUnidadePreço de referênciaStatusAçõesPinus TestetonR$ 100,00Ativo",
 }
 `;
@@ -369,7 +369,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "f6235ed5f8d5135c9bf2901138ad3ab8bf86c9e9c1caa3f11d57d90e17db4bf4",
+  "html": "c881fe330fd7cd3e5eed3b2dc42d666104681bb020de3b63ec9d501fc810e909",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher todosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitar",
 }
 `;
@@ -386,7 +386,7 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "d92d32e4e3be7fee19c1961d1bcd6bf81930ff5a01e890d84dcdbdd3984ce761",
+  "html": "2cd9fce70863152fc667b0be4574c437eb9869cdfd4016d5163f4da5a316695b",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,00Nenhuma venda quitada.",
 }
 `;
@@ -411,7 +411,7 @@ exports[`App — contratos entre abas > preserva modais e rascunhos de configura
       "value": "",
     },
   ],
-  "html": "44bd5f2400c0a13124349a6d13a571e3db6a284fcf6eb0cd65ee5ece043ed579",
+  "html": "b0dc49ef9f17bf8373c009ee3b4dd84169241b12888bf29692ece415a1803b02",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Cadastrar ClienteSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,00Nome / razão socialContato / telefoneObservaçõesAçõesCliente TesteContato Teste-Cadastrar novo clienteNome / Razão Social *Contato / TelefoneObservaçõesCancelarSalvar Cliente",
 }
 `;
@@ -456,7 +456,7 @@ exports[`App — contratos entre abas > preserva modais e rascunhos de configura
       "value": "",
     },
   ],
-  "html": "cf3cd6169f442db68976fa81cb5ac7eb735e06d9e2032606bd82b77256a27bc7",
+  "html": "abb7fbf69f978c140f085e09d37f97a5d1d08c83315cb601eb2a5f6ae2e242c4",
   "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVendas (1)Clientes (1)Produtos (1)Pendentes (1)Quitadas (0)Nova VendaSaldo Livre KlabinR$ 800,00CSVClientes & ProdutosA receberR$ 300,00Faturamento totalR$ 300,00RecebidoR$ 0,001 cliente com valores a receberRecolher todosCliente TesteContato Teste1 venda pendenteTotal a receberR$ 300,00Gerar PDFDataProdutoQtdPreço un.TotalFreteStatusAções22/08/2026Pinus Teste3,00R$ 100,00R$ 300,00R$ 45,00PendentePendenteQuitarLançar nova vendaData da Venda *Cliente *Cliente TesteProduto Vendido *Pinus Teste , R$ 100/tonQuantidade *Preço Unitário (R$) *Total da Venda (Qtd × Preço):R$ 100,00Frete desta VendaNão (sem frete)Sim (frete a pagar)ObservaçõesCancelarSalvar Venda",
 }
 `;

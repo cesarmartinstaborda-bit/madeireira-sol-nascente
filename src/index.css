@@ -33,9 +33,9 @@
     pointer-events: none;
     opacity: var(--ds-glow-strength);
     background-image:
-      radial-gradient(circle 60vmax at 0% 0%, var(--ds-glow-amber), transparent 70%),
-      radial-gradient(circle 60vmax at 100% 0%, var(--ds-glow-blue), transparent 70%),
-      radial-gradient(circle 55vmax at 50% 100%, var(--ds-glow-rose), transparent 70%);
+      radial-gradient(620px 420px at 14% 6%, var(--ds-glow-amber), transparent 70%),
+      radial-gradient(760px 460px at 88% 2%, var(--ds-glow-blue), transparent 70%),
+      radial-gradient(640px 380px at 52% 104%, var(--ds-glow-rose), transparent 70%);
   }
 
   /*

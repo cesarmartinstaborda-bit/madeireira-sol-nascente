@@ -5,15 +5,16 @@
  */
 :root {
   /*
-   * Fundo da página e brilhos (só no fundo global, em body::before). As cores
-   * são as originais; --ds-glow-strength é a opacidade da camada inteira:
-   * 0.5 = meio-termo escolhido, 1 = colorido da rodada 3, 0 = cinza liso.
+   * Fundo da página e brilhos (só no fundo global, em body::before). Cores e
+   * geometria são as da primeira versão, aprovadas pelo usuário de volta;
+   * --ds-glow-strength é a opacidade da camada inteira: 1 = força aprovada
+   * (não vá mais forte que isso), 0 = cinza liso.
    */
   --ds-bg: #f5f5f7;
   --ds-glow-amber: rgba(255, 176, 92, 0.42);
   --ds-glow-blue: rgba(124, 172, 255, 0.34);
   --ds-glow-rose: rgba(255, 166, 186, 0.22);
-  --ds-glow-strength: 0.5;
+  --ds-glow-strength: 1;
 
   /* Superfícies */
   --ds-surface: #ffffff;
@@ -41,6 +42,10 @@
   --ds-danger-hover: #b80012;
   --ds-warning: #b25000;
   --ds-warning-bg: #fff4e5;
+
+  /* Cor de valores (regra bancária, ver DESIGN.md): saldo e dívida, nada mais */
+  --ds-amount-positive: #118a4b;
+  --ds-amount-negative: #d92d20;
 
   /* Divisórias e bordas */
   --ds-divider-strong: #e5e5ea;
@@ -141,31 +146,36 @@
    * Liquid Glass: material do menu e das cápsulas quando a .app-shell tem
    * data-glass (ver src/config/glass.ts e DESIGN.md). Sem o atributo, nada
    * disto é usado e vale o branco sólido de --ds-floating-bg.
-   * Meio-termo: o vidro pega a cor dos brilhos a meia força com saturação
-   * moderada (1,4); a presença vem do contorno de luz e da sombra preta suave.
-   * O contorno é direcional: fio branco forte no alto, anel branco fraco nas
-   * laterais e fio escuro quase invisível na base, mais um brilho interno.
-   * Rodada 3: bg 0.42, blur(28px) saturate(2.1), sombra quente. Neutro: bg
-   * 0.34, saturate(1.1). O modo library mantém os valores originais no bloco
+   * Vidro quase transparente, aprovado pelo usuário: preenchimento em
+   * degradê (quase sem cor própria), saturate(1) obrigatório — qualquer
+   * realce de saturação tinge o vidro de amarelo — e brilho especular no
+   * canto superior esquerdo. O contorno tem quatro fios (alto, base e as
+   * duas laterais) mais um brilho interno e a sombra ambiente. A refração
+   * nas bordas vem de --ds-glass-edge, um filtro SVG único (index.html) que
+   * desloca o conteúdo para dentro perto das bordas; ver "Liquid Glass" em
+   * DESIGN.md. O modo library mantém os valores antigos no bloco
    * [data-glass='library'] no fim deste arquivo.
    */
-  --ds-glass-bg: rgba(255, 255, 255, 0.4);
-  --ds-glass-filter: blur(24px) saturate(1.4);
-  --ds-glass-border: rgba(255, 255, 255, 0.45);
-  --ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --ds-glass-edge-bottom: inset 0 -1px 0 rgba(0, 0, 0, 0.035);
-  --ds-glass-glow: inset 0 8px 12px -10px rgba(255, 255, 255, 0.6);
-  --ds-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.08);
-  --ds-glass-hover: rgba(255, 255, 255, 0.55);
-  --ds-glass-pressed: rgba(255, 255, 255, 0.7);
-  --ds-glass-active: rgba(255, 255, 255, 0.9);
-  --ds-glass-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --ds-glass-fill: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.12));
+  --ds-glass-specular: radial-gradient(120% 70% at 12% 0%, rgba(255, 255, 255, 0.55), transparent 55%);
+  --ds-glass-edge: url('#liquid-glass-edge');
+  --ds-glass-filter: var(--ds-glass-edge) blur(5px) saturate(1) brightness(1.03);
+  --ds-glass-border: rgba(255, 255, 255, 0.55);
+  --ds-glass-highlight: inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
+  --ds-glass-edge-bottom: inset 0 -1.5px 1px rgba(255, 255, 255, 0.55);
+  --ds-glass-edge-left: inset 1.5px 0 1px rgba(255, 255, 255, 0.45);
+  --ds-glass-edge-right: inset -1.5px 0 1px rgba(255, 255, 255, 0.3);
+  --ds-glass-glow: inset 0 0 26px rgba(255, 255, 255, 0.2);
+  --ds-glass-shadow: 0 12px 32px rgba(40, 30, 20, 0.14);
+  --ds-glass-hover: rgba(255, 255, 255, 0.12);
+  --ds-glass-pressed: rgba(255, 255, 255, 0.22);
+  --ds-glass-active: rgba(255, 255, 255, 0.55);
+  --ds-glass-active-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.95), 0 2px 8px rgba(60, 40, 20, 0.12);
   --ds-glass-text-secondary: var(--ds-text-tertiary);
-  --ds-glass-primary-bg: rgba(0, 102, 204, 0.9);
-  --ds-glass-primary-hover: rgba(0, 88, 176, 0.9);
-  --ds-glass-primary-border: rgba(255, 255, 255, 0.35);
-  --ds-glass-primary-ring: rgba(255, 255, 255, 0.15);
-  --ds-glass-primary-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --ds-glass-primary-bg: linear-gradient(135deg, rgba(20, 120, 235, 0.82), rgba(0, 90, 200, 0.78));
+  --ds-glass-primary-hover: linear-gradient(135deg, rgba(20, 120, 235, 0.92), rgba(0, 90, 200, 0.88));
+  --ds-glass-primary-border: rgba(255, 255, 255, 0.55);
+  --ds-glass-primary-highlight: inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
 
   /* Coluna Ações fixa: degradê à esquerda enquanto há conteúdo por baixo */
   --ds-sticky-fade-width: 16px;
@@ -209,6 +219,8 @@
   --color-danger: var(--ds-danger);
   --color-warning: var(--ds-warning);
   --color-warning-bg: var(--ds-warning-bg);
+  --color-amount-positive: var(--ds-amount-positive);
+  --color-amount-negative: var(--ds-amount-negative);
   --color-divider: var(--ds-divider);
   --color-divider-strong: var(--ds-divider-strong);
   --color-border-field: var(--ds-border-field);
@@ -243,9 +255,14 @@
 
 /* Modo library: mantém os valores originais do vidro (anteriores às rodadas do modo css). */
 [data-glass='library'] {
-  --ds-glass-bg: rgba(255, 255, 255, 0.46);
+  --ds-glass-fill: linear-gradient(135deg, rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0.46));
+  --ds-glass-specular: none;
   --ds-glass-filter: blur(24px) saturate(1.9);
   --ds-glass-border: rgba(255, 255, 255, 0.8);
   --ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --ds-glass-shadow: 0 8px 24px rgba(40, 30, 20, 0.08);
+  --ds-glass-active: rgba(255, 255, 255, 0.9);
+  --ds-glass-primary-bg: linear-gradient(135deg, rgba(0, 102, 204, 0.9), rgba(0, 102, 204, 0.9));
+  --ds-glass-primary-hover: linear-gradient(135deg, rgba(0, 88, 176, 0.9), rgba(0, 88, 176, 0.9));
+  --ds-glass-primary-border: rgba(255, 255, 255, 0.35);
 }

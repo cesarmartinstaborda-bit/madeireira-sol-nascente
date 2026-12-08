@@ -1,5 +1,6 @@
 import { SettingFeedback, SettingRow, Switch } from './SettingRow';
 import { formatBRL } from '../../utils/formatters';
+import { amountToneClass } from '../../utils/amountColor';
 import type { useSettingsController } from './useSettingsController';
 
 type Props = {
@@ -29,7 +30,7 @@ export function KlabinSettingsPanel({ model }: Props) {
             label="Saldo livre"
             description="Calculado automaticamente a partir dos depósitos e das cargas abatidas."
           >
-            <span className="setting-value">{formatBRL(klabinBalance)}</span>
+            <span className={`setting-value ${amountToneClass(klabinBalance, 'saldo')}`}>{formatBRL(klabinBalance)}</span>
           </SettingRow>
 
           <h2 className="sheet-heading border-t border-divider-strong">Preferências para novas cargas</h2>

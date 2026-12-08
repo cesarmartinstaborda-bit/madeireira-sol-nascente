@@ -8,6 +8,7 @@ import { ScreenHeader } from './shell/ScreenHeader';
 import { generateId } from '../utils/idGenerator';
 import { getFreightGroupsByDriver, getFreightRecords, DriverFreightGroup } from '../utils/freightUtils';
 import { generateDriverPendingPdf } from '../utils/pdfGenerator';
+import { amountTone } from '../utils/amountColor';
 
 interface TableMotoristasProps {
   cargas: CargaRecord[];
@@ -354,7 +355,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
       <ScreenHeader
         title="Gestão de Motoristas"
         stats={[
-          { label: 'Fretes a pagar', value: formatCurrency(grandPendingFreight), size: 'lg' },
+          { label: 'Fretes a pagar', value: formatCurrency(grandPendingFreight), size: 'lg', tone: amountTone(grandPendingFreight, 'devido') },
           { label: 'Total de fretes', value: formatCurrency(grandTotalFreight), size: 'md' },
           { label: 'Fretes quitados', value: formatCurrency(grandPaidFreight), size: 'md' },
         ]}

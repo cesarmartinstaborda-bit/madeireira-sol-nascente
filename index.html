@@ -6,6 +6,29 @@
     <title>Madereira S N</title>
   </head>
   <body>
+    <!--
+      Filtro de refração das bordas do Liquid Glass (ver DESIGN.md → "Liquid
+      Glass"). Fica fora do fluxo (width/height 0) e é referenciado por
+      backdrop-filter: url(#liquid-glass-edge) em src/styles/components/glass.css.
+      Falha de forma segura: href ausente ou não suportado só cancela a
+      refração, sem deixar o vidro transparente ou opaco.
+    -->
+    <svg aria-hidden="true" focusable="false" style="position: absolute; width: 0; height: 0; overflow: hidden" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <filter id="liquid-glass-edge" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+        <feImage
+          result="edgeShape"
+          preserveAspectRatio="none"
+          x="0"
+          y="0"
+          width="100%"
+          height="100%"
+          href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='1' y='1' width='98' height='98' rx='18' ry='18' fill='none' stroke='white' stroke-width='16'/%3E%3C/svg%3E"
+          xlink:href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='1' y='1' width='98' height='98' rx='18' ry='18' fill='none' stroke='white' stroke-width='16'/%3E%3C/svg%3E"
+        />
+        <feGaussianBlur in="edgeShape" stdDeviation="3" result="edgeMap" />
+        <feDisplacementMap in="SourceGraphic" in2="edgeMap" scale="35" xChannelSelector="R" yChannelSelector="R" />
+      </filter>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

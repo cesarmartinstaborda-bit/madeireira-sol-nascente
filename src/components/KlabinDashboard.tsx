@@ -7,6 +7,7 @@ import { ScreenHeader, StatItem } from './shell/ScreenHeader';
 import { generateKlabinStatementPdf } from '../utils/pdfGenerator';
 import { formatCurrency } from '../utils/formatters';
 import { calcKlabinBalance } from '../utils/klabinBalance';
+import { amountTone } from '../utils/amountColor';
 
 interface KlabinDashboardProps {
   cargasRecords: CargaRecord[];
@@ -90,12 +91,12 @@ export const KlabinDashboard: React.FC<KlabinDashboardProps> = ({
   const stats: StatItem[] =
     currentSubTab === 'CARGAS'
       ? [
-          { label: 'Saldo livre', value: formatCurrency(saldo), size: 'lg' },
+          { label: 'Saldo livre', value: formatCurrency(saldo), size: 'lg', tone: amountTone(saldo, 'saldo') },
           { label: 'Cargas abatidas', value: formatCurrency(totalAbatido), size: 'md' },
-          { label: 'Fretes a pagar', value: formatCurrency(pendingFreightTotal), size: 'md' },
+          { label: 'Fretes a pagar', value: formatCurrency(pendingFreightTotal), size: 'md', tone: amountTone(pendingFreightTotal, 'devido') },
         ]
       : [
-          { label: 'Saldo livre', value: formatCurrency(saldo), size: 'lg' },
+          { label: 'Saldo livre', value: formatCurrency(saldo), size: 'lg', tone: amountTone(saldo, 'saldo') },
           { label: 'Total depósitos', value: formatCurrency(totalDepositos), size: 'md' },
           { label: 'Cargas abatidas', value: formatCurrency(totalAbatido), size: 'md' },
         ];

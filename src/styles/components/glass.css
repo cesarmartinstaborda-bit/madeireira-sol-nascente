@@ -11,10 +11,14 @@
  *
  * A borda é desenhada com box-shadow inset para não mudar a medida de nada.
  * Sombra suave só existe aqui, em superfície de vidro (e na folha e aba ativa).
+ * O preenchimento (--ds-glass-fill) e o brilho especular (--ds-glass-specular)
+ * são camadas de background-image, não background-color, para caber o degradê
+ * quase transparente e o brilho no canto sem precisar de elemento extra.
  */
 @media (prefers-reduced-transparency: no-preference) {
   [data-glass] .floating-surface {
-    background-color: var(--ds-glass-bg);
+    background-color: transparent;
+    background-image: var(--ds-glass-specular), var(--ds-glass-fill);
     -webkit-backdrop-filter: var(--ds-glass-filter);
     backdrop-filter: var(--ds-glass-filter);
     box-shadow:
@@ -24,7 +28,8 @@
   }
 
   [data-glass] .capsule-primary {
-    background-color: var(--ds-glass-primary-bg);
+    background-color: transparent;
+    background-image: var(--ds-glass-primary-bg);
     -webkit-backdrop-filter: var(--ds-glass-filter);
     backdrop-filter: var(--ds-glass-filter);
     box-shadow:
@@ -34,10 +39,10 @@
   }
 
   [data-glass] .capsule-primary:hover {
-    background-color: var(--ds-glass-primary-hover);
+    background-image: var(--ds-glass-primary-hover);
   }
 
-  /* Item ativo do menu e aba ativa da faixa: branco quase opaco sobre o vidro */
+  /* Item ativo do menu e aba ativa da faixa: branco translúcido sobre o vidro */
   [data-glass] .sidebar .nav-item-active,
   [data-glass] .sidebar .nav-item-active:hover,
   [data-glass] .segmented.floating-surface .segmented-item-active {
@@ -45,18 +50,20 @@
   }
 
   /*
-   * Modo css: vidro neutro com contorno de luz direcional. Camadas, de cima
-   * para baixo: fio branco forte no alto (acompanha o raio e some nas laterais),
-   * anel branco fraco, fio escuro quase invisível na base (espessura), brilho
-   * interno no topo e a sombra preta suave. Tudo em box-shadow inset, que segue
-   * os raios (999px, 26px, 20px) e não muda medida; serve também no <input> da
-   * busca, que não aceita ::before. O modo library fica com a regra acima.
+   * Modo css: vidro quase transparente com contorno de luz nos quatro lados
+   * (alto, base e laterais), brilho interno e a refração das bordas vinda do
+   * filtro SVG --ds-glass-edge (index.html, aplicado dentro de --ds-glass-filter).
+   * Tudo em box-shadow inset, que segue os raios (999px, 26px, 20px) e não
+   * muda medida; serve também no <input> da busca, que não aceita ::before.
+   * O modo library fica com a regra genérica acima.
    */
   [data-glass='css'] .floating-surface {
     box-shadow:
       var(--ds-glass-highlight),
-      inset 0 0 0 1px var(--ds-glass-border),
       var(--ds-glass-edge-bottom),
+      var(--ds-glass-edge-left),
+      var(--ds-glass-edge-right),
+      inset 0 0 0 1px var(--ds-glass-border),
       var(--ds-glass-glow),
       var(--ds-glass-shadow);
   }
@@ -64,8 +71,11 @@
   [data-glass='css'] .capsule-primary {
     box-shadow:
       var(--ds-glass-primary-highlight),
-      inset 0 0 0 1px var(--ds-glass-primary-ring),
       var(--ds-glass-edge-bottom),
+      var(--ds-glass-edge-left),
+      var(--ds-glass-edge-right),
+      inset 0 0 0 1px var(--ds-glass-primary-border),
+      var(--ds-glass-glow),
       var(--ds-glass-shadow);
   }
 

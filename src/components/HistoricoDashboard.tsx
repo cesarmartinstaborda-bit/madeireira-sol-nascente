@@ -4,6 +4,7 @@ import { TableCargas } from './TableCargas';
 import { TableDepositos } from './TableDepositos';
 import { formatBRL, formatMonthYearBR } from '../utils/formatters';
 import { calcKlabinBalance } from '../utils/klabinBalance';
+import { amountTone, amountToneClass } from '../utils/amountColor';
 import { generateKlabinStatementPdf } from '../utils/pdfGenerator';
 import { ArrowLeft } from 'lucide-react';
 import { TopBarSlot } from './shell/TopBar';
@@ -101,7 +102,7 @@ export const HistoricoDashboard: React.FC<HistoricoDashboardProps> = ({
           }
           title={formatMonthYearBR(selected.monthKey)}
           subtitle="Competência encerrada"
-          stats={[{ label: 'Saldo da competência', value: formatBRL(selected.saldo), size: 'lg' }]}
+          stats={[{ label: 'Saldo da competência', value: formatBRL(selected.saldo), size: 'lg', tone: amountTone(selected.saldo, 'saldo') }]}
         />
 
         <TableCargas
@@ -168,7 +169,7 @@ export const HistoricoDashboard: React.FC<HistoricoDashboardProps> = ({
                   </td>
                   <td className="num">{c.cargas.length}</td>
                   <td className="num">{c.depositos.length}</td>
-                  <td className="num">{formatBRL(c.saldo)}</td>
+                  <td className={`num ${amountToneClass(c.saldo, 'saldo')}`}>{formatBRL(c.saldo)}</td>
                 </tr>
               ))}
             </tbody>

@@ -132,28 +132,24 @@ describe('valores do vidro', () => {
   const block = (css: string, selector: string) => css.slice(css.indexOf(`${selector} {`), css.indexOf('}', css.indexOf(`${selector} {`)));
   const tokens = read('tokens.css');
 
-  it('o modo css usa o vidro do meio-termo, todo em tokens', () => {
+  it('o modo css usa o vidro quase transparente aprovado, todo em tokens', () => {
     const root = block(tokens, ':root');
-    expect(root).toContain('--ds-glass-bg: rgba(255, 255, 255, 0.4);');
-    expect(root).toContain('--ds-glass-filter: blur(24px) saturate(1.4);');
-    expect(root).toContain('--ds-glass-border: rgba(255, 255, 255, 0.45);');
-    expect(root).toContain('--ds-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);');
-    expect(root).toContain('--ds-glass-edge-bottom: inset 0 -1px 0 rgba(0, 0, 0, 0.035);');
-    expect(root).toContain('--ds-glass-glow: inset 0 8px 12px -10px rgba(255, 255, 255, 0.6);');
-    expect(root).toContain('--ds-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.08);');
+    expect(root).toContain('--ds-glass-fill: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.12));');
+    expect(root).toContain('--ds-glass-specular: radial-gradient(120% 70% at 12% 0%, rgba(255, 255, 255, 0.55), transparent 55%);');
+    expect(root).toContain('--ds-glass-filter: var(--ds-glass-edge) blur(5px) saturate(1) brightness(1.03);');
+    expect(root).toContain('--ds-glass-border: rgba(255, 255, 255, 0.55);');
+    expect(root).toContain('--ds-glass-highlight: inset 0 1.5px 1px rgba(255, 255, 255, 0.95);');
+    expect(root).toContain('--ds-glass-edge-bottom: inset 0 -1.5px 1px rgba(255, 255, 255, 0.55);');
+    expect(root).toContain('--ds-glass-edge-left: inset 1.5px 0 1px rgba(255, 255, 255, 0.45);');
+    expect(root).toContain('--ds-glass-edge-right: inset -1.5px 0 1px rgba(255, 255, 255, 0.3);');
+    expect(root).toContain('--ds-glass-glow: inset 0 0 26px rgba(255, 255, 255, 0.2);');
+    expect(root).toContain('--ds-glass-shadow: 0 12px 32px rgba(40, 30, 20, 0.14);');
   });
 
-  it('o vidro do modo css tem saturação moderada (1,2 a 1,6) e sombras pretas neutras', () => {
+  it('o vidro do modo css tem saturação obrigatoriamente 1 e desfoque leve', () => {
     const root = block(tokens, ':root');
-    const saturate = Number(/--ds-glass-filter: blur\((\d+)px\) saturate\(([\d.]+)\)/.exec(root)?.[2]);
-    const blur = Number(/--ds-glass-filter: blur\((\d+)px\)/.exec(root)?.[1]);
-    expect(saturate).toBeGreaterThanOrEqual(1.2);
-    expect(saturate).toBeLessThanOrEqual(1.6);
-    expect(blur).toBeGreaterThanOrEqual(20);
-    expect(blur).toBeLessThanOrEqual(28);
-    const shadows = root.split('\n').filter((l) => /--ds-(glass-(shadow|edge-bottom|active-shadow)|shadow-sheet)/.test(l));
-    expect(shadows).toHaveLength(4);
-    for (const line of shadows) expect(line).not.toMatch(/rgba\((?!0, 0, 0,)/);
+    expect(root).toContain('blur(5px) saturate(1) brightness(1.03)');
+    expect(root).not.toMatch(/saturate\(1\.[1-9]/);
   });
 
   it('o modo css desenha o contorno direcional só com sombras internas', () => {
@@ -161,18 +157,20 @@ describe('valores do vidro', () => {
     const surface = block(glass, "[data-glass='css'] .floating-surface");
     expect(surface).toContain('var(--ds-glass-highlight)');
     expect(surface).toContain('var(--ds-glass-edge-bottom)');
+    expect(surface).toContain('var(--ds-glass-edge-left)');
+    expect(surface).toContain('var(--ds-glass-edge-right)');
     expect(surface).toContain('var(--ds-glass-glow)');
     expect(surface).toContain('var(--ds-glass-shadow)');
   });
 
   it('o modo library mantém os valores anteriores ao reforço', () => {
     const library = block(tokens, "[data-glass='library']");
-    expect(library).toContain('--ds-glass-bg: rgba(255, 255, 255, 0.46);');
+    expect(library).toContain('--ds-glass-fill: linear-gradient(135deg, rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0.46));');
     expect(library).toContain('--ds-glass-filter: blur(24px) saturate(1.9);');
     expect(library).toContain('--ds-glass-shadow: 0 8px 24px rgba(40, 30, 20, 0.08);');
   });
 
-  it('o fundo tem os três brilhos de antes, a meia força num token só', () => {
+  it('o fundo tem os três brilhos da primeira versão, na força aprovada', () => {
     const index = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
     const root = block(tokens, ':root');
     const before = block(index, 'body::before');
@@ -180,12 +178,12 @@ describe('valores do vidro', () => {
     expect(root).toContain('--ds-glow-amber: rgba(255, 176, 92, 0.42);');
     expect(root).toContain('--ds-glow-blue: rgba(124, 172, 255, 0.34);');
     expect(root).toContain('--ds-glow-rose: rgba(255, 166, 186, 0.22);');
-    expect(root).toContain('--ds-glow-strength: 0.5;');
+    expect(root).toContain('--ds-glow-strength: 1;');
     expect(before).toContain('opacity: var(--ds-glow-strength);');
     expect(before).toContain('position: fixed;');
-    expect(index).toContain('radial-gradient(circle 60vmax at 0% 0%, var(--ds-glow-amber), transparent 70%)');
-    expect(index).toContain('radial-gradient(circle 60vmax at 100% 0%, var(--ds-glow-blue), transparent 70%)');
-    expect(index).toContain('radial-gradient(circle 55vmax at 50% 100%, var(--ds-glow-rose), transparent 70%)');
+    expect(index).toContain('radial-gradient(620px 420px at 14% 6%, var(--ds-glow-amber), transparent 70%)');
+    expect(index).toContain('radial-gradient(760px 460px at 88% 2%, var(--ds-glow-blue), transparent 70%)');
+    expect(index).toContain('radial-gradient(640px 380px at 52% 104%, var(--ds-glow-rose), transparent 70%)');
   });
 
   it('barras de rolagem finas e neutras, sem scrollbar-width/scrollbar-color que as desligariam', () => {

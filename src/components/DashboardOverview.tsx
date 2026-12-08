@@ -4,6 +4,7 @@ import { formatBRL, formatNumber, formatDateBR } from '../utils/formatters';
 import { getPendingFreightTotal, getPaidFreightTotal, getTotalFreight } from '../utils/freightUtils';
 import { calcOpenKlabinBalance } from '../utils/klabinBalance';
 import { sortByDateDescending } from '../utils/dateSorting';
+import { amountTone, amountToneClass, type AmountKind } from '../utils/amountColor';
 import { Lock, Unlock } from 'lucide-react';
 import { TopBarSlot } from './shell/TopBar';
 import { ScreenHeader } from './shell/ScreenHeader';
@@ -134,20 +135,20 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     </button>
   );
 
-  const cashLine = (label: string, value: number, attention = false) => (
+  const cashLine = (label: string, value: number, attention = false, kind?: AmountKind) => (
     <div className="flex items-center justify-between gap-3">
       <span className="inline-flex items-center gap-2 text-fg-secondary">
         {attention && <span className="status-dot-warning" aria-hidden="true" />}
         {label}
       </span>
-      <span className="tabular-nums">{formatBRL(value)}</span>
+      <span className={`tabular-nums ${kind ? amountToneClass(value, kind) : ''}`}>{formatBRL(value)}</span>
     </div>
   );
 
-  const cashColumn = (title: string, total: number, lines: React.ReactNode) => (
+  const cashColumn = (title: string, total: number, lines: React.ReactNode, kind?: AmountKind) => (
     <div className="p-6 space-y-3">
       <div className="text-small text-fg-secondary">{title}</div>
-      <div className="stat-value-sm">{formatBRL(total)}</div>
+      <div className={`stat-value-sm ${kind ? amountToneClass(total, kind) : ''}`}>{formatBRL(total)}</div>
       <div className="space-y-1.5 pt-3 border-t border-divider">{lines}</div>
     </div>
   );
@@ -173,7 +174,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
       <ScreenHeader
         title="Painel Consolidado"
-        stats={[{ label: 'Saldo livre', value: formatBRL(saldoLiquidoKlabin), size: 'lg' }]}
+        stats={[{ label: 'Saldo livre', value: formatBRL(saldoLiquidoKlabin), size: 'lg', tone: amountTone(saldoLiquidoKlabin, 'saldo') }]}
         sections={[
           {
             label: 'Klabin',
@@ -190,7 +191,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             onOpen: () => onNavigate('Motoristas'),
             openLabel: 'Abrir Gestão de Motoristas',
             items: [
-              { label: 'Fretes a pagar', value: formatBRL(totalFretesPending), size: 'md' },
+              { label: 'Fretes a pagar', value: formatBRL(totalFretesPending), size: 'md', tone: amountTone(totalFretesPending, 'devido') },
               { label: 'Fretes quitados', value: formatBRL(totalFretesPaid), size: 'md' },
             ],
           },
@@ -225,10 +226,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             ))}
             {cashColumn('Compromissos pendentes', totalFretesPending, (
               <>
-                {cashLine('Fretes a pagar', totalFretesPending, totalFretesPending > 0)}
+                {cashLine('Fretes a pagar', totalFretesPending, totalFretesPending > 0, 'devido')}
                 {cashLine('Vendas a receber', totalVendasPendentes, totalVendasPendentes > 0)}
               </>
-            ))}
+            ), 'devido')}
           </div>
         </div>
       )}
