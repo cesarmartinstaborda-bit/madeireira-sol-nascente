@@ -123,10 +123,6 @@
   }
 
   /* Camada da biblioteca: atrás das cápsulas, sem receber clique */
-  [data-glass='library'] .topbar {
-    position: relative;
-  }
-
   [data-glass='library'] .topbar-start,
   [data-glass='library'] .topbar-end {
     position: relative;

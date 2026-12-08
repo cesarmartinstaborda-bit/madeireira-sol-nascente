@@ -14,7 +14,7 @@
     background-color: var(--ds-floating-bg);
   }
 
-  /* A janela não rola; só .app-content rola */
+  /* A janela não rola; só a coluna principal rola. */
   .app-shell {
     height: 100vh;
     overflow: hidden;
@@ -26,15 +26,14 @@
     flex-direction: column;
     height: 100vh;
     min-width: 0;
+    overflow-y: auto;
     margin-left: var(--ds-content-left);
     margin-right: var(--ds-content-right);
   }
 
   .app-content {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    margin-top: var(--ds-shell-gap);
+    flex: none;
+    padding-top: var(--ds-shell-gap);
     padding-bottom: var(--ds-content-bottom);
   }
 
@@ -138,13 +137,14 @@
   }
 
   /*
-   * Faixa superior de cápsulas: fora da área que rola. Quando falta espaço, quebra
-   * linha em vez de encolher: abas à esquerda na primeira linha; busca e ações
-   * descem para a linha de baixo, alinhadas à direita. A área de conteúdo vem
-   * logo abaixo (.app-main é flex em coluna), então acompanha a altura da faixa.
-   * Nada aqui corta o conteúdo: a sombra das cápsulas de vidro sai inteira.
+   * A faixa ocupa sua altura no fluxo (mesmo quando quebra em mais linhas),
+   * mas fica no topo da própria área rolável. Assim, o conteúdo passa por
+   * trás do vidro em vez de ser recortado antes de chegar às cápsulas.
    */
   .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     display: flex;
     flex: none;
     flex-wrap: wrap;
