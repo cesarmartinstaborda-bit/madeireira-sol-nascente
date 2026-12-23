@@ -266,4 +266,20 @@ describe('sincronização offline contra o emulador do Firestore', () => {
     await vi.waitFor(() => expect(settingsUpdates.at(-1)?.appSettings?.cycles?.lockedMonths).toEqual(['2026-11']));
     stop();
   }, 20_000);
+
+  it('campo esvaziado some do documento na nuvem, e o que outra máquina gravou continua lá', async () => {
+    const pago = { id: 'c-pago', date: '2026-08-20', freightStatus: 'PAID', freightPaidAt: '2026-08-25T12:00:00Z', transactionKey: 'pix-1', driverId: 'm1' };
+    await setDoc(doc(seedFirestore, 'cargas', pago.id), { ...pago, origem: 'outra máquina' });
+
+    await upsertFirestoreRecord('cargas', { ...pago, freightStatus: 'PENDING', freightPaidAt: undefined, transactionKey: undefined });
+
+    const saved = (await getDocsFromServer(collection(seedFirestore, 'cargas'))).docs.find((d) => d.id === pago.id)?.data();
+    expect(saved).toEqual({ id: 'c-pago', date: '2026-08-20', freightStatus: 'PENDING', driverId: 'm1', origem: 'outra máquina' });
+  }, 20_000);
+
+  it('CNPJ apagado nas Configurações some da nuvem sem mexer no resto', async () => {
+    await setDoc(doc(seedFirestore, 'settings', 'global'), { appSettings: { company: { name: 'Empresa', cnpj: '00', city: 'Curitiba' }, freightRatePerTon: 15 } });
+    await syncFirestoreSettings({ appSettings: { company: { name: 'Empresa', cnpj: null } } });
+    expect((await serverSettings()).appSettings).toEqual({ company: { name: 'Empresa', city: 'Curitiba' }, freightRatePerTon: 15 });
+  }, 20_000);
 });
