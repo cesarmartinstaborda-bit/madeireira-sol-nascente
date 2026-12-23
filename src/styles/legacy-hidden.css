@@ -1,0 +1,9 @@
+/*
+ * OCULTO-GOOGLE-DRIVE: variáveis antigas usadas só pelo GoogleDriveExplorer,
+ * que está escondido (ver src/config/hiddenFeatures.ts). Não use em código
+ * novo. Este arquivo deve sair junto com o código escondido do Google Drive.
+ */
+:root {
+  --graphite-border-subtle: var(--ds-divider);
+  --graphite-text-secondary: var(--ds-text-secondary);
+}

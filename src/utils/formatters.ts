@@ -44,6 +44,11 @@ export function parseBRLCurrency(value: string | number | null | undefined): num
   return Number.isFinite(parsed) ? parsed : NaN;
 }
 
+/** Arredonda em centavos sem o ruído do ponto flutuante (1,005 vira 1,01). */
+export function roundCents(value: number): number {
+  return Math.round(parseFloat((value * 100).toPrecision(12))) / 100;
+}
+
 /** Formats a stored numeric value for editing in a pt-BR currency input. */
 export function formatBRLCurrencyInput(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return '';
@@ -52,6 +57,22 @@ export function formatBRLCurrencyInput(value: number | null | undefined): string
     maximumFractionDigits: 2,
     useGrouping: true,
   }).format(Number(value));
+}
+
+/** Valor digitado, ou o gravado enquanto o campo não muda: ele só mostra duas casas e o registro pode ter três. */
+export function typedOrStored(text: string, stored: number | null | undefined): number {
+  const typed = parseBRLCurrency(text);
+  return typed === parseBRLCurrency(formatBRLCurrencyInput(stored)) ? Number(stored) : typed;
+}
+
+/** Total gravado enquanto produto, quantidade e preço são os do registro; se um deles mudou, quantidade x preço em centavos. */
+export function totalOrStored(
+  quantity: number,
+  price: number,
+  stored?: { quantity: number; price: number; total: number } | null | false
+): number {
+  const unchanged = stored && Number(stored.quantity) === quantity && Number(stored.price) === price && Number(stored.total) > 0;
+  return unchanged ? Number(stored.total) : roundCents(quantity * price);
 }
 
 export const formatDateBR = formatDate;
@@ -99,19 +120,42 @@ export function formatDate(dateString: string): string {
 }
 
 /**
+ * Dia (YYYY-MM-DD) no fuso do computador. `toISOString()` devolve o dia em UTC, que no Brasil
+ * já é o dia seguinte a partir das 21h.
+ */
+export function localIsoDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function todayIsoDate(): string {
+  return localIsoDate(new Date());
+}
+
+/**
+ * Dia local de um carimbo de data e hora (ex.: `paidAt`). Data sem hora, ou gravada como meia-noite
+ * UTC por `normalizeIsoTimestamp`, representa só o dia e não é convertida.
+ */
+export function timestampToLocalDate(timestamp: string): string {
+  if (!timestamp.includes('T') || /T00:00:00(\.0+)?Z$/.test(timestamp)) return timestamp.slice(0, 10);
+  const parsed = new Date(timestamp);
+  return isNaN(parsed.getTime()) ? timestamp.slice(0, 10) : localIsoDate(parsed);
+}
+
+/**
  * Normalizes any date value to ISO 8601 format (YYYY-MM-DD).
  * Converts legacy DD/MM/YYYY or timestamp strings to strict YYYY-MM-DD.
  */
 export function normalizeIsoDate(dateVal?: string | Date | null): string {
-  if (!dateVal) return new Date().toISOString().slice(0, 10);
+  if (!dateVal) return todayIsoDate();
 
   if (dateVal instanceof Date) {
-    if (isNaN(dateVal.getTime())) return new Date().toISOString().slice(0, 10);
-    return dateVal.toISOString().slice(0, 10);
+    if (isNaN(dateVal.getTime())) return todayIsoDate();
+    return localIsoDate(dateVal);
   }
 
   const str = String(dateVal).trim();
-  if (!str) return new Date().toISOString().slice(0, 10);
+  if (!str) return todayIsoDate();
 
   // If already YYYY-MM-DD or ISO timestamp starting with YYYY-MM-DD
   if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
@@ -127,10 +171,10 @@ export function normalizeIsoDate(dateVal?: string | Date | null): string {
   // Try parsing with Date constructor
   const parsed = new Date(str);
   if (!isNaN(parsed.getTime())) {
-    return parsed.toISOString().slice(0, 10);
+    return localIsoDate(parsed);
   }
 
-  return new Date().toISOString().slice(0, 10);
+  return todayIsoDate();
 }
 
 /**
@@ -154,15 +198,6 @@ export function normalizeIsoTimestamp(dateVal?: string | Date | null): string {
   return `${normalizedDate}T00:00:00.000Z`;
 }
 
-/**
- * Checks if notes field contains keywords suggesting payment
- */
-export function hasPaymentKeywordsInNotes(notes?: string): boolean {
-  if (!notes || typeof notes !== 'string') return false;
-  const paymentRegex = /\b(pago|quitado|pix|comprovante|paga|liquidado|recibo|transferido)\b/i;
-  return paymentRegex.test(notes);
-}
-
 export function maskCNPJ(value: string): string {
   if (!value) return '';
   const digits = value.replace(/\D/g, '').slice(0, 14);
@@ -178,6 +213,25 @@ export function formatCNPJ(cnpj: string): string {
   const digits = cnpj.replace(/\D/g, '');
   if (digits.length !== 14) return cnpj; // Return as is if incomplete
   return digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+}
+
+/** 14 números com os dois dígitos verificadores corretos. */
+export function isValidCNPJ(cnpj: string): boolean {
+  const digits = cnpj.replace(/\D/g, '');
+  if (digits.length !== 14 || /^(\d)\1+$/.test(digits)) return false;
+  const checkDigit = (length: number) => {
+    let sum = 0;
+    // Pesos de 2 a 9, da direita para a esquerda.
+    for (let i = 0; i < length; i++) sum += Number(digits[length - 1 - i]) * ((i % 8) + 2);
+    return sum % 11 < 2 ? 0 : 11 - (sum % 11);
+  };
+  return checkDigit(12) === Number(digits[12]) && checkDigit(13) === Number(digits[13]);
+}
+
+/** "NF 123", sem repetir o prefixo de quem digitou "NF-123"; vazio quando não há nota. */
+export function invoiceLabel(invoiceNumber?: string): string {
+  const text = (invoiceNumber || '').trim();
+  return !text || /^nf/i.test(text) ? text : `NF ${text}`;
 }
 
 export function formatLicensePlate(plate: string): string {

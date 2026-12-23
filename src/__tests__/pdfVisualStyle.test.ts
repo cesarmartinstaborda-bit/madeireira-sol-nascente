@@ -3,7 +3,6 @@ import { jsPDF } from 'jspdf';
 import {
   brandSeparator,
   drawFittedText,
-  emptyCellMark,
   getBrandTableStyles,
   getPdfFontFamily,
   registerPdfFonts,
@@ -25,7 +24,6 @@ describe('incorporação de fonte nos PDFs', () => {
     expect(registerPdfFonts(doc)).toBe('Roboto');
     expect(getPdfFontFamily(doc)).toBe('Roboto');
     expect(brandSeparator(doc)).toBe('•');
-    expect(emptyCellMark(doc)).toBe('—');
   });
 
   it('cai para uma fonte nativa do PDF em vez de ficar numa família inexistente', () => {
@@ -37,11 +35,10 @@ describe('incorporação de fonte nos PDFs', () => {
     expect(getBrandTableStyles(doc).styles.font).toBe('helvetica');
   });
 
-  it('troca • e — por hífen no modo de fallback, pois as fontes nativas não os trazem', () => {
+  it('troca • por hífen no modo de fallback, pois as fontes nativas não o trazem', () => {
     const doc = quebrarEmbedDeFonte(novoDoc());
     registerPdfFonts(doc);
     expect(brandSeparator(doc)).toBe('-');
-    expect(emptyCellMark(doc)).toBe('-');
   });
 });
 

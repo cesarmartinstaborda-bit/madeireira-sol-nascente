@@ -1,0 +1,10 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`preserva os quatro PDFs completos, inclusive layout e paginação 1`] = `
+{
+  "Extrato_Klabin_2026-09-06.pdf": "5fabb1e6b78a4dd60e4cca752b6fcb3cfd70d3598e3e2a901655e0b892214ef6",
+  "Fretes_Motorista-Teste_2026-09-06.pdf": "c01b581cd1e79fa42d12b07ab736179473637ba5e020b5b9cc6f6935abd1947b",
+  "Pendencias_Cliente-Teste_2026-09-06.pdf": "ddc3a4f182e145938a8827a6ca5db84df6ae9ebcb156530843710c595eafe5b7",
+  "Relatorio_Consolidado_Madeireira-Sol-Nascente_2026-09-06.pdf": "9abf466ba5c6fd358e5f16e8532b6a71150dfcda72a0acdf3a5bc070b6b4c03d",
+}
+`;

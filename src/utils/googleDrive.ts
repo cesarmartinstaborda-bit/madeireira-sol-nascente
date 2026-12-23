@@ -1,5 +1,6 @@
 import { getAccessToken } from './googleAuth';
 import { KlabinDatabase } from '../types';
+import { withBackupMarker } from './backup/backupFile';
 
 export interface DriveFileItem {
   id: string;
@@ -224,7 +225,7 @@ export async function autoUploadPdfToDrive(blob: Blob, filename: string): Promis
       result = {
         status: 'skipped-no-session',
         filename,
-        message: 'Sem sessão do Google Drive ativa — upload ignorado.',
+        message: 'Sem sessão do Google Drive ativa, upload ignorado.',
       };
       emitPdfUploadNotice(result);
       return result;
@@ -269,7 +270,7 @@ export async function uploadBackupToDrive(database: KlabinDatabase): Promise<Dri
   const payload = {
     version: '1.0.0',
     exportTimestamp: now.toISOString(),
-    database,
+    database: withBackupMarker(database, now),
     metadata: {
       generatedBy: 'Madeireira Sol Nascente - Google Drive Sync',
       environment: 'Web / Cloud',
@@ -333,7 +334,7 @@ export async function deleteDriveFile(fileId: string): Promise<void> {
  * Formats file size in bytes to human readable format
  */
 export function formatDriveFileSize(bytesStr?: string | number): string {
-  if (!bytesStr) return '—';
+  if (!bytesStr) return '-';
   const bytes = Number(bytesStr);
   if (isNaN(bytes) || bytes === 0) return '0 B';
 

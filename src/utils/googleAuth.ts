@@ -20,21 +20,11 @@ const firebaseConfig = {
   appId: rawConfig.appId || import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-export const GOOGLE_DRIVE_SCOPES = [
-  'https://www.googleapis.com/auth/drive',
-  'https://www.googleapis.com/auth/drive.activity',
-  'https://www.googleapis.com/auth/drive.activity.readonly',
-  'https://www.googleapis.com/auth/drive.appdata',
-  'https://www.googleapis.com/auth/drive.apps.readonly',
-  'https://www.googleapis.com/auth/drive.file',
-  'https://www.googleapis.com/auth/drive.install',
-  'https://www.googleapis.com/auth/drive.meet.readonly',
-  'https://www.googleapis.com/auth/drive.metadata',
-  'https://www.googleapis.com/auth/drive.metadata.readonly',
-  'https://www.googleapis.com/auth/drive.photos.readonly',
-  'https://www.googleapis.com/auth/drive.readonly',
-  'https://www.googleapis.com/auth/drive.scripts',
-];
+// OCULTO-GOOGLE-DRIVE: o login serve só para a sincronização, então não pede acesso ao Drive.
+// Para religar o Drive, inclua aqui e em electron.js (GOOGLE_OAUTH_SCOPES) apenas
+// 'https://www.googleapis.com/auth/drive.file', ou 'https://www.googleapis.com/auth/drive'
+// se for preciso abrir arquivos que o aplicativo não criou.
+export const GOOGLE_DRIVE_SCOPES: string[] = [];
 
 let authInstance: Auth | null = null;
 
@@ -147,6 +137,27 @@ export const initAuth = (
     if (onAuthFailure) onAuthFailure();
     return () => {};
   }
+};
+
+/**
+ * Observa apenas a presença de um usuário no Firebase Auth, sem a lógica de
+ * token do Drive que o `initAuth` carrega. Serve para quem só precisa saber
+ * "já tem sessão?" — hoje o `useKlabinDatabase`, que só pode falar com o
+ * Firestore depois que as regras de segurança tiverem um `request.auth`.
+ *
+ * Dispara a reconexão silenciosa e chama `cb` a cada mudança de sessão
+ * (login, logout, restauração). Quando o Firebase Auth não está disponível
+ * (app sem Firebase configurado), chama `cb(null)` uma vez e devolve um
+ * no-op: o app segue funcionando só com o armazenamento local.
+ */
+export const onFirebaseUser = (cb: (user: User | null) => void): (() => void) => {
+  const auth = getFirebaseAuth();
+  if (!auth) {
+    cb(null);
+    return () => {};
+  }
+  void restoreGoogleSession();
+  return onAuthStateChanged(auth, (user: User | null) => cb(user));
 };
 
 export const googleSignIn = async (): Promise<{ user: User; accessToken: string } | null> => {

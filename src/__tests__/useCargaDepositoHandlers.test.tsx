@@ -17,7 +17,7 @@ const baseDatabase = () => ({
 
 function setup(locked = false) {
   let database = baseDatabase();
-  const mutateDatabase = vi.fn((updater: (prev: any) => any) => { database = updater(database); });
+  const mutateDatabase = vi.fn((updater: (prev: any) => any) => { database = updater(database); return database; });
   const showToast = vi.fn();
   const isDateLocked = vi.fn(() => locked);
   const hook = renderHook(() => useCargaDepositoHandlers({ database, mutateDatabase, showToast, isDateLocked }));
@@ -33,6 +33,14 @@ describe('useCargaDepositoHandlers', () => {
     act(() => h.result.current.handleUpdateCargaRecord(updated));
     expect(h.getDatabase().Cargas[0]).toMatchObject({ quantityTons: 12, totalValue: 1200 });
     expect(firebase.upsert).toHaveBeenCalledWith('cargas', updated);
+  });
+
+  it('a mensagem ao salvar concorda com o que foi salvo', () => {
+    const h = setup();
+    act(() => { h.result.current.handleSaveCargaOrDeposito('Cargas', h.getDatabase().Cargas[0]); });
+    expect(h.showToast).toHaveBeenLastCalledWith('Carga salva com sucesso.');
+    act(() => { h.result.current.handleSaveCargaOrDeposito('Depositos_Klabin', h.getDatabase().Depositos_Klabin[0]); });
+    expect(h.showToast).toHaveBeenLastCalledWith('Depósito Klabin salvo com sucesso.');
   });
 
   it('bloqueia atualização financeira em mês fechado', () => {

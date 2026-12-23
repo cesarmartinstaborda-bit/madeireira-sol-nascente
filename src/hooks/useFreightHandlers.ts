@@ -1,9 +1,12 @@
+import { useRef } from 'react';
 import { KlabinDatabase, CargaRecord, VendaRecord } from '../types';
 import { upsertFirestoreRecord } from '../utils/firebaseSync';
+import { findFreightGroup, freightCostOrRate, getFreightGroupsByDriver, getFreightRate } from '../utils/freightUtils';
+import { roundCents } from '../utils/formatters';
 
 interface UseFreightHandlersParams {
   database: KlabinDatabase;
-  mutateDatabase: (updater: (prev: KlabinDatabase) => KlabinDatabase) => void;
+  mutateDatabase: (updater: (prev: KlabinDatabase) => KlabinDatabase) => KlabinDatabase;
   showToast: (msg: string) => void;
   isDateLocked: (dateStr?: string) => boolean;
 }
@@ -24,91 +27,64 @@ export function useFreightHandlers({
   showToast,
   isDateLocked,
 }: UseFreightHandlersParams) {
-  // Resolves which Cargas/Vendas belong to a driver key. Matching by plate/name
-  // is case-insensitive so it stays consistent with freightUtils.findMatchedDriver
-  // (which normalizes to upper-case) — otherwise a header button could target a
-  // group whose records it never matches, and the click would do nothing.
-  const buildDriverMatcher = (driverKeyOrId: string) => {
-    const matchedMotorista = (database.Motoristas || []).find(
-      (m) => m.id === driverKeyOrId || `${m.name} / ${m.licensePlate}` === driverKeyOrId || m.licensePlate === driverKeyOrId
-    );
-    const targetDriverId = matchedMotorista?.id || driverKeyOrId;
-    const targetDriverName = matchedMotorista?.name || driverKeyOrId;
-    const wantedKey = (driverKeyOrId || '').trim().toUpperCase();
-    const wantedPlate = (matchedMotorista?.licensePlate || '').trim().toUpperCase();
-    const wantedName = (matchedMotorista?.name || '').trim().toUpperCase();
+  const databaseRef = useRef(database);
+  databaseRef.current = database;
 
-    const isRecordMatch = (r: { driverId?: string; motoristaId?: string; driverPlate?: string; licensePlate?: string }) => {
-      if (targetDriverId && (r.driverId === targetDriverId || r.motoristaId === targetDriverId)) return true;
-      const key = (r.driverPlate || r.licensePlate || 'Motorista Não Identificado').trim().toUpperCase();
-      if (key === wantedKey) return true;
-      if (wantedPlate && key.includes(wantedPlate)) return true;
-      if (wantedName && key.includes(wantedName)) return true;
-      return false;
+  // Quitar grava o valor mostrado na tela: sem isso, um registro antigo sem valor
+  // mudaria de preço depois de pago quando a tarifa mudasse.
+  const paidCost = (stored: unknown, tons: unknown) =>
+    roundCents(freightCostOrRate(stored, Number(tons) || 0, getFreightRate(databaseRef.current)));
+
+  // Os registros vêm do mesmo agrupamento que a tela desenha, calculado sobre o estado
+  // mais recente: a ação atinge exatamente as linhas do bloco. Meses trancados ficam de fora.
+  const collectDriverFreights = (driverKeyOrId: string, status: 'PENDING' | 'PAID') => {
+    const group = findFreightGroup(getFreightGroupsByDriver(databaseRef.current, undefined, status), driverKeyOrId);
+    const records = group?.records || [];
+    const open = records.filter((r) => !isDateLocked(r.date));
+    return {
+      targetDriverName: group?.motoristaObj?.name || group?.driverKey || driverKeyOrId,
+      cargas: open.filter((r) => r.type === 'CARGA').map((r) => r.originalRecord as CargaRecord),
+      vendas: open.filter((r) => r.type === 'VENDA').map((r) => r.originalRecord as VendaRecord),
+      skippedLockedCount: records.length - open.length,
     };
-
-    return { targetDriverName, isRecordMatch };
   };
 
   // Pay all pending freights for a given motorista/plate (respecting locked months)
   const handlePayFreightForDriver = (driverKeyOrId: string, transactionKey?: string) => {
-    const updatedCargasToSync: CargaRecord[] = [];
-    const updatedVendasToSync: VendaRecord[] = [];
-    let skippedLockedCount = 0;
-    let paidCount = 0;
+    const { targetDriverName, cargas, vendas, skippedLockedCount } = collectDriverFreights(driverKeyOrId, 'PENDING');
+    const paidAt = new Date().toISOString();
 
-    const { targetDriverName, isRecordMatch } = buildDriverMatcher(driverKeyOrId);
+    const updatedCargasToSync = cargas.map((carga): CargaRecord => ({
+      ...carga,
+      freightCost: paidCost(carga.freightCost, carga.quantityTons),
+      freightStatus: 'PAID',
+      freightPaidAt: paidAt,
+      transactionKey: transactionKey || carga.transactionKey,
+    }));
+    const updatedVendasToSync = vendas.map((venda): VendaRecord => ({
+      ...venda,
+      freightCost: paidCost(venda.freightCost, venda.quantity),
+      freightStatus: 'PAID',
+      freightPaidAt: paidAt,
+      transactionKey: transactionKey || venda.transactionKey,
+    }));
 
-    mutateDatabase((prev) => {
-      const newCargas = prev.Cargas.map((c) => {
-        if (isRecordMatch(c) && c.freightPayable !== 'NO' && (c.freightPayable as any) !== false && c.freightStatus !== 'PAID') {
-          if (c.date && isDateLocked(c.date)) {
-            skippedLockedCount++;
-            return c;
-          }
-          paidCount++;
-          const updated = {
-            ...c,
-            freightStatus: 'PAID' as const,
-            freightPaidAt: new Date().toISOString(),
-            transactionKey: transactionKey || c.transactionKey,
-          };
-          updatedCargasToSync.push(updated);
-          return updated;
-        }
-        return c;
-      });
+    const paidCount = updatedCargasToSync.length + updatedVendasToSync.length;
+    if (paidCount > 0) {
+      const cargasById = new Map(updatedCargasToSync.map((record) => [record.id, record]));
+      const vendasById = new Map(updatedVendasToSync.map((record) => [record.id, record]));
 
-      const newVendas = (prev.Vendas || []).map((v) => {
-        if (isRecordMatch(v) && v.freightPayable !== 'NO' && (v.freightPayable as any) !== false && v.freightStatus !== 'PAID') {
-          if (v.date && isDateLocked(v.date)) {
-            skippedLockedCount++;
-            return v;
-          }
-          paidCount++;
-          const updated = {
-            ...v,
-            freightStatus: 'PAID' as const,
-            freightPaidAt: new Date().toISOString(),
-            transactionKey: transactionKey || v.transactionKey,
-          };
-          updatedVendasToSync.push(updated);
-          return updated;
-        }
-        return v;
-      });
-
-      // Nothing changed: return the same reference so React skips the re-render
-      // and the persistence/backup cycle does not run for a no-op click.
-      if (paidCount === 0) return prev;
-
-      return {
+      databaseRef.current = mutateDatabase((prev) => ({
         ...prev,
-        Cargas: newCargas,
-        Vendas: newVendas,
-      };
-    });
+        Cargas: prev.Cargas.map((record) => cargasById.get(record.id) || record),
+        Vendas: (prev.Vendas || []).map((record) => vendasById.get(record.id) || record),
+      }));
+    }
 
+    // Firestore payloads are prepared before scheduling React state. Deriving them
+    // inside a setState updater made this branch depend on React executing the
+    // updater eagerly; when it was deferred, no cloud write happened and the next
+    // authoritative snapshot restored the old PENDING value.
     updatedCargasToSync.forEach((c) => upsertFirestoreRecord('cargas', c));
     updatedVendasToSync.forEach((v) => upsertFirestoreRecord('vendas', v));
 
@@ -125,60 +101,23 @@ export function useFreightHandlers({
 
   // Revert all paid freights for a given motorista/plate back to PENDING (respecting locked months)
   const handleRevertFreightForDriver = (driverKeyOrId: string) => {
-    const revertedCargasToSync: CargaRecord[] = [];
-    const revertedVendasToSync: VendaRecord[] = [];
-    let skippedLockedCount = 0;
-    let revertedCount = 0;
+    const { targetDriverName, cargas, vendas, skippedLockedCount } = collectDriverFreights(driverKeyOrId, 'PAID');
+    const cleared = { freightStatus: 'PENDING' as const, freightPaidAt: undefined, transactionKey: undefined };
 
-    const { targetDriverName, isRecordMatch } = buildDriverMatcher(driverKeyOrId);
+    const revertedCargasToSync = cargas.map((carga): CargaRecord => ({ ...carga, ...cleared }));
+    const revertedVendasToSync = vendas.map((venda): VendaRecord => ({ ...venda, ...cleared }));
 
-    mutateDatabase((prev) => {
-      const newCargas = prev.Cargas.map((c) => {
-        if (isRecordMatch(c) && c.freightPayable !== 'NO' && (c.freightPayable as any) !== false && c.freightStatus === 'PAID') {
-          if (c.date && isDateLocked(c.date)) {
-            skippedLockedCount++;
-            return c;
-          }
-          revertedCount++;
-          const updated = {
-            ...c,
-            freightStatus: 'PENDING' as const,
-            freightPaidAt: undefined,
-          };
-          revertedCargasToSync.push(updated);
-          return updated;
-        }
-        return c;
-      });
+    const revertedCount = revertedCargasToSync.length + revertedVendasToSync.length;
+    if (revertedCount > 0) {
+      const cargasById = new Map(revertedCargasToSync.map((record) => [record.id, record]));
+      const vendasById = new Map(revertedVendasToSync.map((record) => [record.id, record]));
 
-      const newVendas = (prev.Vendas || []).map((v) => {
-        if (isRecordMatch(v) && v.freightPayable !== 'NO' && (v.freightPayable as any) !== false && v.freightStatus === 'PAID') {
-          if (v.date && isDateLocked(v.date)) {
-            skippedLockedCount++;
-            return v;
-          }
-          revertedCount++;
-          const updated = {
-            ...v,
-            freightStatus: 'PENDING' as const,
-            freightPaidAt: undefined,
-          };
-          revertedVendasToSync.push(updated);
-          return updated;
-        }
-        return v;
-      });
-
-      // Nothing changed: return the same reference so React skips the re-render
-      // and the persistence/backup cycle does not run for a no-op click.
-      if (revertedCount === 0) return prev;
-
-      return {
+      databaseRef.current = mutateDatabase((prev) => ({
         ...prev,
-        Cargas: newCargas,
-        Vendas: newVendas,
-      };
-    });
+        Cargas: prev.Cargas.map((record) => cargasById.get(record.id) || record),
+        Vendas: (prev.Vendas || []).map((record) => vendasById.get(record.id) || record),
+      }));
+    }
 
     revertedCargasToSync.forEach((c) => upsertFirestoreRecord('cargas', c));
     revertedVendasToSync.forEach((v) => upsertFirestoreRecord('vendas', v));
@@ -196,60 +135,51 @@ export function useFreightHandlers({
 
   // Toggle single freight status with entity type safety (PENDING <-> PAID)
   const handleToggleSingleFreight = (type: 'CARGA' | 'VENDA', recordId: string, transactionKey?: string) => {
-    let updatedSingleCarga: CargaRecord | null = null;
-    let updatedSingleVenda: VendaRecord | null = null;
-
     if (type === 'CARGA') {
-      const carga = database.Cargas.find((c) => c.id === recordId);
+      const carga = databaseRef.current.Cargas.find((c) => c.id === recordId);
+      if (!carga) return;
       if (carga && carga.date && isDateLocked(carga.date)) {
         showToast('Operação bloqueada: o frete desta carga pertence a um mês trancado no Fechamento de Ciclo.');
         return;
       }
 
-      mutateDatabase((prev) => ({
+      const newStatus = carga.freightStatus === 'PAID' ? 'PENDING' : 'PAID';
+      const updatedSingleCarga: CargaRecord = {
+        ...carga,
+        ...(newStatus === 'PAID' && { freightCost: paidCost(carga.freightCost, carga.quantityTons) }),
+        freightStatus: newStatus,
+        freightPaidAt: newStatus === 'PAID' ? new Date().toISOString() : undefined,
+        transactionKey: newStatus === 'PAID' ? (transactionKey || carga.transactionKey) : undefined,
+      };
+      databaseRef.current = mutateDatabase((prev) => ({
         ...prev,
-        Cargas: prev.Cargas.map((c) => {
-          if (c.id === recordId) {
-            const newStatus = c.freightStatus === 'PAID' ? 'PENDING' : 'PAID';
-            updatedSingleCarga = {
-              ...c,
-              freightStatus: newStatus as 'PENDING' | 'PAID',
-              freightPaidAt: newStatus === 'PAID' ? new Date().toISOString() : undefined,
-              transactionKey: newStatus === 'PAID' ? (transactionKey || c.transactionKey) : undefined,
-            };
-            return updatedSingleCarga;
-          }
-          return c;
-        }),
+        Cargas: prev.Cargas.map((record) => record.id === recordId ? updatedSingleCarga : record),
       }));
 
-      if (updatedSingleCarga) upsertFirestoreRecord('cargas', updatedSingleCarga);
+      upsertFirestoreRecord('cargas', updatedSingleCarga);
       showToast('Status do frete da carga atualizado.');
     } else if (type === 'VENDA') {
-      const venda = (database.Vendas || []).find((v) => v.id === recordId);
+      const venda = (databaseRef.current.Vendas || []).find((v) => v.id === recordId);
+      if (!venda) return;
       if (venda && venda.date && isDateLocked(venda.date)) {
         showToast('Operação bloqueada: o frete desta venda pertence a um mês trancado no Fechamento de Ciclo.');
         return;
       }
 
-      mutateDatabase((prev) => ({
+      const newStatus = venda.freightStatus === 'PAID' ? 'PENDING' : 'PAID';
+      const updatedSingleVenda: VendaRecord = {
+        ...venda,
+        ...(newStatus === 'PAID' && { freightCost: paidCost(venda.freightCost, venda.quantity) }),
+        freightStatus: newStatus,
+        freightPaidAt: newStatus === 'PAID' ? new Date().toISOString() : undefined,
+        transactionKey: newStatus === 'PAID' ? (transactionKey || venda.transactionKey) : undefined,
+      };
+      databaseRef.current = mutateDatabase((prev) => ({
         ...prev,
-        Vendas: (prev.Vendas || []).map((v) => {
-          if (v.id === recordId) {
-            const newStatus = v.freightStatus === 'PAID' ? 'PENDING' : 'PAID';
-            updatedSingleVenda = {
-              ...v,
-              freightStatus: newStatus as 'PENDING' | 'PAID',
-              freightPaidAt: newStatus === 'PAID' ? new Date().toISOString() : undefined,
-              transactionKey: newStatus === 'PAID' ? (transactionKey || v.transactionKey) : undefined,
-            };
-            return updatedSingleVenda;
-          }
-          return v;
-        }),
+        Vendas: (prev.Vendas || []).map((record) => record.id === recordId ? updatedSingleVenda : record),
       }));
 
-      if (updatedSingleVenda) upsertFirestoreRecord('vendas', updatedSingleVenda);
+      upsertFirestoreRecord('vendas', updatedSingleVenda);
       showToast('Status do frete da venda atualizado.');
     }
   };

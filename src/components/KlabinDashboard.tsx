@@ -1,13 +1,20 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CargaRecord, DepositoKlabinRecord, ProdutoRecord, MotoristaRecord, AppSettings } from '../types';
 import { TableCargas } from './TableCargas';
 import { TableDepositos } from './TableDepositos';
-import { Truck, Building2, FileText } from 'lucide-react';
+import { TopBarSlot } from './shell/TopBar';
+import { ScreenHeader, StatItem } from './shell/ScreenHeader';
 import { generateKlabinStatementPdf } from '../utils/pdfGenerator';
+import { formatCurrency } from '../utils/formatters';
+import { calcKlabinBalance } from '../utils/klabinBalance';
+import { amountTone } from '../utils/amountColor';
 
 interface KlabinDashboardProps {
+  /** Só meses abertos; os trancados ficam no Histórico e entram aqui como `saldoAnterior`. */
   cargasRecords: CargaRecord[];
   depositosRecords: DepositoKlabinRecord[];
+  /** Saldo dos meses trancados, que passa para os seguintes. */
+  saldoAnterior?: number;
   searchTerm: string;
   onEditCarga?: (record: CargaRecord) => void;
   onDeleteCarga: (id: string) => void;
@@ -26,11 +33,15 @@ interface KlabinDashboardProps {
   initialSubTab?: 'CARGAS' | 'DEPOSITOS';
   appSettings?: AppSettings;
   customLogo?: string;
+  /** "Fretes a pagar" do Painel: getPendingFreightTotal(database), cargas e vendas, todas as competências. */
+  pendingFreightTotal?: number;
+  onSearchChange?: (term: string) => void;
 }
 
 export const KlabinDashboard: React.FC<KlabinDashboardProps> = ({
   cargasRecords,
   depositosRecords,
+  saldoAnterior = 0,
   searchTerm,
   onEditCarga,
   onDeleteCarga,
@@ -49,10 +60,21 @@ export const KlabinDashboard: React.FC<KlabinDashboardProps> = ({
   initialSubTab = 'CARGAS',
   appSettings,
   customLogo,
+  pendingFreightTotal = 0,
+  onSearchChange,
 }) => {
   const [internalSubTab, setInternalSubTab] = useState<'CARGAS' | 'DEPOSITOS'>(initialSubTab);
 
   const currentSubTab = controlledSubTab !== undefined ? controlledSubTab : internalSubTab;
+
+  // Mesma regra de cálculo do saldo usada no Header, no Dashboard e no PDF do Klabin —
+  // aqui é só a exibição de um resumo único, não uma nova regra de negócio.
+  const { saldo, totalAbatido, totalDepositos } = useMemo(
+    () => calcKlabinBalance({ cargas: cargasRecords, depositos: depositosRecords, saldoAnterior }),
+    [cargasRecords, depositosRecords, saldoAnterior]
+  );
+
+  const hasLockedMonths = lockedMonths.length > 0;
 
   const handleSubTabSwitch = (tab: 'CARGAS' | 'DEPOSITOS') => {
     if (controlledSubTab === undefined) {
@@ -67,47 +89,82 @@ export const KlabinDashboard: React.FC<KlabinDashboardProps> = ({
     generateKlabinStatementPdf({
       depositos: depositosRecords,
       cargas: cargasRecords,
+      saldoAnterior: hasLockedMonths ? saldoAnterior : undefined,
       appSettings,
       customLogo,
     });
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Graphite Pro macOS Segmented Control */}
-      <div className="flex items-center justify-between border-b border-[var(--graphite-border-subtle)] pb-4">
-        <div className="mac-segmented-control">
-          <button
-            onClick={() => handleSubTabSwitch('CARGAS')}
-            className={`mac-segmented-item ${currentSubTab === 'CARGAS' ? 'mac-segmented-item-active' : ''}`}
-          >
-            <Truck className="w-3.5 h-3.5" />
-            <span>Cargas de Madeira ({cargasRecords.length})</span>
-          </button>
-          <button
-            onClick={() => handleSubTabSwitch('DEPOSITOS')}
-            className={`mac-segmented-item ${currentSubTab === 'DEPOSITOS' ? 'mac-segmented-item-active' : ''}`}
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            <span>Depósitos Klabin ({depositosRecords.length})</span>
-          </button>
-        </div>
+  const saldoStats: StatItem[] = [
+    { label: 'Saldo livre', value: formatCurrency(saldo), size: 'lg', tone: amountTone(saldo, 'saldo') },
+    ...(hasLockedMonths
+      ? [{ label: 'Saldo anterior', value: formatCurrency(saldoAnterior), size: 'md' as const, tone: amountTone(saldoAnterior, 'saldo') }]
+      : []),
+  ];
 
-        <div className="flex items-center space-x-3">
+  const stats: StatItem[] =
+    currentSubTab === 'CARGAS'
+      ? [
+          ...saldoStats,
+          { label: 'Cargas abatidas', value: formatCurrency(totalAbatido), size: 'md' },
+          { label: 'Fretes a pagar', value: formatCurrency(pendingFreightTotal), size: 'md', tone: amountTone(pendingFreightTotal, 'devido') },
+        ]
+      : [
+          ...saldoStats,
+          { label: 'Total depósitos', value: formatCurrency(totalDepositos), size: 'md' },
+          { label: 'Cargas abatidas', value: formatCurrency(totalAbatido), size: 'md' },
+        ];
+
+  return (
+    <div>
+      <TopBarSlot side="start">
+        <div className="segmented floating-surface">
           <button
             type="button"
-            onClick={handleGeneratePdf}
-            className="mac-button-secondary py-1.5 px-3 text-xs flex items-center space-x-1.5"
-            title="Gerar Extrato do Saldo Klabin em PDF"
+            onClick={() => handleSubTabSwitch('CARGAS')}
+            className={`segmented-item${currentSubTab === 'CARGAS' ? ' segmented-item-active' : ''}`}
           >
-            <FileText className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Gerar Extrato PDF</span>
+            Cargas ({cargasRecords.length})
           </button>
-          <div className="hidden sm:block text-xs text-[var(--graphite-text-secondary)] font-medium">
-            Módulo Klabin S.A.
-          </div>
+          <button
+            type="button"
+            onClick={() => handleSubTabSwitch('DEPOSITOS')}
+            className={`segmented-item${currentSubTab === 'DEPOSITOS' ? ' segmented-item-active' : ''}`}
+          >
+            Depósitos ({depositosRecords.length})
+          </button>
         </div>
-      </div>
+      </TopBarSlot>
+
+      <TopBarSlot side="end">
+        <input
+          type="search"
+          className="search capsule-search floating-surface"
+          placeholder="Buscar"
+          aria-label="Buscar"
+          value={searchTerm}
+          onChange={(e) => onSearchChange?.(e.target.value)}
+        />
+        <button
+          type="button"
+          onClick={handleGeneratePdf}
+          className="capsule floating-surface"
+          title="Gerar Extrato do Saldo Klabin em PDF"
+        >
+          Gerar Extrato PDF
+        </button>
+        {currentSubTab === 'CARGAS' ? (
+          <button type="button" onClick={onAddCarga} className="capsule capsule-primary">
+            Adicionar Carga
+          </button>
+        ) : (
+          <button type="button" onClick={onAddDeposito} className="capsule capsule-primary">
+            Novo Depósito
+          </button>
+        )}
+      </TopBarSlot>
+
+      <ScreenHeader title="Klabin" stats={stats} />
 
       {/* SubTab Views */}
       {currentSubTab === 'CARGAS' ? (

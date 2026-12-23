@@ -1,7 +1,7 @@
 {
   "name": "madeireira-sol-nascente",
   "private": true,
-  "version": "1.0.0",
+  "version": "3.1.0",
   "description": "Sistema de gestão operacional da Madeireira Sol Nascente",
   "main": "electron.js",
   "scripts": {
@@ -11,14 +11,25 @@
     "clean": "rm -rf dist release",
     "lint": "tsc --noEmit",
     "electron:dev": "concurrently \"npm run dev\" \"npx electron .\"",
-    "electron:build": "npm run build && electron-builder --linux AppImage",
-    "dist:linux": "npm run build && electron-builder --linux AppImage",
-    "test": "vitest run"
+    "electron:build": "npm run dist:rpm",
+    "dist:linux": "npm run dist:rpm",
+    "dist:rpm": "npm run build && node scripts/build-rpm.cjs",
+    "dist:appimage": "npm run build && electron-builder --linux AppImage --publish never",
+    "test": "vitest run && npm run test:release",
+    "dist:rpm:fedora": "bash scripts/build-rpm-fedora.sh",
+    "verify:rpm:fedora": "bash scripts/verify-rpm-fedora.sh",
+    "test:release": "node --test scripts/tests/*.node.cjs",
+    "test:emulator": "node scripts/test-emulator.mjs",
+    "version:check": "node scripts/release.cjs check",
+    "release:verify": "node scripts/release.cjs verify",
+    "release:check": "npm run dist:rpm:fedora && npm run verify:rpm:fedora"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
     "firebase": "^12.18.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
+    "liquid-glass-react": "1.1.1",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "react": "^19.0.1",
@@ -32,13 +43,13 @@
     "@types/react-dom": "^19.2.5",
     "@vitejs/plugin-react": "^5.0.4",
     "concurrently": "^9.1.2",
-    "electron": "^33.0.0",
-    "electron-builder": "^25.1.8",
-    "jsdom": "^26.1.0",
+    "electron": "44.13.3",
+    "electron-builder": "26.15.3",
+    "jsdom": "^27.4.0",
     "tailwindcss": "^4.1.14",
     "typescript": "~5.8.2",
     "vite": "^6.2.3",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
   },
   "build": {
     "appId": "com.madeireirasolnascente.app",
@@ -50,8 +61,10 @@
     "files": [
       "dist/**/*",
       "electron.js",
+      "electron/**/*",
       "preload.js",
-      "package.json"
+      "package.json",
+      "assets/icon.png"
     ],
     "asar": true,
     "win": {
@@ -60,17 +73,47 @@
     },
     "linux": {
       "target": [
-        "AppImage"
+        "rpm"
       ],
       "icon": "assets/icon.png",
-      "category": "Office"
+      "category": "Office",
+      "synopsis": "Gestão operacional da Madeireira Sol Nascente",
+      "description": "Sistema desktop para gestão operacional da Madeireira Sol Nascente",
+      "vendor": "Madeireira Sol Nascente",
+      "maintainer": "Madeireira Sol Nascente",
+      "artifactName": "Madeireira-Sol-Nascente-${version}-${arch}.${ext}"
+    },
+    "rpm": {
+      "compression": "xz",
+      "packageCategory": "Office",
+      "depends": [
+        "gtk3",
+        "libnotify",
+        "nss",
+        "libXScrnSaver",
+        "libXtst",
+        "xdg-utils",
+        "at-spi2-core",
+        "libuuid",
+        "alsa-lib",
+        "mesa-libgbm",
+        "libsecret"
+      ],
+      "fpm": [
+        "--iteration",
+        "1",
+        "--rpm-posttrans",
+        "packaging/rpm-posttrans.sh"
+      ],
+      "afterRemove": "packaging/rpm-after-remove.sh"
     }
   },
   "allowScripts": {
-    "electron@33.4.11": true,
     "@firebase/util@1.15.3": true,
     "core-js@3.50.0": true,
     "esbuild@0.25.12": true,
-    "protobufjs@7.6.5": true
-  }
+    "protobufjs@7.6.6": true
+  },
+  "homepage": "https://github.com/cesarmartinstaborda-bit/madeireira-sol-nascente",
+  "author": "Madeireira Sol Nascente"
 }

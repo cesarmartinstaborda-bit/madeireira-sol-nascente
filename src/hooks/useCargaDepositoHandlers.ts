@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { KlabinDatabase, CargaRecord, DepositoKlabinRecord, TableType } from '../types';
 import { upsertFirestoreRecord, deleteFirestoreRecord } from '../utils/firebaseSync';
+import { discardCargaAttachments } from '../utils/cargaAttachments';
 
 interface UseCargaDepositoHandlersParams {
   database: KlabinDatabase;
-  mutateDatabase: (updater: (prev: KlabinDatabase) => KlabinDatabase) => void;
+  mutateDatabase: (updater: (prev: KlabinDatabase) => KlabinDatabase) => KlabinDatabase | void;
   showToast: (msg: string) => void;
   isDateLocked: (dateStr?: string) => boolean;
 }
@@ -32,9 +33,13 @@ export function useCargaDepositoHandlers({
 }: UseCargaDepositoHandlersParams) {
   const [confirmDeleteTarget, setConfirmDeleteTarget] = useState<{ id: string; table: string } | null>(null);
 
+  // Trocar a data não pode tirar um lançamento de um mês trancado: vale a data nova e a já gravada.
+  const isRecordLocked = (list: { id: string; date: string }[], record: { id: string; date: string }) =>
+    isDateLocked(record.date) || isDateLocked(list.find((item) => item.id === record.id)?.date);
+
   // Real-time inline update handlers for Data Grids
   const handleUpdateCargaRecord = (updatedCarga: CargaRecord) => {
-    if (isDateLocked(updatedCarga.date)) {
+    if (isRecordLocked(database.Cargas, updatedCarga)) {
       showToast('Operação bloqueada: o mês deste lançamento está trancado no Fechamento de Ciclo.');
       return;
     }
@@ -46,7 +51,7 @@ export function useCargaDepositoHandlers({
   };
 
   const handleUpdateDepositoRecord = (updatedDeposito: DepositoKlabinRecord) => {
-    if (isDateLocked(updatedDeposito.date)) {
+    if (isRecordLocked(database.Depositos_Klabin, updatedDeposito)) {
       showToast('Operação bloqueada: o mês deste depósito está trancado no Fechamento de Ciclo.');
       return;
     }
@@ -79,6 +84,13 @@ export function useCargaDepositoHandlers({
   const handleConfirmDelete = () => {
     if (!confirmDeleteTarget) return;
     const { id, table } = confirmDeleteTarget;
+    // O mês pode ter sido trancado (inclusive em outra máquina) com a confirmação aberta.
+    const list: { id: string; date: string }[] = table === 'Cargas' ? database.Cargas : database.Depositos_Klabin;
+    if (isDateLocked(list.find((item) => item.id === id)?.date)) {
+      showToast('Operação bloqueada: o registro pertence a um mês trancado no Fechamento de Ciclo.');
+      setConfirmDeleteTarget(null);
+      return;
+    }
 
     if (table === 'Cargas') {
       mutateDatabase((prev) => ({
@@ -86,6 +98,9 @@ export function useCargaDepositoHandlers({
         Cargas: prev.Cargas.filter((c) => c.id !== id),
       }));
       deleteFirestoreRecord('cargas', id);
+      // Os PDFs anexados ficam só neste computador: a pasta da carga é apagada junto, sem nunca
+      // impedir a exclusão (falha de disco no máximo deixa uma pasta solta, sem referência no app).
+      void discardCargaAttachments(id);
       showToast('Carga excluída com sucesso.');
     } else if (table === 'Depositos_Klabin') {
       mutateDatabase((prev) => ({
@@ -108,13 +123,12 @@ export function useCargaDepositoHandlers({
    * `'Depositos_Klabin'` falls back to Cargas, matching the modal's own two-form design.
    */
   const handleSaveCargaOrDeposito = (modalTableType: TableType, savedRecord: any): boolean => {
-    if (savedRecord && savedRecord.date && isDateLocked(savedRecord.date)) {
+    const targetTableKey =
+      modalTableType === 'Depositos_Klabin' ? ('Depositos_Klabin' as const) : ('Cargas' as const);
+    if (savedRecord && isRecordLocked(database[targetTableKey] || [], savedRecord)) {
       showToast('Operação bloqueada: não é possível salvar lançamentos em mês trancado no Fechamento de Ciclo.');
       return false;
     }
-
-    const targetTableKey: keyof KlabinDatabase =
-      modalTableType === 'Depositos_Klabin' ? 'Depositos_Klabin' : 'Cargas';
     const firestoreCollection = targetTableKey === 'Depositos_Klabin' ? 'depositos' : 'cargas';
 
     mutateDatabase((prev) => {
@@ -135,8 +149,7 @@ export function useCargaDepositoHandlers({
 
     upsertFirestoreRecord(firestoreCollection, savedRecord);
 
-    const entityLabel = targetTableKey === 'Depositos_Klabin' ? 'Depósito Klabin' : 'Carga';
-    showToast(`${entityLabel} salvo com sucesso.`);
+    showToast(targetTableKey === 'Depositos_Klabin' ? 'Depósito Klabin salvo com sucesso.' : 'Carga salva com sucesso.');
     return true;
   };
 

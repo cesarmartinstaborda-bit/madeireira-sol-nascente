@@ -2,6 +2,8 @@ import { KlabinDatabase, ClientRecord, VendaRecord } from '../types';
 import { upsertFirestoreRecord, deleteFirestoreRecord } from '../utils/firebaseSync';
 import { generateId } from '../utils/idGenerator';
 import { normalizeIsoDate } from '../utils/formatters';
+import { roundCents } from '../utils/maoDeObra';
+import { duplicateClientMessage, findSaleClient } from '../utils/sales/clientDisplayName';
 
 interface UseClienteVendaHandlersParams {
   database: KlabinDatabase;
@@ -28,12 +30,18 @@ export function useClienteVendaHandlers({
   isDateLocked,
 }: UseClienteVendaHandlersParams) {
   // CLIENT & VENDA HANDLERS
-  const handleAddClient = (clientData: Partial<ClientRecord>) => {
+  // Cadastro e edição devolvem `false` quando recusados, para o formulário continuar aberto.
+  const isClientNameValid = (name: string, id?: string) => {
+    const error = name
+      ? duplicateClientMessage(database.Clientes, name, id)
+      : 'Erro de validação: O nome do cliente não pode ser vazio.';
+    if (error) showToast(error);
+    return !error;
+  };
+
+  const handleAddClient = (clientData: Partial<ClientRecord>): boolean => {
     const trimmedName = (clientData.name || '').trim();
-    if (!trimmedName) {
-      showToast('Erro de validação: O nome do cliente não pode ser vazio.');
-      return;
-    }
+    if (!isClientNameValid(trimmedName)) return false;
 
     const newClient: ClientRecord = {
       id: generateId('cli'),
@@ -48,18 +56,29 @@ export function useClienteVendaHandlers({
     }));
     upsertFirestoreRecord('clientes', newClient);
     showToast(`Cliente ${newClient.name} cadastrado com sucesso.`);
+    return true;
   };
 
-  const handleUpdateClient = (updatedClient: ClientRecord) => {
+  const handleUpdateClient = (updatedClient: ClientRecord): boolean => {
+    if (!isClientNameValid((updatedClient.name || '').trim(), updatedClient.id)) return false;
     mutateDatabase((prev) => ({
       ...prev,
       Clientes: (prev.Clientes || []).map((c) => (c.id === updatedClient.id ? updatedClient : c)),
     }));
     upsertFirestoreRecord('clientes', updatedClient);
     showToast(`Cliente ${updatedClient.name} atualizado.`);
+    return true;
   };
 
   const handleDeleteClient = (clientId: string) => {
+    // Mesma regra do MCP: cliente com vendas não é excluído, senão elas ficam sem cadastro.
+    const linkedCount = (database.Vendas || []).filter(
+      (v) => v.clientId === clientId || findSaleClient(v, database.Clientes)?.id === clientId
+    ).length;
+    if (linkedCount > 0) {
+      showToast(`Este cliente tem ${linkedCount} venda(s) lançada(s) e não pode ser excluído.`);
+      return;
+    }
     mutateDatabase((prev) => ({
       ...prev,
       Clientes: (prev.Clientes || []).filter((c) => c.id !== clientId),
@@ -85,15 +104,25 @@ export function useClienteVendaHandlers({
       return;
     }
 
+    const quantity = Number(vendaData.quantity);
+    const unitPrice = Number(vendaData.unitPrice);
+    if (!(quantity > 0) || !(unitPrice > 0)) {
+      showToast('Erro de validação: Informe quantidade e preço maiores que zero.');
+      return;
+    }
+
+    // O formulário também envia produto, frete e motorista; montar a venda só com os campos
+    // básicos fazia uma venda nova com "Frete a Pagar: SIM" ser gravada sem frete.
     const newVenda: VendaRecord = {
+      ...vendaData,
       id: generateId('vnd'),
       date: vDate,
       clientId: vendaData.clientId || 'cli-general',
       clientName,
       product,
-      quantity: Number(vendaData.quantity) || 1,
-      unitPrice: Number(vendaData.unitPrice) || 0,
-      totalValue: Number(vendaData.totalValue) || (Number(vendaData.quantity) || 1) * (Number(vendaData.unitPrice) || 0),
+      quantity,
+      unitPrice,
+      totalValue: Number(vendaData.totalValue) || roundCents(quantity * unitPrice),
       status: vendaData.status || 'PENDING',
       notes: (vendaData.notes || '').trim(),
       createdAt: new Date().toISOString(),
@@ -107,7 +136,8 @@ export function useClienteVendaHandlers({
   };
 
   const handleUpdateVenda = (updatedVenda: VendaRecord) => {
-    if (isDateLocked(updatedVenda.date)) {
+    const storedDate = (database.Vendas || []).find((v) => v.id === updatedVenda.id)?.date;
+    if (isDateLocked(updatedVenda.date) || isDateLocked(storedDate)) {
       showToast('Operação bloqueada: esta venda pertence a um mês trancado no Fechamento de Ciclo.');
       return;
     }
@@ -137,6 +167,10 @@ export function useClienteVendaHandlers({
     const existingVenda = (database.Vendas || []).find((v) => v.id === vendaId);
     if (existingVenda && isDateLocked(existingVenda.date)) {
       showToast('Operação bloqueada: não é possível alterar status de venda em mês trancado.');
+      return;
+    }
+    if (existingVenda?.status === 'CANCELLED') {
+      showToast('Operação bloqueada: esta venda está cancelada.');
       return;
     }
     let updatedRecord: VendaRecord | null = null;

@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import type { CellHookData } from 'jspdf-autotable';
 import BRAND_LOGO from '../../assets/madeireira-sol-nascente-logo.png?inline';
 import ROBOTO_REGULAR from '../../assets/fonts/Roboto-Regular.ttf?inline';
 import ROBOTO_BOLD from '../../assets/fonts/Roboto-Bold.ttf?inline';
@@ -56,11 +57,6 @@ export function getPdfFontFamily(doc: jsPDF): string {
  */
 export function brandSeparator(doc: jsPDF): string {
   return fallbackDocuments.has(doc) ? '-' : '•';
-}
-
-/** Placeholder for empty table cells; em dash only when the embedded font is live. */
-export function emptyCellMark(doc: jsPDF): string {
-  return fallbackDocuments.has(doc) ? '-' : '—';
 }
 
 export const PDF_BRAND = {
@@ -170,6 +166,8 @@ export function drawFittedText(
 export function getBrandTableStyles(doc: jsPDF, fontSize = 9) {
   return {
     theme: 'plain' as const,
+    // Totais só no fim da tabela, não em cada página.
+    showFoot: 'lastPage' as const,
     // Keep a wrapped row whole: splitting one across a page break leaves a
     // stump of text stranded at the bottom of the previous page.
     rowPageBreak: 'avoid' as const,
@@ -201,7 +199,7 @@ export function getBrandTableStyles(doc: jsPDF, fontSize = 9) {
       // Only a slight bump: a larger jump made nine-digit totals wider than the
       // value column and autoTable wrapped them mid-number.
       fontSize: fontSize + 0.5,
-      cellPadding: { top: 4, right: 3, bottom: 4, left: 3 },
+      cellPadding: { top: 4, right: 2.8, bottom: 4, left: 2.8 },
       lineColor: PDF_BRAND.orange,
       lineWidth: { top: 0.65 },
     },
@@ -214,6 +212,12 @@ export function getBrandTableStyles(doc: jsPDF, fontSize = 9) {
       bottom: 17,
     },
   };
+}
+
+/** columnStyles só vale para o corpo: título e total seguem o alinhamento da coluna. */
+export function alignToColumn(data: CellHookData): void {
+  const halign = data.table.styles.columnStyles[data.column.index]?.halign;
+  if (data.section !== 'body' && halign) data.cell.styles.halign = halign;
 }
 
 /**

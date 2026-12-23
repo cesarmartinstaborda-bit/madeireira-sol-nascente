@@ -19,6 +19,7 @@ vi.mock('jspdf-autotable', () => ({
 
 const { generateClientPendingPdf, generateDriverPendingPdf, generateKlabinStatementPdf } =
   await import('../utils/pdfGenerator');
+const { getFreightGroupsByDriver } = await import('../utils/freightUtils');
 const { generateConsolidatedReportPdf } = await import('../utils/consolidatedReportPdf');
 
 const appSettings = { company: { name: 'Madeireira Sol Nascente' }, freightRatePerTon: 15 };
@@ -75,10 +76,12 @@ describe('ordenação por data nos PDFs', () => {
     expect(datasDaTabela(0)).toEqual(['2026-08-27', '2026-08-02', '2026-03-10', '2026-01-25']);
   });
 
-  it('ordena o extrato Klabin do movimento mais recente para o mais antigo', () => {
+  it('ordena as cargas do extrato Klabin da mais recente para a mais antiga e nunca lista depósitos', () => {
+    // Depósitos entram bem mais "recentes" que as cargas aqui de propósito: se algum
+    // deles vazasse para a tabela, apareceria antes das cargas e este teste pegaria.
     const depositos: DepositoKlabinRecord[] = [
       { id: 'd1', date: '2026-02-01', value: 10000 },
-      { id: 'd2', date: '2026-08-20', value: 5000 },
+      { id: 'd2', date: '2026-09-01', value: 5000 },
     ];
     const cargas = [
       { id: 'c1', date: '2026-05-15', quantityTons: 10, totalValue: 2000, deductFromBalance: true },
@@ -87,22 +90,11 @@ describe('ordenação por data nos PDFs', () => {
 
     generateKlabinStatementPdf({ depositos, cargas, appSettings });
 
-    expect(datasDaTabela(0)).toEqual(['2026-08-25', '2026-08-20', '2026-05-15', '2026-02-01']);
-  });
-
-  it('mistura depósitos e cargas por data, e não por origem do registro', () => {
-    // The statement merges two independent sources; a stable sort must interleave
-    // them rather than emit every deposit before every carga.
-    generateKlabinStatementPdf({
-      depositos: [{ id: 'd1', date: '2026-06-10', value: 1000 }],
-      cargas: [
-        { id: 'c1', date: '2026-07-01', quantityTons: 5, totalValue: 900, deductFromBalance: true },
-        { id: 'c2', date: '2026-05-01', quantityTons: 5, totalValue: 900, deductFromBalance: true },
-      ] as CargaRecord[],
-      appSettings,
-    });
-
-    expect(autoTableCalls[0].body.map((row) => row[1])).toEqual(['Carga', 'Depósito', 'Carga']);
+    const body = autoTableCalls[0].body;
+    expect(datasDaTabela(0)).toEqual(['2026-08-25', '2026-05-15']);
+    expect(body.every((row) => row[1] === 'Carga')).toBe(true);
+    // Sem coluna "Entrada": depósitos ficam de fora da tabela e aparecem só no resumo.
+    expect(autoTableCalls[0].head).toEqual([['Data', 'Movimento', 'Descrição', 'Saída']]);
   });
 
   it('ordena os fretes do motorista mesmo vindo de cargas e vendas separadas', () => {
@@ -128,6 +120,30 @@ describe('ordenação por data nos PDFs', () => {
     expect(gerado).toBe(true);
     expect(datasDaTabela(0)).toEqual(['2026-08-15', '2026-06-20', '2026-04-02']);
   });
+
+  it('o PDF do motorista traz as mesmas linhas do bloco da tela, inclusive de motorista excluído', () => {
+    const motoristas: MotoristaRecord[] = [{ id: 'm1', name: 'João Silva', licensePlate: 'ABC-1234' }];
+    const frete = { quantityTons: 10, totalValue: 1000, freightPayable: true, freightStatus: 'PENDING' };
+    const cargas = [
+      // Mesmo bloco: parte das linhas ainda aponta para o cadastro excluído, parte só tem o texto.
+      { ...frete, id: 'c1', date: '2026-04-02', driverId: 'excluido', driverPlate: 'QRS-3344', freightCost: 1 },
+      { ...frete, id: 'c2', date: '2026-04-03', driverPlate: 'QRS-3344', freightCost: 2 },
+      { ...frete, id: 'c3', date: '2026-04-04', driverId: 'outro-excluido', driverPlate: 'QRS-3344', freightCost: 4 },
+      { ...frete, id: 'c4', date: '2026-04-05', driverId: 'm1', freightCost: 8 },
+      { ...frete, id: 'c5', date: '2026-04-06', driverPlate: 'João Silva', freightCost: 16 },
+      { ...frete, id: 'c6', date: '2026-04-07', freightCost: 32 },
+      { ...frete, id: 'c7', date: '2026-04-08', driverId: 'm1', freightCost: 64, freightStatus: 'PAID' },
+    ] as unknown as CargaRecord[];
+    const groups = getFreightGroupsByDriver({ Cargas: cargas, Motoristas: motoristas }, undefined, 'PENDING');
+    expect(groups).toHaveLength(3);
+    for (const group of groups) {
+      autoTableCalls.length = 0;
+      const driver = { id: group.driverId, name: group.motoristaObj?.name || group.driverKey, licensePlate: group.motoristaObj?.licensePlate, driverKey: group.driverKey };
+      expect(generateDriverPendingPdf({ driver, cargas, motoristas, appSettings })).toBe(true);
+      expect(datasDaTabela(0)).toEqual(group.records.map((r) => r.date));
+      expect((autoTableCalls[0] as any).foot[0][3].replace(/\s/g, ' ')).toBe(`R$ ${group.pendingFreightCost},00`);
+    }
+  }, 20_000);
 
   it('ordena todas as seções datadas do relatório consolidado', () => {
     generateConsolidatedReportPdf({
@@ -161,12 +177,12 @@ describe('ordenação por data nos PDFs', () => {
 
   it('ordena corretamente datas legadas em DD/MM/AAAA misturadas com ISO', () => {
     generateKlabinStatementPdf({
-      depositos: [
-        { id: 'd1', date: '05/09/2026', value: 1 },
-        { id: 'd2', date: '2026-02-01', value: 1 },
-        { id: 'd3', date: '20/06/2026', value: 1 },
-      ] as DepositoKlabinRecord[],
-      cargas: [],
+      depositos: [],
+      cargas: [
+        { id: 'c1', date: '05/09/2026', quantityTons: 1, totalValue: 1, deductFromBalance: true },
+        { id: 'c2', date: '2026-02-01', quantityTons: 1, totalValue: 1, deductFromBalance: true },
+        { id: 'c3', date: '20/06/2026', quantityTons: 1, totalValue: 1, deductFromBalance: true },
+      ] as CargaRecord[],
       appSettings,
     });
 

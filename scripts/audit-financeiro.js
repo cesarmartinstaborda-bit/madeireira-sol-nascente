@@ -62,8 +62,14 @@ function num(v, fallback = 0) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+// Mesmo arredondamento do app: `toPrecision` desfaz o resíduo binário antes de arredondar.
 function round2(v) {
-  return Math.round((v + Number.EPSILON) * 100) / 100;
+  return Math.round(parseFloat((v * 100).toPrecision(12))) / 100 || 0;
+}
+
+/** Quantidade × valor como o app grava quando falta o total no lançamento. */
+function product2(quantity, unitValue) {
+  return Number((quantity * unitValue).toFixed(2));
 }
 
 function fmtBRL(v) {
@@ -102,13 +108,6 @@ function loadRawDatabase(filePath) {
 // lançamentos o APP realmente contabiliza no saldo exibido na tela.
 // ---------------------------------------------------------------------------
 
-const INVALID_INVOICES = new Set(['XXX', '00', '000', '0000', '00000', 'TEST', 'TESTE']);
-const INVALID_SUPPLIERS = new Set(['00', '0', '000', 'TEST', 'TESTE']);
-
-function isAllZeros(s) {
-  return /^0+$/.test(s);
-}
-
 /** Classifica uma Carga bruta: {accepted: bool, reason?: string} */
 function classifyCarga(c) {
   if (!c || typeof c !== 'object') return { accepted: false, reason: 'registro não é um objeto' };
@@ -125,16 +124,6 @@ function classifyCarga(c) {
     return { accepted: false, reason: `valuePerTon inválido (${c.valuePerTon})` };
   }
 
-  const supplierUpper = typeof c.supplier === 'string' ? c.supplier.trim().toUpperCase() : '';
-  const invoiceUpper = typeof c.invoiceNumber === 'string' ? c.invoiceNumber.trim().toUpperCase() : '';
-
-  if (invoiceUpper && (INVALID_INVOICES.has(invoiceUpper) || isAllZeros(invoiceUpper))) {
-    return { accepted: false, reason: `nota fiscal marcada como teste/mock ("${c.invoiceNumber}")` };
-  }
-  if (supplierUpper && (INVALID_SUPPLIERS.has(supplierUpper) || isAllZeros(supplierUpper))) {
-    return { accepted: false, reason: `fornecedor marcado como teste/mock ("${c.supplier}")` };
-  }
-
   return { accepted: true };
 }
 
@@ -145,7 +134,6 @@ function classifyDeposito(d) {
   if (!Number.isFinite(value) || value <= 0) {
     return { accepted: false, reason: `value inválido (${d.value})` };
   }
-  if (!d.date) return { accepted: false, reason: 'data ausente' };
   return { accepted: true };
 }
 
@@ -172,12 +160,16 @@ function normalizeYesFlag(v) {
 
 // freightPayable em Vendas é tratado de forma DIFERENTE em getFreightRecords:
 // só conta frete se for explicitamente 'YES' ou true (undefined NÃO conta).
+// Venda cancelada não tem frete.
 function isVendaFreightPayable(v) {
+  if (v.status === 'CANCELLED') return false;
   return v.freightPayable === 'YES' || v.freightPayable === true;
 }
 
-// freightPayable em Cargas: qualquer coisa que não seja 'NO'/false conta.
+// freightPayable em Cargas: qualquer coisa que não seja 'NO'/false conta, menos as cargas do
+// antigo Pro Cabos, que nunca geraram frete.
 function isCargaFreightPayable(c) {
+  if (c.proCabos === true || c.proCabos === 'YES' || c.proCabos === 'SIM') return false;
   return c.freightPayable !== 'NO' && c.freightPayable !== false;
 }
 
@@ -242,14 +234,15 @@ function auditDatabase(raw) {
 
     const quantityTons = num(c.quantityTons);
     const valuePerTon = num(c.valuePerTon);
-    const expectedTotalValue = round2(quantityTons * valuePerTon);
+    const expectedTotalValue = product2(quantityTons, valuePerTon);
     const storedTotalValue = c.totalValue !== undefined && c.totalValue !== null ? num(c.totalValue, NaN) : NaN;
 
     // Regra do app: só recalcula totalValue se o valor gravado for inválido/<=0;
     // caso contrário CONFIA no valor gravado. Reproduzimos essa mesma regra
     // para saber o que o app efetivamente soma...
+    // Cada lançamento entra na soma já arredondado em centavos, como na tela.
     const effectiveTotalValue =
-      Number.isFinite(storedTotalValue) && storedTotalValue > 0 ? storedTotalValue : expectedTotalValue;
+      Number.isFinite(storedTotalValue) && storedTotalValue > 0 ? round2(storedTotalValue) : expectedTotalValue;
 
     // ...mas SEPARADAMENTE avisamos se o valor gravado diverge do que
     // quantityTons × valuePerTon realmente dá (é aqui que erros de digitação
@@ -279,7 +272,7 @@ function auditDatabase(raw) {
     // Freight: mesma lógica de "confia se veio preenchido" de sanitizeDatabase.
     const freightPayable = isCargaFreightPayable(c);
     const storedFreightCost = c.freightCost !== undefined && c.freightCost !== null ? num(c.freightCost, NaN) : NaN;
-    const expectedFreightCost = freightPayable ? round2(quantityTons * freightRate) : 0;
+    const expectedFreightCost = freightPayable ? product2(quantityTons, freightRate) : 0;
     if (Number.isFinite(storedFreightCost) && diverges(storedFreightCost, expectedFreightCost)) {
       findings.freightMismatches.push({
         collection: 'Cargas',
@@ -319,12 +312,12 @@ function auditDatabase(raw) {
       });
       return;
     }
-    const value = num(d.value);
+    const value = round2(num(d.value));
     totalDepositos += value;
     eligibleDepositos.push(d);
   });
 
-  // --- Saldo Klabin (Caixa) ---
+  // --- Saldo Klabin (Caixa): todos os meses, trancados ou não ---
   const saldoLiquidoKlabin = round2(totalDepositos - totalAbatido);
 
   // --- Vendas: elegibilidade + validação de totalValue ---

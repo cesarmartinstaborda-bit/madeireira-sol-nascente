@@ -1,49 +1,56 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import {
-  TableType,
-  ResumoRecord,
-  CaixaRecord,
-  AppSettings,
-} from './types';
-import {
-  saveDatabase,
-  exportTableCSV,
-  validateAndSanitizeBackupJSON,
-  createAutoBackup,
-} from './utils/storage';
-import {
-  syncFirestoreSettings,
-  restoreFirestoreAuthoritatively,
-} from './utils/firebaseSync';
-import { useKlabinDatabase } from './hooks/useKlabinDatabase';
-import { useProdutoHandlers } from './hooks/useProdutoHandlers';
-import { useMotoristaHandlers } from './hooks/useMotoristaHandlers';
-import { useFreightHandlers } from './hooks/useFreightHandlers';
-import { useCargaDepositoHandlers } from './hooks/useCargaDepositoHandlers';
-import { useClienteVendaHandlers } from './hooks/useClienteVendaHandlers';
-import { isMonthLocked, formatMonthYearBR } from './utils/formatters';
-import { getFreightRecords, getPendingFreightTotal, getPaidFreightTotal, getTotalFreight } from './utils/freightUtils';
-import { calcKlabinBalance } from './utils/klabinBalance';
-import { Sidebar } from './components/Sidebar';
-import { Header } from './components/Header';
-import { TableMotoristas } from './components/TableMotoristas';
-import { TableResumo } from './components/TableResumo';
-import { TableCaixa } from './components/TableCaixa';
-import { DashboardOverview } from './components/DashboardOverview';
-import { ConfiguracoesAjustes } from './components/ConfiguracoesAjustes';
-import { KlabinDashboard } from './components/KlabinDashboard';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ClientesProdutosDashboard } from './components/ClientesProdutosDashboard';
-import { RecordModal } from './components/RecordModal';
+import { ConfiguracoesAjustes } from './components/ConfiguracoesAjustes';
 import { ConfirmModal } from './components/ConfirmModal';
+import { DashboardOverview } from './components/DashboardOverview';
+import { Header } from './components/Header';
+import { TopBarProvider } from './components/shell/TopBar';
+import { glassRootProps } from './config/glass';
+import { getPendingFreightTotal } from './utils/freightUtils';
+import { HistoricoDashboard } from './components/HistoricoDashboard';
+import { KlabinDashboard } from './components/KlabinDashboard';
+import { MaoDeObraDashboard } from './components/maoDeObra/MaoDeObraDashboard';
+import { RecordModal } from './components/RecordModal';
+import { Sidebar } from './components/Sidebar';
+import { TableMotoristas } from './components/TableMotoristas';
+import { useCargaDepositoHandlers } from './hooks/useCargaDepositoHandlers';
+import { useCargaAttachmentHandlers } from './hooks/useCargaAttachmentHandlers';
+import { AttachmentHandlersContext } from './hooks/AttachmentHandlersContext';
+import { useClienteVendaHandlers } from './hooks/useClienteVendaHandlers';
+import { useFreightHandlers } from './hooks/useFreightHandlers';
+import { useKlabinDatabase } from './hooks/useKlabinDatabase';
+import { useMaoDeObraHandlers } from './hooks/useMaoDeObraHandlers';
+import { useMotoristaHandlers } from './hooks/useMotoristaHandlers';
+import { useProdutoHandlers } from './hooks/useProdutoHandlers';
+import { AppSettings, TableType } from './types';
+import { computeDashboardMetrics } from './utils/dashboard/computedMetrics';
+import { exportActiveTable, type ExportTable } from './utils/exports/exportActiveTable';
+import { restoreFirestoreAuthoritatively, syncFirestoreSettings, } from './utils/firebaseSync';
+import { withClearedCompanyFields } from './utils/firestoreClearedFields';
+import { formatMonthYearBR, isMonthLocked } from './utils/formatters';
+import { filterTicketsByStatus } from './utils/maoDeObra';
+import { splitKlabinRecordsByCompetency } from './utils/klabinBalance';
+import { mergeAppSettings } from './utils/settings/mergeAppSettings';
+import { createAutoBackup, saveDatabase } from './utils/storage';
+import type { ParsedBackup } from './utils/backup/backupFile';
+import { performRestore, type RestoreOutcome } from './utils/backup/backupRestore';
+import { GOOGLE_DRIVE_PDF_AUTOUPLOAD } from './config/hiddenFeatures';
+
+type CadastroKind = 'cliente' | 'produto' | 'motorista';
+const CADASTRO_LABELS: Record<CadastroKind, string> = {
+  cliente: 'Cliente',
+  produto: 'Produto',
+  motorista: 'Motorista',
+};
 
 export default function App() {
-  const { database, setDatabase, mutateDatabase } = useKlabinDatabase();
+  const { database, setDatabase, mutateDatabase, replaceDatabase, getLatestDatabase, storageIssue, canDismissStorageIssue, dismissLoadIssue } = useKlabinDatabase();
   const [activeTable, setActiveTable] = useState<TableType>(() => {
     try {
       const pref = localStorage.getItem('app_startup_preference');
       if (pref === 'LAST_USED') {
         const last = localStorage.getItem('app_last_active_table') as TableType;
-        const validModules: TableType[] = ['Dashboard', 'Klabin', 'Clientes_Produtos', 'Motoristas', 'Configuracoes'];
+        const validModules: TableType[] = ['Dashboard', 'Klabin', 'MaoDeObra', 'Clientes_Produtos', 'Motoristas', 'Historico', 'Configuracoes'];
         if (last && validModules.includes(last)) {
           return last;
         }
@@ -56,6 +63,8 @@ export default function App() {
   const [klabinSubTab, setKlabinSubTab] = useState<'CARGAS' | 'DEPOSITOS'>('CARGAS');
   const [modalTableType, setModalTableType] = useState<TableType>('Cargas');
   const [searchTerm, setSearchTerm] = useState<string>('');
+  // Aba aberta em Clientes & Produtos ou em Gestão de Motoristas, para o botão CSV.
+  const exportTabRef = useRef<ExportTable>('Vendas');
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [recordToEdit, setRecordToEdit] = useState<any | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -64,7 +73,7 @@ export default function App() {
   const lockedMonths = database.appSettings?.cycles?.lockedMonths || [];
 
   const handleToggleLockMonth = (monthKey: string) => {
-    const currentList = database.appSettings?.cycles?.lockedMonths || [];
+    const currentList = getLatestDatabase().appSettings?.cycles?.lockedMonths || [];
     const isAlreadyLocked = currentList.includes(monthKey);
     const updatedLockedMonths = isAlreadyLocked
       ? currentList.filter((m) => m !== monthKey)
@@ -90,13 +99,22 @@ export default function App() {
 
 
   // Show transient notification toast
+  // O temporizador anterior é cancelado: sem isso, um aviso novo era apagado cedo pelo relógio do antigo.
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMessage(null), 3500);
+  };
+  const dismissToast = () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToastMessage(null);
   };
 
   // Discreet feedback when an auto-generated PDF is (or isn't) mirrored to Google Drive
   useEffect(() => {
+    // OCULTO-GOOGLE-DRIVE: sem envio automático, sem aviso depois do PDF.
+    if (!GOOGLE_DRIVE_PDF_AUTOUPLOAD) return;
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail as
         | { status: string; usedFallbackFolder?: boolean; message?: string }
@@ -109,7 +127,7 @@ export default function App() {
             : 'PDF também salvo na pasta "Madereira Desktop" do Google Drive.'
         );
       } else if (detail.status === 'skipped-no-session') {
-        showToast('PDF gerado localmente. Google Drive desconectado — upload ignorado.');
+        showToast('PDF gerado localmente. Google Drive desconectado, upload ignorado.');
       } else {
         showToast(`PDF gerado. Falha ao enviar ao Drive: ${detail.message || 'erro desconhecido'}.`);
       }
@@ -125,83 +143,30 @@ export default function App() {
     showToast,
   });
 
+  // Klabin shows only open-competency records; Histórico gets the closed-competency
+  // complement. Single source of truth for that split — no data is duplicated or
+  // migrated, so (un)locking a month moves records between the two screens on the next
+  // render. O Saldo Livre não muda: o saldo dos meses trancados vira "Saldo anterior".
+  const { openCargas, closedCargas, openDepositos, closedDepositos } = useMemo(
+    () => splitKlabinRecordsByCompetency(database.Cargas, database.Depositos_Klabin, lockedMonths),
+    [database.Cargas, database.Depositos_Klabin, lockedMonths]
+  );
+
   // DYNAMIC COMPUTED METRICS
   const computedMetrics = useMemo(() => {
-    const totalVolumeTons = database.Cargas.reduce(
-      (acc, c) => acc + (Number(c.quantityTons) || 0),
-      0
-    );
-
-    const totalComprasVal = database.Cargas.reduce(
-      (acc, c) => acc + (Number(c.totalValue) || 0),
-      0
-    );
-
-    const { totalDepositos, totalAbatido, saldo: saldoLiquidoKlabin } = calcKlabinBalance({
-      cargas: database.Cargas,
-      depositos: database.Depositos_Klabin,
-    });
-    const freightRatePerTon = database.appSettings?.freightRatePerTon || 15;
-
-    const allFreightRecords = getFreightRecords(database);
-    const totalFreteVal = getTotalFreight(database);
-
-    const totalFreteTons = allFreightRecords.reduce(
-      (acc, r) => acc + (Number(r.tons) || 0),
-      0
-    );
-
-    const avgFretePerTon = totalFreteTons > 0 ? totalFreteVal / totalFreteTons : freightRatePerTon;
-
-    const resumoRecords: ResumoRecord[] = [
-      { id: 'res-dyn-1', metricName: 'Total Volume Cargas (Toneladas)', metricValue: Number(totalVolumeTons.toFixed(2)) },
-      { id: 'res-dyn-2', metricName: 'Valor Total Compras de Cargas (R$)', metricValue: Number(totalComprasVal.toFixed(2)) },
-      { id: 'res-dyn-3', metricName: 'Total Abatido do Saldo Klabin (R$)', metricValue: Number(totalAbatido.toFixed(2)) },
-      { id: 'res-dyn-4', metricName: 'Total Depósitos Recebidos Klabin (R$)', metricValue: Number(totalDepositos.toFixed(2)) },
-      { id: 'res-dyn-5', metricName: 'Saldo Líquido Disponível Klabin (R$)', metricValue: Number(saldoLiquidoKlabin.toFixed(2)) },
-      { id: 'res-dyn-6', metricName: 'Custo Total de Fretes (R$)', metricValue: Number(totalFreteVal.toFixed(2)) },
-      { id: 'res-dyn-7', metricName: 'Custo Médio de Frete / Tonelada (R$)', metricValue: Number(avgFretePerTon.toFixed(2)) },
-    ];
-
-    const caixaRecords: CaixaRecord[] = [
-      {
-        id: 'cx-dyn-1',
-        balanceControlKlabin: 'Adiantamento Depósitos Klabin (Entrada de Caixa)',
-        value: Number(totalDepositos.toFixed(2)),
-      },
-      {
-        id: 'cx-dyn-2',
-        balanceControlKlabin: 'Abatimento Saldo Cargas Fornecidas Klabin',
-        value: -Number(totalAbatido.toFixed(2)),
-      },
-      {
-        id: 'cx-dyn-3',
-        balanceControlKlabin: 'Saldo Atualizado de Caixa Operacional Klabin',
-        value: Number(saldoLiquidoKlabin.toFixed(2)),
-      },
-    ];
-
-    return {
-      totalVolumeTons,
-      totalComprasVal,
-      totalAbatido,
-      totalDepositos,
-      saldoLiquidoKlabin,
-      totalFreteVal,
-      totalFreteTons,
-      avgFretePerTon,
-      resumoRecords,
-      caixaRecords,
-    };
+    return computeDashboardMetrics(database);
   }, [
     database.Cargas,
     database.Depositos_Klabin,
     database.Vendas,
     database.Motoristas,
     database.appSettings?.freightRatePerTon,
+    lockedMonths,
   ]);
 
   const klabinBalance = computedMetrics.saldoLiquidoKlabin;
+  // Mesmo "Fretes a pagar" do Painel (cargas e vendas, todas as competências), exibido na tela Klabin.
+  const pendingFreightTotal = useMemo(() => getPendingFreightTotal(database), [database]);
 
   // Navigation Handler
   const handleSelectTable = (table: TableType) => {
@@ -222,7 +187,7 @@ export default function App() {
     setSearchTerm('');
 
     try {
-      const validModules: TableType[] = ['Dashboard', 'Klabin', 'Clientes_Produtos', 'Motoristas', 'Configuracoes'];
+      const validModules: TableType[] = ['Dashboard', 'Klabin', 'MaoDeObra', 'Clientes_Produtos', 'Motoristas', 'Historico', 'Configuracoes'];
       if (validModules.includes(targetMainModule)) {
         localStorage.setItem('app_last_active_table', targetMainModule);
       }
@@ -263,11 +228,17 @@ export default function App() {
     isDateLocked,
   });
 
+  // Anexos PDF das cargas (armazenamento local deste computador; fora do banco e do Firestore)
+  const attachmentHandlers = useCargaAttachmentHandlers({ database, showToast, isDateLocked });
+
   // Generic RecordModal dispatcher — delegates the upsert to whichever domain hook
   // owns the target collection. Only Cargas/Depositos_Klabin are reachable today.
   const handleSaveRecord = (savedRecord: any): boolean => {
     if (activeTable === 'Dashboard') return false;
-    return handleSaveCargaOrDeposito(modalTableType, savedRecord);
+    const saved = handleSaveCargaOrDeposito(modalTableType, savedRecord);
+    // Lançamento novo tem de aparecer na lista: escondido pela busca, pareceria não salvo.
+    if (saved && !recordToEdit) setSearchTerm('');
+    return saved;
   };
 
   // MOTORISTAS HANDLERS
@@ -302,142 +273,69 @@ export default function App() {
     isDateLocked,
   });
 
-  // Authoritative Restore Backup (invoked from Configuracoes auto-backups)
-  const handleRestoreBackup = async (
-    importedData: any,
-    backupInfo?: { filename?: string; timestamp?: string; skipConfirm?: boolean }
-  ) => {
-    const result = validateAndSanitizeBackupJSON(importedData);
-    if (!result.isValid || !result.sanitizedDb) {
-      showToast(`Erro na validação do backup: ${result.errorMessage || 'Formato de arquivo inválido.'}`);
-      return;
-    }
+  // MÃO DE OBRA HANDLERS (lançamentos próprios do módulo)
+  const maoDeObraHandlers = useMaoDeObraHandlers({
+    database,
+    mutateDatabase,
+    showToast,
+    isDateLocked,
+  });
 
-    if (!backupInfo?.skipConfirm) {
-      const dateStr = backupInfo?.timestamp
-        ? new Date(backupInfo.timestamp).toLocaleString('pt-BR')
-        : (backupInfo?.filename || 'no arquivo selecionado');
+  // A exclusão de cliente, produto e motorista só roda depois da confirmação do usuário.
+  const [pendingCadastroDelete, setPendingCadastroDelete] = useState<{
+    kind: CadastroKind;
+    id: string;
+    name: string;
+  } | null>(null);
 
-      const confirmed = window.confirm(
-        `Restaurar este backup substituirá os dados atuais pelo estado salvo em ${dateStr}.\n\nDeseja continuar?`
-      );
-      if (!confirmed) return;
-    }
+  const requestCadastroDelete = (kind: CadastroKind, id: string) => {
+    const list =
+      kind === 'cliente' ? database.Clientes : kind === 'produto' ? database.Produtos : database.Motoristas;
+    const item = ((list || []) as { id: string; name?: string }[]).find((entry) => entry.id === id);
+    setPendingCadastroDelete({ kind, id, name: item?.name || '' });
+  };
 
-    // Save a safety backup of current state BEFORE applying restore
-    createAutoBackup(database, { force: true });
+  const confirmCadastroDelete = () => {
+    const target = pendingCadastroDelete;
+    setPendingCadastroDelete(null);
+    if (!target) return;
+    if (target.kind === 'cliente') handleDeleteClient(target.id);
+    else if (target.kind === 'produto') handleDeleteProduto(target.id);
+    else handleDeleteDriver(target.id);
+  };
 
-    const cleanDb = result.sanitizedDb;
-
-    // Apply local state without triggering additional auto-backup
-    saveDatabase(cleanDb, { createBackup: false });
-    setDatabase(cleanDb);
-
-    // Authoritatively sync with Firestore (deleting remote orphaned docs, updating existing)
-    const syncRes = await restoreFirestoreAuthoritatively(cleanDb);
-    if (syncRes.success) {
-      showToast('Backup restaurado com sucesso.');
-    } else {
-      showToast('Os dados foram restaurados localmente, mas ocorreu uma falha ao sincronizar com o Firebase.');
-    }
+  // Restauração de backup (arquivo, cópias automáticas e Google Drive). A validação, a
+  // montagem e a ordem segura das etapas ficam em utils/backup/backupRestore.
+  const handleRestoreBackup = async (backup: ParsedBackup): Promise<RestoreOutcome> => {
+    const outcome = await performRestore({
+      current: database,
+      backup,
+      createSafetyBackup: (current) => createAutoBackup(current, { force: true }),
+      persist: (restored) => saveDatabase(restored, { createBackup: false }),
+      apply: replaceDatabase,
+      // A nuvem lê o banco do momento em que a rodada começa (ela pode esperar outra rodada).
+      syncCloud: (_restored, scope) => restoreFirestoreAuthoritatively(getLatestDatabase, scope),
+    });
+    // O aviso do resultado sai pela tela de Configurações, depois de o diálogo fechar.
+    return outcome;
   };
 
   // Export CSV for active table
   const handleExportCSV = () => {
-    if (activeTable === 'Dashboard') return;
+    if (activeTable === 'Dashboard' || activeTable === 'Historico') return;
 
-    switch (activeTable) {
-      case 'Klabin':
-        if (klabinSubTab === 'DEPOSITOS') {
-          exportTableCSV('Depositos_Klabin', database.Depositos_Klabin, [
-            { key: 'date', label: 'Data Depósito' },
-            { key: 'value', label: 'Valor Depósito (R$)' },
-            { key: 'notes', label: 'Observações / Comprovante' },
-          ]);
-        } else {
-          exportTableCSV('Cargas', database.Cargas, [
-            { key: 'date', label: 'Data Compra' },
-            { key: 'supplier', label: 'Fornecedor' },
-            { key: 'product', label: 'Produto' },
-            { key: 'quantityTons', label: 'Quantidade (Ton)' },
-            { key: 'valuePerTon', label: 'Valor/Ton (R$)' },
-            { key: 'totalValue', label: 'Valor Total (R$)' },
-            { key: 'driverPlate', label: 'Motorista / Placa' },
-            { key: 'freightPayable', label: 'Frete a Pagar?' },
-            { key: 'freightCost', label: 'Custo Frete (R$)' },
-            { key: 'deductFromBalance', label: 'Abater do Saldo?' },
-            { key: 'notes', label: 'Observações' },
-          ]);
-        }
-        break;
-      case 'Cargas':
-        exportTableCSV('Cargas', database.Cargas, [
-          { key: 'date', label: 'Data Compra' },
-          { key: 'supplier', label: 'Fornecedor' },
-          { key: 'product', label: 'Produto' },
-          { key: 'quantityTons', label: 'Quantidade (Ton)' },
-          { key: 'valuePerTon', label: 'Valor/Ton (R$)' },
-          { key: 'totalValue', label: 'Valor Total (R$)' },
-          { key: 'driverPlate', label: 'Motorista / Placa' },
-          { key: 'freightPayable', label: 'Frete a Pagar?' },
-          { key: 'freightCost', label: 'Custo Frete (R$)' },
-          { key: 'deductFromBalance', label: 'Abater do Saldo?' },
-          { key: 'notes', label: 'Observações' },
-        ]);
-        break;
-      case 'Depositos_Klabin':
-        exportTableCSV('Depositos_Klabin', database.Depositos_Klabin, [
-          { key: 'date', label: 'Data Depósito' },
-          { key: 'value', label: 'Valor Depósito (R$)' },
-          { key: 'notes', label: 'Observações / Comprovante' },
-        ]);
-        break;
-      case 'Motoristas':
-        exportTableCSV('Motoristas', database.Motoristas || [], [
-          { key: 'name', label: 'Nome Motorista' },
-          { key: 'licensePlate', label: 'Placa Veículo' },
-          { key: 'trailerPlate', label: 'Placa Reboque' },
-          { key: 'phone', label: 'Telefone' },
-          { key: 'pixKey', label: 'Chave PIX' },
-          { key: 'status', label: 'Status' },
-        ]);
-        break;
-      case 'Clientes_Produtos':
-      case 'Gestao_Clientes':
-      case 'Vendas':
-        exportTableCSV('Vendas', database.Vendas || [], [
-          { key: 'date', label: 'Data Venda' },
-          { key: 'clientName', label: 'Nome Cliente' },
-          { key: 'product', label: 'Produto' },
-          { key: 'quantity', label: 'Quantidade' },
-          { key: 'unitPrice', label: 'Preço Unitário (R$)' },
-          { key: 'totalValue', label: 'Valor Total (R$)' },
-          { key: 'status', label: 'Status' },
-          { key: 'notes', label: 'Observações' },
-        ]);
-        break;
-      case 'Produtos':
-        exportTableCSV('Produtos', database.Produtos || [], [
-          { key: 'name', label: 'Nome Produto' },
-          { key: 'unitOfMeasure', label: 'Unidade de Medida' },
-          { key: 'referencePrice', label: 'Preço de Referência' },
-          { key: 'status', label: 'Status' },
-        ]);
-        break;
-      case 'Resumo':
-        exportTableCSV('Resumo', computedMetrics.resumoRecords, [
-          { key: 'metricName', label: 'Nome da Métrica' },
-          { key: 'metricValue', label: 'Valor da Métrica' },
-        ]);
-        break;
-      case 'Caixa':
-        exportTableCSV('Caixa', computedMetrics.caixaRecords, [
-          { key: 'balanceControlKlabin', label: 'Controle de Saldo Klabin' },
-          { key: 'value', label: 'Valor (R$)' },
-        ]);
-        break;
-    }
-    showToast(`Arquivo CSV exportado com sucesso.`);
+    const table = activeTable === 'Klabin' || activeTable === 'MaoDeObra' ? activeTable : exportTabRef.current;
+    const exported = exportActiveTable(table, klabinSubTab, database, computedMetrics);
+    const exportedName =
+      table === 'Klabin' ? (klabinSubTab === 'DEPOSITOS' ? 'Depósitos exportados' : 'Cargas exportadas')
+      : table === 'MaoDeObra' ? 'Lançamentos de mão de obra exportados'
+      : table === 'Motoristas' ? 'Motoristas exportados'
+      : table === 'Fretes_a_Pagar' ? 'Fretes a pagar exportados'
+      : table === 'Fretes_Pagos' ? 'Fretes pagos exportados'
+      : table === 'Clientes' ? 'Clientes exportados'
+      : table === 'Produtos' ? 'Produtos exportados'
+      : 'Vendas exportadas';
+    showToast(exported ? `${exportedName} em CSV.` : 'Não há registros para exportar.');
   };
 
   const handleUpdateCustomLogo = (logoBase64: string | undefined) => {
@@ -454,98 +352,39 @@ export default function App() {
   };
 
   const handleUpdateAppSettings = (newSettingsPartial: Partial<AppSettings>) => {
-    mutateDatabase((prev) => {
-      const merged: AppSettings = {
-        freightRatePerTon: newSettingsPartial.freightRatePerTon !== undefined
-          ? newSettingsPartial.freightRatePerTon
-          : (prev.appSettings?.freightRatePerTon || 15),
-        company: {
-          name: 'Madeireira Sol Nascente',
-          ...(prev.appSettings?.company || {}),
-          ...(newSettingsPartial.company || {}),
-        },
-        klabin: {
-          defaultDeductFromBalance: true,
-          ...(prev.appSettings?.klabin || {}),
-          ...(newSettingsPartial.klabin || {}),
-        },
-        freight: {
-          defaultCargoFreightPayable: true,
-          defaultSaleFreightPayable: false,
-          ...(prev.appSettings?.freight || {}),
-          ...(newSettingsPartial.freight || {}),
-        },
-        cycles: {
-          lockedMonths: [],
-          ...(prev.appSettings?.cycles || {}),
-          ...(newSettingsPartial.cycles || {}),
-        },
-        companyName:
-          newSettingsPartial.company?.name ||
-          newSettingsPartial.companyName ||
-          prev.appSettings?.company?.name ||
-          prev.appSettings?.companyName ||
-          'Madeireira Sol Nascente',
-      };
-      return {
-        ...prev,
-        appSettings: merged,
-      };
-    });
+    // O mesmo estado mais recente vale para o banco local e para a nuvem: com o da última
+    // renderização, a nuvem podia receber uma lista antiga de meses trancados.
+    const previous = getLatestDatabase().appSettings;
+    const updatedAppSettings = mergeAppSettings(previous, newSettingsPartial);
+    mutateDatabase((prev) => ({ ...prev, appSettings: updatedAppSettings }));
 
-    const updatedAppSettings: AppSettings = {
-      freightRatePerTon: newSettingsPartial.freightRatePerTon !== undefined
-        ? newSettingsPartial.freightRatePerTon
-        : (database.appSettings?.freightRatePerTon || 15),
-      company: {
-        name: 'Madeireira Sol Nascente',
-        ...(database.appSettings?.company || {}),
-        ...(newSettingsPartial.company || {}),
-      },
-      klabin: {
-        defaultDeductFromBalance: true,
-        ...(database.appSettings?.klabin || {}),
-        ...(newSettingsPartial.klabin || {}),
-      },
-      freight: {
-        defaultCargoFreightPayable: true,
-        defaultSaleFreightPayable: false,
-        ...(database.appSettings?.freight || {}),
-        ...(newSettingsPartial.freight || {}),
-      },
-      cycles: {
-        lockedMonths: [],
-        ...(database.appSettings?.cycles || {}),
-        ...(newSettingsPartial.cycles || {}),
-      },
-      companyName:
-        newSettingsPartial.company?.name ||
-        newSettingsPartial.companyName ||
-        database.appSettings?.company?.name ||
-        database.appSettings?.companyName ||
-        'Madeireira Sol Nascente',
-    };
-
+    // Para a nuvem vão só as seções alteradas: mandar tudo reabriria um mês trancado em outro
+    // computador que esta máquina ainda não recebeu.
+    const cloudSettings = withClearedCompanyFields(updatedAppSettings, previous);
+    const changed = Object.keys(newSettingsPartial) as (keyof AppSettings)[];
+    if (newSettingsPartial.company) changed.push('companyName');
     syncFirestoreSettings({
-      appSettings: updatedAppSettings,
+      appSettings: Object.fromEntries(changed.map((section) => [section, cloudSettings[section]])),
     });
   };
 
   return (
-    <div className="mac-window min-h-screen bg-[var(--graphite-bg)] text-[var(--graphite-text-primary)] font-sans flex antialiased">
+    <AttachmentHandlersContext.Provider value={attachmentHandlers}>
+    <TopBarProvider>
+    <div className="app-shell" {...glassRootProps()}>
       {/* Left Sidebar Navigation - 5 Modules Only */}
       <Sidebar
         activeTable={activeTable}
         onSelectTable={handleSelectTable}
         counts={{
-          Cargas: database.Cargas.length,
-          Depositos_Klabin: database.Depositos_Klabin.length,
+          Cargas: openCargas.length,
+          Depositos_Klabin: openDepositos.length,
           Motoristas: (database.Motoristas || []).length,
-          Resumo: computedMetrics.resumoRecords.length,
-          Caixa: computedMetrics.caixaRecords.length,
           Clientes: database.Clientes?.length || 0,
           Vendas: database.Vendas?.length || 0,
           Produtos: database.Produtos?.length || 0,
+          Historico: closedCargas.length + closedDepositos.length,
+          MaoDeObra: filterTicketsByStatus(database.MaoDeObra_Tickets || [], 'OPEN').length,
         }}
         customLogo={database.customLogo}
         onUpdateCustomLogo={handleUpdateCustomLogo}
@@ -553,17 +392,25 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+      <div className="app-main">
         <Header
           activeTable={activeTable}
           onExportCSV={handleExportCSV}
           klabinBalance={klabinBalance}
-          customLogo={database.customLogo}
-          companyName={database.appSettings?.company?.name || database.appSettings?.companyName}
         />
 
         {/* View Screens */}
-        <main className="p-6 max-w-7xl w-full mx-auto flex-1">
+        <main className="app-content">
+          {storageIssue && (
+            <div role="alert" className="notice notice-danger mb-4 items-center justify-between">
+              <span>{storageIssue}</span>
+              {canDismissStorageIssue && (
+                <button type="button" className="btn-secondary" onClick={dismissLoadIssue}>
+                  Entendi
+                </button>
+              )}
+            </div>
+          )}
           {activeTable === 'Dashboard' && (
             <DashboardOverview
               database={database}
@@ -575,11 +422,15 @@ export default function App() {
 
           {(activeTable === 'Klabin' || activeTable === 'Cargas' || activeTable === 'Depositos_Klabin') && (
             <KlabinDashboard
-              cargasRecords={database.Cargas}
-              depositosRecords={database.Depositos_Klabin}
+              cargasRecords={openCargas}
+              depositosRecords={openDepositos}
+              saldoAnterior={computedMetrics.saldoAnteriorKlabin}
               searchTerm={searchTerm}
               activeSubTab={klabinSubTab}
-              onSubTabChange={setKlabinSubTab}
+              onSubTabChange={(tab) => {
+                if (tab !== klabinSubTab) setSearchTerm('');
+                setKlabinSubTab(tab);
+              }}
               onEditCarga={(record) => handleEditRecord(record, 'Cargas')}
               onDeleteCarga={handleDeleteCarga}
               onAddCarga={() => handleAddRecord('Cargas')}
@@ -595,8 +446,26 @@ export default function App() {
               initialSubTab={klabinSubTab}
               appSettings={database.appSettings}
               customLogo={database.customLogo}
+              pendingFreightTotal={pendingFreightTotal}
+              onSearchChange={setSearchTerm}
             />
           )}
+
+          {activeTable === 'MaoDeObra' && (
+            <MaoDeObraDashboard
+              tickets={database.MaoDeObra_Tickets || []}
+              produtos={database.Produtos || []}
+              settings={database.appSettings?.maoDeObra}
+              appSettings={database.appSettings}
+              companyName={database.appSettings?.company?.name || database.appSettings?.companyName}
+              isDateLocked={isDateLocked}
+              onSaveTicket={maoDeObraHandlers.handleSaveTicket}
+              onDeleteTicket={maoDeObraHandlers.handleDeleteTicket}
+              onSetTicketStatus={maoDeObraHandlers.handleSetTicketStatus}
+              onUpdateSettings={(maoDeObra) => handleUpdateAppSettings({ maoDeObra })}
+            />
+          )}
+
 
           {(activeTable === 'Clientes_Produtos' || activeTable === 'Gestao_Clientes' || activeTable === 'Vendas' || activeTable === 'Produtos') && (
             <ClientesProdutosDashboard
@@ -609,18 +478,20 @@ export default function App() {
               searchTerm={searchTerm}
               onAddClient={handleAddClient}
               onUpdateClient={handleUpdateClient}
-              onDeleteClient={handleDeleteClient}
+              onDeleteClient={(id) => requestCadastroDelete('cliente', id)}
               onAddVenda={handleAddVenda}
               onUpdateVenda={handleUpdateVenda}
               onDeleteVenda={handleDeleteVenda}
               onToggleVendaStatus={handleToggleVendaStatus}
               onAddProduto={handleAddProduto}
               onUpdateProduto={handleUpdateProduto}
-              onDeleteProduto={handleDeleteProduto}
+              onDeleteProduto={(id) => requestCadastroDelete('produto', id)}
               lockedMonths={lockedMonths}
               initialSubTab={activeTable === 'Produtos' ? 'PRODUTOS' : 'CLIENTES_VENDAS'}
+              onTabShown={(tab) => { exportTabRef.current = tab; }}
               appSettings={database.appSettings}
               customLogo={database.customLogo}
+              onSearchChange={setSearchTerm}
             />
           )}
 
@@ -636,10 +507,31 @@ export default function App() {
               onToggleSingleFreight={handleToggleSingleFreight}
               onAddMotorista={handleAddMotorista}
               onUpdateMotorista={handleUpdateMotorista}
-              onDeleteMotorista={handleDeleteDriver}
+              onDeleteMotorista={(id) => requestCadastroDelete('motorista', id)}
+              onTabShown={(tab) => { exportTabRef.current = tab; }}
               lockedMonths={lockedMonths}
               appSettings={database.appSettings}
               customLogo={database.customLogo}
+              onSearchChange={setSearchTerm}
+            />
+          )}
+
+          {activeTable === 'Historico' && (
+            <HistoricoDashboard
+              cargas={database.Cargas}
+              depositos={database.Depositos_Klabin}
+              lockedMonths={lockedMonths}
+              produtos={database.Produtos || []}
+              motoristas={database.Motoristas || []}
+              freightRatePerTon={database.appSettings?.freightRatePerTon || 15}
+              appSettings={database.appSettings}
+              customLogo={database.customLogo}
+              onEditCarga={(record) => handleEditRecord(record, 'Cargas')}
+              onDeleteCarga={handleDeleteCarga}
+              onUpdateCargaRecord={handleUpdateCargaRecord}
+              onEditDeposito={(record) => handleEditRecord(record, 'Depositos_Klabin')}
+              onDeleteDeposito={handleDeleteDeposito}
+              onUpdateDepositoRecord={handleUpdateDepositoRecord}
             />
           )}
 
@@ -655,20 +547,7 @@ export default function App() {
               onToggleLockMonth={handleToggleLockMonth}
               freightRatePerTon={database.appSettings?.freightRatePerTon || 15}
               onRestoreBackup={handleRestoreBackup}
-            />
-          )}
-
-          {activeTable === 'Resumo' && (
-            <TableResumo
-              records={computedMetrics.resumoRecords}
-              searchTerm={searchTerm}
-            />
-          )}
-
-          {activeTable === 'Caixa' && (
-            <TableCaixa
-              records={computedMetrics.caixaRecords}
-              searchTerm={searchTerm}
+              onRestoreNotice={(message) => (message ? showToast(message) : dismissToast())}
             />
           )}
         </main>
@@ -684,15 +563,17 @@ export default function App() {
         produtos={database.Produtos || []}
         clientes={database.Clientes || []}
         motoristas={database.Motoristas || []}
+        cargas={database.Cargas}
         freightRatePerTon={database.appSettings?.freightRatePerTon || 15}
         defaultDeductFromBalance={database.appSettings?.klabin?.defaultDeductFromBalance ?? true}
-        defaultCargoFreightPayable={database.appSettings?.freight?.defaultCargoFreightPayable ?? true}
+        attachmentHandlers={attachmentHandlers}
+        isDateLocked={isDateLocked}
       />
 
       {/* Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={confirmDeleteTarget !== null}
-        title={confirmDeleteTarget?.table === 'Depositos_Klabin' ? 'Excluir Depósito Klabin' : 'Excluir Carga'}
+        title={confirmDeleteTarget?.table === 'Depositos_Klabin' ? 'Excluir depósito Klabin' : 'Excluir carga'}
         message={
           confirmDeleteTarget?.table === 'Depositos_Klabin'
             ? 'Tem certeza de que deseja remover este depósito da Klabin? Esta ação não poderá ser desfeita e será sincronizada.'
@@ -702,13 +583,27 @@ export default function App() {
         onConfirm={handleConfirmDelete}
       />
 
+      {/* Confirmação de exclusão de cliente, produto ou motorista */}
+      <ConfirmModal
+        isOpen={pendingCadastroDelete !== null}
+        title={pendingCadastroDelete ? `Excluir ${CADASTRO_LABELS[pendingCadastroDelete.kind].toLowerCase()}` : ''}
+        message={
+          pendingCadastroDelete
+            ? `Tem certeza de que deseja excluir ${pendingCadastroDelete.name ? `"${pendingCadastroDelete.name}"` : `este ${CADASTRO_LABELS[pendingCadastroDelete.kind].toLowerCase()}`}? Esta ação será sincronizada.`
+            : ''
+        }
+        onClose={() => setPendingCadastroDelete(null)}
+        onConfirm={confirmCadastroDelete}
+      />
+
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-[#16191f] text-slate-100 text-xs font-semibold px-4 py-3 rounded-xl shadow-2xl border border-[var(--graphite-border-base)] flex items-center space-x-2.5">
-          <div className="w-2 h-2 rounded-full bg-[var(--graphite-accent-blue)] animate-pulse" />
+        <div className="toast toast-surface fixed bottom-5 right-5 z-60">
           <span>{toastMessage}</span>
         </div>
       )}
     </div>
+    </TopBarProvider>
+    </AttachmentHandlersContext.Provider>
   );
 }

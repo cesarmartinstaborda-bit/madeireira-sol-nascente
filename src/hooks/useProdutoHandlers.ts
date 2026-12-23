@@ -1,6 +1,7 @@
 import { KlabinDatabase, ProdutoRecord } from '../types';
 import { upsertFirestoreRecord, deleteFirestoreRecord } from '../utils/firebaseSync';
 import { generateId } from '../utils/idGenerator';
+import { findDuplicate } from '../utils/entryChecks';
 
 interface UseProdutoHandlersParams {
   database: KlabinDatabase;
@@ -24,17 +25,40 @@ export function useProdutoHandlers({
   mutateDatabase,
   showToast,
 }: UseProdutoHandlersParams) {
-  const handleAddProduto = (prodData: Partial<ProdutoRecord>) => {
-    const name = (prodData.name || '').trim();
+  /** Avisa e devolve `false` quando o cadastro não pode ser salvo. */
+  const validateProduto = (prod: Partial<ProdutoRecord>): boolean => {
+    const name = (prod.name || '').trim();
     if (!name) {
       showToast('Erro de validação: Nome do produto é obrigatório.');
-      return;
+      return false;
     }
+    if (!(Number(prod.referencePrice) > 0)) {
+      showToast('Informe um preço de referência maior que zero.');
+      return false;
+    }
+    // Quem já tem nomes repetidos ainda pode editar os outros campos: só um nome novo é conferido.
+    const saved = (database.Produtos || []).filter((p) => p.id === prod.id);
+    const duplicate = findDuplicate(saved, name, (p) => p.name)
+      ? undefined
+      : findDuplicate(database.Produtos, name, (p) => p.name, prod.id);
+    if (duplicate) {
+      alert(
+        duplicate.status === 'INACTIVE'
+          ? `O produto "${duplicate.name}" já existe e está inativo. Edite-o para ativar de novo.`
+          : `O produto "${duplicate.name}" já está cadastrado.`
+      );
+      return false;
+    }
+    return true;
+  };
+
+  const handleAddProduto = (prodData: Partial<ProdutoRecord>): boolean => {
+    if (!validateProduto(prodData)) return false;
     const newProd: ProdutoRecord = {
       id: generateId('p'),
-      name,
+      name: (prodData.name || '').trim(),
       unitOfMeasure: prodData.unitOfMeasure || 'ton',
-      referencePrice: Number(prodData.referencePrice) || 250,
+      referencePrice: Number(prodData.referencePrice),
       status: prodData.status || 'ACTIVE',
       createdAt: new Date().toISOString(),
     };
@@ -44,15 +68,18 @@ export function useProdutoHandlers({
     }));
     upsertFirestoreRecord('produtos', newProd);
     showToast(`Produto ${newProd.name} cadastrado com sucesso.`);
+    return true;
   };
 
-  const handleUpdateProduto = (updatedProd: ProdutoRecord) => {
+  const handleUpdateProduto = (updatedProd: ProdutoRecord): boolean => {
+    if (!validateProduto(updatedProd)) return false;
     mutateDatabase((prev) => ({
       ...prev,
       Produtos: (prev.Produtos || []).map((p) => (p.id === updatedProd.id ? updatedProd : p)),
     }));
     upsertFirestoreRecord('produtos', updatedProd);
     showToast(`Produto ${updatedProd.name} atualizado.`);
+    return true;
   };
 
   const handleDeleteProduto = (prodId: string) => {

@@ -1,8 +1,20 @@
-const { app, BrowserWindow, ipcMain, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, safeStorage, dialog } = require('electron');
 const path = require('path');
+const { pathToFileURL } = require('node:url');
 const fs = require('fs');
 const http = require('http');
 const crypto = require('crypto');
+
+// Preserve Electron 33's Linux window/focus behavior and GTK dependency.
+// Newer Electron defaults to native Wayland and GTK 4 on GNOME.
+if (process.platform === 'linux') {
+  if (!app.commandLine.hasSwitch('ozone-platform')) {
+    app.commandLine.appendSwitch('ozone-platform', 'x11');
+  }
+  if (!app.commandLine.hasSwitch('gtk-version')) {
+    app.commandLine.appendSwitch('gtk-version', '3');
+  }
+}
 
 // .env is optional — GOOGLE_OAUTH_CLIENT_SECRET can also be exported in the shell
 // before launching the app (e.g. `GOOGLE_OAUTH_CLIENT_SECRET=... npm run electron:dev`).
@@ -23,19 +35,6 @@ const GOOGLE_OAUTH_SCOPES = [
   'openid',
   'email',
   'profile',
-  'https://www.googleapis.com/auth/drive',
-  'https://www.googleapis.com/auth/drive.activity',
-  'https://www.googleapis.com/auth/drive.activity.readonly',
-  'https://www.googleapis.com/auth/drive.appdata',
-  'https://www.googleapis.com/auth/drive.apps.readonly',
-  'https://www.googleapis.com/auth/drive.file',
-  'https://www.googleapis.com/auth/drive.install',
-  'https://www.googleapis.com/auth/drive.meet.readonly',
-  'https://www.googleapis.com/auth/drive.metadata',
-  'https://www.googleapis.com/auth/drive.metadata.readonly',
-  'https://www.googleapis.com/auth/drive.photos.readonly',
-  'https://www.googleapis.com/auth/drive.readonly',
-  'https://www.googleapis.com/auth/drive.scripts',
 ];
 const GOOGLE_SIGNIN_TIMEOUT_MS = 3 * 60 * 1000;
 
@@ -47,16 +46,22 @@ let signInState = null;
 // ---------------------------------------------------------------------------
 const sessionFilePath = () => path.join(app.getPath('userData'), 'gdrive-session.bin');
 
+function hasSecureTokenStorage() {
+  return safeStorage.isEncryptionAvailable() &&
+    (process.platform !== 'linux' || !['basic_text', 'unknown'].includes(safeStorage.getSelectedStorageBackend()));
+}
+
 function persistRefreshToken(refreshToken) {
   if (!refreshToken) return;
   try {
-    if (!safeStorage.isEncryptionAvailable()) {
+    if (!hasSecureTokenStorage()) {
       console.warn(
         '[Auth] safeStorage indisponível neste ambiente — refresh_token NÃO será salvo (login persistente desativado). Nunca gravamos em texto puro.'
       );
       return;
     }
-    fs.writeFileSync(sessionFilePath(), safeStorage.encryptString(refreshToken));
+    fs.writeFileSync(sessionFilePath(), safeStorage.encryptString(refreshToken), { mode: 0o600 });
+    fs.chmodSync(sessionFilePath(), 0o600);
   } catch (err) {
     console.warn('[Auth] Falha ao salvar sessão do Google Drive:', err.message);
   }
@@ -64,7 +69,7 @@ function persistRefreshToken(refreshToken) {
 
 function loadRefreshToken() {
   try {
-    if (!safeStorage.isEncryptionAvailable()) return null;
+    if (!hasSecureTokenStorage()) return null;
     const file = sessionFilePath();
     if (!fs.existsSync(file)) return null;
     return safeStorage.decryptString(fs.readFileSync(file));
@@ -277,7 +282,9 @@ function startGoogleSignIn() {
       authUrl.searchParams.set('code_challenge_method', 'S256');
       authUrl.searchParams.set('state', state);
 
-      shell.openExternal(authUrl.toString());
+      shell.openExternal(authUrl.toString()).catch(() => {
+        settle(reject, new Error('Não foi possível abrir o navegador para login.'));
+      });
     });
 
     const timeoutId = setTimeout(() => {
@@ -310,12 +317,29 @@ if (!gotTheLock) {
       webPreferences: {
         nodeIntegration: false,
         contextIsolation: true,
+        sandbox: true,
         preload: path.join(__dirname, 'preload.js'),
       },
     });
 
     const isDev = !app.isPackaged;
-    const startUrl = process.env.ELECTRON_START_URL || (isDev ? 'http://localhost:3000' : null);
+    const startUrl = isDev ? (process.env.ELECTRON_START_URL || 'http://localhost:3000') : null;
+    const trustedUrl = startUrl || pathToFileURL(path.join(__dirname, 'dist', 'index.html')).href;
+    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+      // Drive's existing 'open file' links belong in the system browser.
+      try {
+        const target = new URL(url);
+        if (target.protocol === 'https:' && ['drive.google.com', 'docs.google.com'].includes(target.hostname)) {
+          shell.openExternal(target.href).catch(() => console.warn('[Drive] Falha ao abrir arquivo no navegador.'));
+        }
+      } catch { /* Ignore invalid remote file links. */ }
+      return { action: 'deny' };
+    });
+    mainWindow.webContents.on('will-navigate', (event, url) => {
+      if (url !== trustedUrl) event.preventDefault();
+    });
+    mainWindow.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+    mainWindow.webContents.session.setPermissionCheckHandler(() => false);
     if (startUrl) {
       mainWindow.loadURL(startUrl);
     } else {
@@ -327,12 +351,26 @@ if (!gotTheLock) {
     });
   }
 
-  ipcMain.handle('google-sign-in', () => startGoogleSignIn());
+  function requireMainFrame(event) {
+    const contents = mainWindow?.webContents;
+    if (!contents || event.sender !== contents || event.senderFrame !== contents.mainFrame) {
+      throw new Error('Origem IPC não autorizada.');
+    }
+    const expected = app.isPackaged
+      ? pathToFileURL(path.join(__dirname, 'dist', 'index.html')).href
+      : (process.env.ELECTRON_START_URL || 'http://localhost:3000');
+    if (new URL(event.senderFrame.url).href !== new URL(expected).href) {
+      throw new Error('Origem IPC não autorizada.');
+    }
+  }
+
+  ipcMain.handle('google-sign-in', (event) => { requireMainFrame(event); return startGoogleSignIn(); });
 
   // Silent reconnect on boot: exchange the stored refresh_token for a fresh
   // access_token. Returns null when there is no stored session or it is no
   // longer valid (in which case the stale session file is removed).
-  ipcMain.handle('google-restore-session', async () => {
+  ipcMain.handle('google-restore-session', async (event) => {
+    requireMainFrame(event);
     const refreshToken = loadRefreshToken();
     if (!refreshToken) return null;
     try {
@@ -349,9 +387,24 @@ if (!gotTheLock) {
 
   // Manual logout: drop the persisted refresh_token so the app stops
   // auto-reconnecting until the user signs in again.
-  ipcMain.handle('google-clear-session', () => {
+  ipcMain.handle('google-clear-session', (event) => {
+    requireMainFrame(event);
     clearStoredSession();
     return true;
+  });
+
+  // Anexos PDF das cargas: arquivos locais em userData/attachments (sobrevivem a atualizações do
+  // RPM, nunca vão ao Firestore). Ver electron/localAttachments.js.
+  const { createLocalAttachments } = require(path.join(__dirname, 'electron', 'localAttachments.js'));
+  const { registerAttachmentsIpc } = require(path.join(__dirname, 'electron', 'attachmentsIpc.js'));
+  registerAttachmentsIpc({
+    ipcMain,
+    dialog,
+    shell,
+    requireMainFrame,
+    getWindow: () => mainWindow,
+    getDownloadsDir: () => app.getPath('downloads'),
+    store: createLocalAttachments({ getRootDir: () => path.join(app.getPath('userData'), 'attachments') }),
   });
 
   app.whenReady().then(createWindow);

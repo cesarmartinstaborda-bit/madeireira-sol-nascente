@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ClientRecord, VendaRecord, ProdutoRecord, MotoristaRecord, AppSettings } from '../types';
 import { GestaoClientesDashboard } from './GestaoClientesDashboard';
 import { TableProdutos } from './TableProdutos';
-import { Users, Package } from 'lucide-react';
+import { TopBarSlot } from './shell/TopBar';
+import { ScreenHeader } from './shell/ScreenHeader';
+
+type MainTab = 'VENDAS' | 'CLIENTES' | 'PRODUTOS';
 
 interface ClientesProdutosDashboardProps {
   clientes: ClientRecord[];
@@ -12,20 +15,24 @@ interface ClientesProdutosDashboardProps {
   freightRatePerTon?: number;
   defaultSaleFreightPayable?: boolean;
   searchTerm: string;
-  onAddClient: (client: Partial<ClientRecord>) => void;
-  onUpdateClient: (client: ClientRecord) => void;
+  /** Cadastro e edição: `false` = recusado, o formulário continua aberto. */
+  onAddClient: (client: Partial<ClientRecord>) => boolean | void;
+  onUpdateClient: (client: ClientRecord) => boolean | void;
   onDeleteClient: (id: string) => void;
   onAddVenda: (venda: Partial<VendaRecord>) => void;
   onUpdateVenda: (venda: VendaRecord) => void;
   onDeleteVenda: (id: string) => void;
   onToggleVendaStatus: (id: string) => void;
-  onAddProduto: (prod: Partial<ProdutoRecord>) => void;
-  onUpdateProduto: (prod: ProdutoRecord) => void;
+  onAddProduto: (prod: Partial<ProdutoRecord>) => boolean | void;
+  onUpdateProduto: (prod: ProdutoRecord) => boolean | void;
   onDeleteProduto: (id: string) => void;
   lockedMonths?: string[];
   initialSubTab?: 'CLIENTES_VENDAS' | 'PRODUTOS';
   appSettings?: AppSettings;
   customLogo?: string;
+  onSearchChange?: (term: string) => void;
+  /** Diz qual aba está aberta (o botão CSV exporta o que ela mostra). */
+  onTabShown?: (tab: 'Vendas' | 'Clientes' | 'Produtos') => void;
 }
 
 export const ClientesProdutosDashboard: React.FC<ClientesProdutosDashboardProps> = ({
@@ -50,64 +57,74 @@ export const ClientesProdutosDashboard: React.FC<ClientesProdutosDashboardProps>
   initialSubTab = 'CLIENTES_VENDAS',
   appSettings,
   customLogo,
+  onSearchChange,
+  onTabShown,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'CLIENTES_VENDAS' | 'PRODUTOS'>(initialSubTab);
+  const [mainTab, setMainTab] = useState<MainTab>(initialSubTab === 'PRODUTOS' ? 'PRODUTOS' : 'VENDAS');
+  useEffect(() => {
+    onTabShown?.(mainTab === 'PRODUTOS' ? 'Produtos' : mainTab === 'CLIENTES' ? 'Clientes' : 'Vendas');
+  }, [mainTab]);
 
-  return (
-    <div className="space-y-6">
-      {/* Graphite Pro macOS Segmented Control */}
-      <div className="flex items-center justify-between border-b border-[var(--graphite-border-subtle)] pb-4">
-        <div className="mac-segmented-control">
-          <button
-            onClick={() => setActiveSubTab('CLIENTES_VENDAS')}
-            className={`mac-segmented-item ${activeSubTab === 'CLIENTES_VENDAS' ? 'mac-segmented-item-active' : ''}`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span>Clientes & Vendas ({clientes.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveSubTab('PRODUTOS')}
-            className={`mac-segmented-item ${activeSubTab === 'PRODUTOS' ? 'mac-segmented-item-active' : ''}`}
-          >
-            <Package className="w-3.5 h-3.5" />
-            <span>Catálogo de Produtos ({produtos.length})</span>
-          </button>
-        </div>
+  const tabButton = (tab: MainTab, label: string) => (
+    <button
+      type="button"
+      onClick={() => {
+        // Vendas tem busca própria: a de Produtos não pode ficar guardada e filtrar na volta.
+        if (tab !== mainTab) onSearchChange?.('');
+        setMainTab(tab);
+      }}
+      className={`segmented-item${mainTab === tab ? ' segmented-item-active' : ''}`}
+    >
+      {label}
+    </button>
+  );
 
-        <div className="text-xs text-[var(--graphite-text-secondary)] font-medium">
-          Módulo Comercial & Produtos
-        </div>
-      </div>
+  const mainTabs = (
+    <div className="segmented floating-surface">
+      {tabButton('VENDAS', `Vendas (${vendas.length})`)}
+      {tabButton('CLIENTES', `Clientes (${clientes.length})`)}
+      {tabButton('PRODUTOS', `Produtos (${produtos.length})`)}
+    </div>
+  );
 
-      {/* SubTab Views */}
-      {activeSubTab === 'CLIENTES_VENDAS' ? (
-        <GestaoClientesDashboard
-          clientes={clientes}
-          vendas={vendas}
-          produtos={produtos}
-          motoristas={motoristas}
-          freightRatePerTon={freightRatePerTon}
-          defaultSaleFreightPayable={defaultSaleFreightPayable}
-          onAddClient={onAddClient}
-          onUpdateClient={onUpdateClient}
-          onDeleteClient={onDeleteClient}
-          onAddVenda={onAddVenda}
-          onUpdateVenda={onUpdateVenda}
-          onDeleteVenda={onDeleteVenda}
-          onToggleVendaStatus={onToggleVendaStatus}
-          lockedMonths={lockedMonths}
-          appSettings={appSettings}
-          customLogo={customLogo}
-        />
-      ) : (
+  if (mainTab === 'PRODUTOS') {
+    return (
+      <div>
+        <TopBarSlot side="start">{mainTabs}</TopBarSlot>
+        <ScreenHeader title="Clientes & Produtos" />
         <TableProdutos
           records={produtos}
           searchTerm={searchTerm}
           onAddRecord={onAddProduto}
           onUpdateRecord={onUpdateProduto}
           onDeleteRecord={onDeleteProduto}
+          onSearchChange={onSearchChange}
         />
-      )}
-    </div>
+      </div>
+    );
+  }
+
+  return (
+    <GestaoClientesDashboard
+      mainTabs={mainTabs}
+      activeSubTab={mainTab === 'CLIENTES' ? 'CLIENTS' : 'SALES'}
+      onActiveSubTabChange={(tab) => setMainTab(tab === 'CLIENTS' ? 'CLIENTES' : 'VENDAS')}
+      clientes={clientes}
+      vendas={vendas}
+      produtos={produtos}
+      motoristas={motoristas}
+      freightRatePerTon={freightRatePerTon}
+      defaultSaleFreightPayable={defaultSaleFreightPayable}
+      onAddClient={onAddClient}
+      onUpdateClient={onUpdateClient}
+      onDeleteClient={onDeleteClient}
+      onAddVenda={onAddVenda}
+      onUpdateVenda={onUpdateVenda}
+      onDeleteVenda={onDeleteVenda}
+      onToggleVendaStatus={onToggleVendaStatus}
+      lockedMonths={lockedMonths}
+      appSettings={appSettings}
+      customLogo={customLogo}
+    />
   );
 };

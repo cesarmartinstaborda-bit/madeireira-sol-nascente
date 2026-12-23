@@ -52,7 +52,7 @@ describe('listagens operacionais com data', () => {
     const carga = (id: string, date: string) => ({ id, date, quantityTons: 1, totalValue: 1 });
     const database = { Cargas: [carga('old', '2026-01-01'), ...Array.from({ length: 8 }, (_, i) => carga(`c${i}`, `2026-08-${String(20 + i).padStart(2, '0')}`))], Depositos_Klabin: [{ id: 'retro', date: '2025-12-31', value: 1 }], Vendas: [], Frete: [] } as any;
     render(<DashboardOverview database={database} onNavigate={noop} onToggleLockMonth={noop} />);
-    const section = screen.getByText('Últimas Movimentações Operacionais').parentElement?.parentElement as HTMLElement;
+    const section = screen.getByText('Últimas movimentações operacionais').parentElement?.parentElement as HTMLElement;
     const dates = within(section).getAllByText(/^\d{2}\/\d{2}\/\d{4}$/).map((node) => node.textContent);
     expect(dates).toEqual(['27/08/2026', '26/08/2026', '25/08/2026', '24/08/2026', '23/08/2026', '22/08/2026', '21/08/2026', '20/08/2026']);
   });
