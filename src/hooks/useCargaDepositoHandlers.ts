@@ -149,8 +149,7 @@ export function useCargaDepositoHandlers({
 
     upsertFirestoreRecord(firestoreCollection, savedRecord);
 
-    const entityLabel = targetTableKey === 'Depositos_Klabin' ? 'Depósito Klabin' : 'Carga';
-    showToast(`${entityLabel} salvo com sucesso.`);
+    showToast(targetTableKey === 'Depositos_Klabin' ? 'Depósito Klabin salvo com sucesso.' : 'Carga salva com sucesso.');
     return true;
   };
 

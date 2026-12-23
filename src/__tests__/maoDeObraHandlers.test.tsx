@@ -53,6 +53,20 @@ describe('useMaoDeObraHandlers', () => {
     expect(h.db().MaoDeObra_Tickets[0]).toMatchObject({ notes: null, status: 'PAID', paidAt: expect.any(String) });
   });
 
+  it('editar sem mudar quantidade nem preço mantém o total gravado', () => {
+    const h = setup();
+    act(() => { h.result.current.handleSaveTicket(input()); });
+    // Total combinado na época, diferente de 17,46 x 450 = 7.857,00.
+    const ticket = h.db().MaoDeObra_Tickets[0];
+    ticket.totalValue = 7850.005;
+    h.rerender();
+    act(() => { h.result.current.handleSaveTicket(input({ notes: 'obs' }), ticket.id); });
+    expect(h.db().MaoDeObra_Tickets[0]).toMatchObject({ notes: 'obs', totalValue: 7850.005 });
+    h.rerender();
+    act(() => { h.result.current.handleSaveTicket(input({ weightKg: 10000 }), ticket.id); });
+    expect(h.db().MaoDeObra_Tickets[0].totalValue).toBe(4500);
+  });
+
   it('lançamento novo entra sempre pendente', () => {
     const h = setup();
     act(() => { h.result.current.handleSaveTicket(input()); });

@@ -11,11 +11,14 @@ export const ownClientId = (venda: SaleClient) => {
   return id === 'cli-general' ? '' : id;
 };
 
-/** Cadastro do cliente da venda: primeiro pelo id e só depois pelo nome gravado. */
+/**
+ * Cadastro do cliente da venda: pelo id e, só na venda sem id próprio, pelo nome gravado. A venda de
+ * um cliente excluído não passa para outro de mesmo nome. Sem nome, vale "Cliente Direto".
+ */
 export function findSaleClient(venda: SaleClient, clientes: ClientRecord[] = []): ClientRecord | undefined {
   const id = ownClientId(venda);
-  const name = nameKey(venda.clientName);
-  return (id && clientes.find((c) => c.id === id)) || (name && clientes.find((c) => nameKey(c.name) === name)) || undefined;
+  const name = nameKey(venda.clientName) || nameKey('Cliente Direto');
+  return clientes.find((c) => (id ? c.id === id : nameKey(c.name) === name));
 }
 
 /** Nome atual do cliente, mesmo que ele tenha sido renomeado depois da venda. */

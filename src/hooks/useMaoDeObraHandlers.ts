@@ -1,8 +1,8 @@
 import { KlabinDatabase, MaoDeObraTicketRecord } from '../types';
 import { deleteFirestoreRecord, upsertFirestoreRecord } from '../utils/firebaseSync';
+import { totalOrStored } from '../utils/formatters';
 import { generateId } from '../utils/idGenerator';
 import {
-  calcMaoDeObraTotal,
   computeTicketPricing,
   findDuplicateTicket,
   getSettings,
@@ -87,7 +87,11 @@ export function useMaoDeObraHandlers({ database, mutateDatabase, showToast, isDa
       paidAt: original ? original.paidAt : null,
       clientName: original ? original.clientName : settings.clientName?.trim() || null,
       ...priced.pricing!,
-      totalValue: calcMaoDeObraTotal(quantityTons, priced.pricing!.pricePerTon),
+      totalValue: totalOrStored(
+        quantityTons,
+        priced.pricing!.pricePerTon,
+        original && { quantity: original.quantityTons, price: original.pricePerTon, total: original.totalValue }
+      ),
       notes: input.notes && input.notes.trim() ? input.notes.trim() : null,
       createdAt: original?.createdAt ?? now,
       updatedAt: now,

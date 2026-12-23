@@ -122,8 +122,8 @@ describe('ticket já recebido', () => {
     expect(props.onSaveTicket).toHaveBeenCalledWith(expect.objectContaining({ manualPricePerTon: 100 }), 'p');
   });
 
-  it('mudar só o ticket ou a observação salva direto', () => {
-    const props = mount([paid]);
+  it('mudar só o ticket ou a observação salva direto, mesmo com total combinado', () => {
+    const props = mount([{ ...paid, totalValue: 1099.5 }]);
     openPaid();
     type('Ticket (opcional)', '10');
     save();

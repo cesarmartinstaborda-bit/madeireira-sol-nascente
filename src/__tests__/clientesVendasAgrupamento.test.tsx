@@ -52,6 +52,23 @@ describe('agrupamento de vendas por cliente', () => {
     }
   });
 
+  it('venda de cliente excluído não mostra o contato de um homônimo cadastrado', () => {
+    const clientes = [{ ...cliente('k2', 'Ana'), contact: '9999-0000' }];
+    const grupos = groupClientSales([venda('1', 'excluido', 'Ana'), venda('2', 'cli-general', 'ana')], '', clientes);
+    expect(grupos.map((g) => [g.clientId, g.clientContact]).sort()).toEqual([['excluido', undefined], ['k2', '9999-0000']]);
+  });
+
+  it.each([[[]], [[cliente('k1', 'Cliente Direto')]]])('venda sem nome fica com o Cliente Direto na tela e no PDF', (clientes) => {
+    const vendas = [venda('1', 'cli-general', ''), venda('2', 'cli-general', 'Cliente Direto'), venda('3', undefined, '  ')];
+    const grupos = groupClientSales(vendas, '', clientes);
+    expect(grupos.map((g) => g.sales.length)).toEqual([3]);
+    for (const name of [grupos[0].clientName, '']) {
+      pdf.bodies.length = 0;
+      expect(generateClientPendingPdf({ client: { id: grupos[0].clientId, name }, vendas, clientes })).toBe(true);
+      expect(pdf.bodies[0]).toHaveLength(3);
+    }
+  });
+
   it('com busca ativa, o PDF de cobrança ainda traz todas as vendas pendentes do cliente, e só dele', () => {
     const vendas = [venda('1', 'cli-general', 'Ana', { notes: 'entrega cedo' }), venda('2', 'cli-general', 'Ana'), venda('3', 'cli-general', 'Bia')];
     render(

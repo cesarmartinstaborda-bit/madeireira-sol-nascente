@@ -26,7 +26,7 @@ export function generateClientPendingPdf({
   customLogo,
 }: GenerateClientPendingPdfParams): boolean {
   const clientName = (client.name || '').trim() || 'Cliente';
-  const clientKey = saleClientKey({ clientId: client.id || '', clientName }, clientes);
+  const clientKey = saleClientKey({ clientId: client.id || '', clientName: client.name }, clientes);
 
   // Filter strictly PENDING sales for this client, with the same key that groups them on screen
   const clientPendingVendas = (vendas || []).filter(

@@ -5,9 +5,8 @@ import { Dialog } from '../shell/Dialog';
 import { MaoDeObraSettings, MaoDeObraTicketRecord, ProdutoRecord } from '../../types';
 import { MaoDeObraTicketInput } from '../../hooks/useMaoDeObraHandlers';
 import { confirmationMessage, dateWarning, quantityWarning } from '../../utils/entryChecks';
-import { formatBRL, formatBRLCurrencyInput, formatDateBR, parseBRLCurrency } from '../../utils/formatters';
+import { formatBRL, formatBRLCurrencyInput, formatDateBR, parseBRLCurrency, totalOrStored } from '../../utils/formatters';
 import {
-  calcMaoDeObraTotal,
   computeTicketPricing,
   findDuplicateTicket,
   formatDecimalInput,
@@ -92,7 +91,8 @@ export const TicketModal: React.FC<TicketModalProps> = ({ tickets, produtos, set
   const quantityUnchanged = record !== undefined && quantityText === formatDecimalInput(record.quantityTons, 3);
   const parsedQty = quantityUnchanged ? record.quantityTons : parseDecimalBR(quantityText);
   const tons = parsedQty !== null && !Number.isNaN(parsedQty) && parsedQty > 0 ? parsedQty : null;
-  const total = tons !== null && pricing.pricing ? calcMaoDeObraTotal(tons, pricing.pricing.pricePerTon) : null;
+  const saved = record && { quantity: record.quantityTons, price: record.pricePerTon, total: record.totalValue };
+  const total = tons !== null && pricing.pricing ? totalOrStored(tons, pricing.pricing.pricePerTon, saved) : null;
 
   const duplicate = findDuplicateTicket(tickets, ticket, record?.id);
   const blockMessage = duplicate

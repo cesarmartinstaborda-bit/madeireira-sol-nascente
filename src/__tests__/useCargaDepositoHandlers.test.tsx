@@ -35,6 +35,14 @@ describe('useCargaDepositoHandlers', () => {
     expect(firebase.upsert).toHaveBeenCalledWith('cargas', updated);
   });
 
+  it('a mensagem ao salvar concorda com o que foi salvo', () => {
+    const h = setup();
+    act(() => { h.result.current.handleSaveCargaOrDeposito('Cargas', h.getDatabase().Cargas[0]); });
+    expect(h.showToast).toHaveBeenLastCalledWith('Carga salva com sucesso.');
+    act(() => { h.result.current.handleSaveCargaOrDeposito('Depositos_Klabin', h.getDatabase().Depositos_Klabin[0]); });
+    expect(h.showToast).toHaveBeenLastCalledWith('Depósito Klabin salvo com sucesso.');
+  });
+
   it('bloqueia atualização financeira em mês fechado', () => {
     const h = setup(true);
     act(() => h.result.current.handleUpdateDepositoRecord({ ...h.getDatabase().Depositos_Klabin[0], value: 999 }));
