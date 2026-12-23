@@ -32,7 +32,11 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); delete (window as any).electron; vi.clearAllMocks(); vi.restoreAllMocks(); });
 
-const submit = () => fireEvent.submit(document.querySelector('form')!);
+const submit = () => {
+  const tons = document.querySelector('input[type=number]') as HTMLInputElement;
+  if (!tons.value) fireEvent.change(tons, { target: { value: '40' } });
+  fireEvent.submit(document.querySelector('form')!);
+};
 
 describe('RecordModal — seção Anexos', () => {
   it('carga nova: os PDFs anexados antes de salvar ficam na pasta do id que a carga recebe ao ser salva', async () => {
@@ -115,7 +119,7 @@ describe('RecordModal — seção Anexos', () => {
   it('edição: lista os anexos existentes e mantém o id da carga ao salvar', async () => {
     const handlers = makeHandlers([A1]);
     const onSave = vi.fn(() => true);
-    const carga = { id: 'crg-existente', date: '2026-10-05', product: 'Pinus Teste', productId: 'p1', quantityTons: 10, valuePerTon: 100, totalValue: 1000 };
+    const carga = { id: 'crg-existente', date: '2026-10-05', product: 'Pinus Teste', productId: 'p1', quantityTons: 10, valuePerTon: 100, totalValue: 1000, freightPayable: 'NO' };
     render(<RecordModal {...baseProps} recordToEdit={carga} onSave={onSave} attachmentHandlers={handlers as any} isDateLocked={() => false} />);
     expect(await screen.findByText('Romaneio 123.pdf')).toBeTruthy();
     expect(handlers.loadCargaAttachments).toHaveBeenCalledWith('crg-existente');

@@ -137,6 +137,7 @@ describe('Busca ao trocar de aba ou lançar', () => {
     render(<App />);
     navigate(/^Klabin/); search('inexistente');
     click('Adicionar Carga');
+    fireEvent.change(document.querySelector('input[type=number]')!, { target: { value: '40' } });
     fireEvent.submit(document.querySelector('form')!);
     expect(JSON.parse(localStorage.getItem('klabin_base_app_database_v1')!).Cargas).toHaveLength(2);
     expect(field().value).toBe('');

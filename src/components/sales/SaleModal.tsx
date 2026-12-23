@@ -1,6 +1,6 @@
 import { Dialog } from '../shell/Dialog';
 import { ConfirmModal } from '../ConfirmModal';
-import { formatCurrency, parseBRLCurrency } from '../../utils/formatters';
+import { formatBRL, formatCurrency } from '../../utils/formatters';
 import type { useSalesController } from './useSalesController';
 
 type Props = {
@@ -16,6 +16,8 @@ type Props = {
     | 'produtos'
     | 'vendaProductId'
     | 'handleVendaProductSelectChange'
+    | 'originalProductId'
+    | 'vendaTotal'
     | 'vendaQuantity'
     | 'handleVendaQuantityChange'
     | 'vendaUnitPrice'
@@ -53,6 +55,8 @@ export function SaleModal({ model }: Props) {
     produtos,
     vendaProductId,
     handleVendaProductSelectChange,
+    originalProductId,
+    vendaTotal,
     vendaQuantity,
     handleVendaQuantityChange,
     vendaUnitPrice,
@@ -138,8 +142,8 @@ export function SaleModal({ model }: Props) {
         {(() => {
           const activeVendaProducts = produtos.filter((p) => p.status === 'ACTIVE' || !p.status);
           const displayVendaProducts = [...activeVendaProducts];
-          if (editingVenda && vendaProductId) {
-            const cur = produtos.find((p) => p.id === vendaProductId);
+          if (editingVenda) {
+            const cur = produtos.find((p) => p.id === originalProductId);
             if (cur && cur.status === 'INACTIVE' && !displayVendaProducts.some((p) => p.id === cur.id)) {
               displayVendaProducts.push(cur);
             }
@@ -163,7 +167,7 @@ export function SaleModal({ model }: Props) {
               {!vendaProductId && <option value="">Selecione um produto...</option>}
               {displayVendaProducts.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} {p.status === 'INACTIVE' ? '(inativo)' : ''}, R$ {p.referencePrice}/{p.unitOfMeasure || 'ton'}
+                  {p.name.trim()}{p.status === 'INACTIVE' ? ' (inativo)' : ''}, {formatBRL(p.referencePrice)}/{p.unitOfMeasure || 'ton'}
                 </option>
               ))}
             </select>
@@ -201,7 +205,7 @@ export function SaleModal({ model }: Props) {
       <div className="notice justify-between">
         <span>Total da Venda (Qtd × Preço):</span>
         <span className="font-semibold text-fg">
-          {formatCurrency((parseFloat(vendaQuantity) || 0) * (parseBRLCurrency(vendaUnitPrice) || 0))}
+          {formatCurrency(vendaTotal)}
         </span>
       </div>
 

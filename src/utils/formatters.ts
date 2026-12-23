@@ -44,12 +44,12 @@ export function parseBRLCurrency(value: string | number | null | undefined): num
   return Number.isFinite(parsed) ? parsed : NaN;
 }
 
-/** Formats a stored numeric value for editing in a pt-BR currency input. */
 /** Arredonda em centavos sem o ruído do ponto flutuante (1,005 vira 1,01). */
 export function roundCents(value: number): number {
   return Math.round(parseFloat((value * 100).toPrecision(12))) / 100;
 }
 
+/** Formats a stored numeric value for editing in a pt-BR currency input. */
 export function formatBRLCurrencyInput(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return '';
   return new Intl.NumberFormat('pt-BR', {
@@ -57,6 +57,22 @@ export function formatBRLCurrencyInput(value: number | null | undefined): string
     maximumFractionDigits: 2,
     useGrouping: true,
   }).format(Number(value));
+}
+
+/** Valor digitado, ou o gravado enquanto o campo não muda: ele só mostra duas casas e o registro pode ter três. */
+export function typedOrStored(text: string, stored: number | null | undefined): number {
+  const typed = parseBRLCurrency(text);
+  return typed === parseBRLCurrency(formatBRLCurrencyInput(stored)) ? Number(stored) : typed;
+}
+
+/** Total gravado enquanto quantidade e preço são os do registro; se um deles mudou, quantidade x preço em centavos. */
+export function totalOrStored(
+  quantity: number,
+  price: number,
+  stored?: { quantity: number; price: number; total: number } | null
+): number {
+  const unchanged = stored && Number(stored.quantity) === quantity && Number(stored.price) === price && Number(stored.total) > 0;
+  return unchanged ? Number(stored.total) : roundCents(quantity * price);
 }
 
 export const formatDateBR = formatDate;

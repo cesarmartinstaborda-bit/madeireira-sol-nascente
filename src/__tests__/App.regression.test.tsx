@@ -123,7 +123,11 @@ describe('App — contratos entre abas', () => {
     expect(screen.getByRole('option', { name: /Produto Novo/ })).toBeTruthy();
     click('Cancelar');
     navigate(/^Klabin/); click('Adicionar Carga');
-    expect(screen.getByRole('option', { name: /Produto Novo/ })).toBeTruthy();
+    // Com dois produtos, nenhum vem escolhido.
+    const produto = screen.getByRole('option', { name: /^Produto Novo, R\$\s250,00\/ton$/ }).closest('select')!;
+    expect(produto.value).toBe('');
+    fireEvent.change(produto, { target: { value: produto.options[produto.options.length - 1].value } });
+    fireEvent.change(document.querySelector('input[type=number]')!, { target: { value: '40' } });
     click('Salvar Carga');
     expect(JSON.parse(localStorage.getItem('klabin_base_app_database_v1')!).Cargas).toHaveLength(2);
     navigate(/Painel Consolidado/);

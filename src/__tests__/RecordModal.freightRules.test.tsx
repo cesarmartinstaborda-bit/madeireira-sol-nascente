@@ -164,6 +164,110 @@ describe('carga sem frete com motorista', () => {
   });
 });
 
+describe('carga com frete e sem motorista', () => {
+  const semMotorista = (over = {}) => carga({ ...NO_DRIVER, freightCost: 777, ...over });
+
+  it.each([['gravado', 777, '777,00'], ['pela tarifa', undefined, '150,00']])('mostra o frete %s e não apaga ao salvar', (_nome, freightCost, valor) => {
+    const { onSave } = open(semMotorista({ freightCost }));
+    expect(freight().value).toBe(valor);
+    submit();
+    expect(onSave).not.toHaveBeenCalled();
+    expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('Informe o motorista do frete'));
+    type(screen.getByPlaceholderText(/Ou digite Motorista/), 'Zé Avulso');
+    submit();
+    expect(onSave.mock.calls[0][0]).toMatchObject({ driverPlate: 'Zé Avulso', freightPayable: 'YES', freightCost: freightCost ?? 150 });
+  });
+
+  it('digitar 0 é a forma de deixar sem frete', () => {
+    const { onSave } = open(semMotorista());
+    type(freight(), '0');
+    submit();
+    expect(onSave.mock.calls[0][0]).toMatchObject({ freightPayable: 'NO', freightCost: 0 });
+  });
+});
+
+describe('motorista excluído do cadastro', () => {
+  const excluido = { driverId: 'm9', motoristaId: 'm9', driverPlate: 'Rui / GGG-7777', licensePlate: 'GGG-7777' };
+
+  it('aparece como "sem cadastro" e continua gravado', () => {
+    const { onSave } = open(carga(excluido));
+    expect(driver().selectedOptions[0].text).toBe('Rui / GGG-7777 (sem cadastro)');
+    submit();
+    expect(onSave.mock.calls[0][0]).toMatchObject({ driverId: 'm9', driverPlate: 'Rui / GGG-7777', freightCost: 150 });
+  });
+});
+
+describe('valores gravados e prévia do total', () => {
+  const totalNaTela = () => screen.getByText('Total da Carga (Qtd × R$/Ton):').nextElementSibling!.textContent!.replace(/\s/g, ' ');
+  const price = () => document.querySelectorAll<HTMLInputElement>('.grid input')[1];
+  // 10 x 33,335 = 333,35; o total combinado na época foi 333,3.
+  const antiga = { valuePerTon: 33.335, totalValue: 333.3, freightCost: 150.125 };
+
+  it('salvar sem mudar nada mantém preço, total e frete, inclusive com 3 casas', () => {
+    const { onSave } = open(carga(antiga));
+    expect(totalNaTela()).toBe('R$ 333,30');
+    submit();
+    expect(onSave.mock.calls[0][0]).toMatchObject(antiga);
+  });
+
+  it('mudar as toneladas recalcula com o preço gravado', () => {
+    const { onSave } = open(carga(antiga));
+    type(quantity(), '20');
+    submit();
+    expect(onSave.mock.calls[0][0]).toMatchObject({ valuePerTon: 33.335, totalValue: 666.7, freightCost: 150.125 });
+  });
+
+  it('a prévia mostra o mesmo total que é gravado', () => {
+    // 1,15 x 100,10 é 115,11499... no ponto flutuante.
+    const { onSave } = open(carga());
+    type(quantity(), '1.15');
+    type(price(), '100,10');
+    submit();
+    expect(onSave.mock.calls[0][0].totalValue).toBe(115.12);
+    expect(totalNaTela()).toBe('R$ 115,12');
+  });
+});
+
+describe('produto da carga', () => {
+  const doisProdutos = [
+    { id: 'p1', name: 'Pinus ', unitOfMeasure: 'ton', referencePrice: 1250.5, status: 'INACTIVE' },
+    { id: 'p2', name: 'Eucalipto', unitOfMeasure: 'ton', referencePrice: 90, status: 'ACTIVE' },
+    { id: 'p3', name: 'Cedro', unitOfMeasure: 'ton', referencePrice: 80, status: 'ACTIVE' },
+  ];
+  const product = () => [...document.querySelectorAll('select')].find((el) => /ton$/.test(el.options[el.options.length - 1].text))!;
+
+  it('trocar e voltar ao produto original, mesmo inativo, devolve o nome e o preço gravados', () => {
+    const { onSave } = open(carga({ valuePerTon: 77.777, totalValue: 777.77 }), { produtos: doisProdutos });
+    type(product(), 'p2');
+    type(product(), 'p1');
+    submit();
+    expect(onSave.mock.calls[0][0]).toMatchObject({ productId: 'p1', product: 'Pinus', valuePerTon: 77.777, totalValue: 777.77 });
+  });
+
+  it('a lista mostra o preço em reais', () => {
+    open(carga(), { produtos: doisProdutos });
+    expect([...product().options].map((o) => o.text.replace(/\s/g, ' '))).toEqual(['Eucalipto, R$ 90,00/ton', 'Cedro, R$ 80,00/ton', 'Pinus (inativo), R$ 1.250,50/ton']);
+  });
+
+  it('carga nova abre sem produto nem toneladas, e os dois são obrigatórios', () => {
+    const { onSave } = open(null, { produtos: doisProdutos });
+    expect([product().value, product().selectedOptions[0].text, product().required]).toEqual(['', 'Selecione um produto...', true]);
+    expect([quantity().value, quantity().required]).toEqual(['', true]);
+    submit();
+    type(product(), 'p2');
+    submit();
+    expect(alertSpy.mock.calls.map(([m]) => m)).toEqual([expect.stringMatching(/produto/), expect.stringMatching(/toneladas/)]);
+    type(quantity(), '10');
+    submit();
+    expect(onSave.mock.calls[0][0]).toMatchObject({ productId: 'p2', quantityTons: 10, valuePerTon: 90, totalValue: 900 });
+  });
+
+  it('o único produto ativo já vem escolhido', () => {
+    open(null);
+    expect(product().value).toBe('p1');
+  });
+});
+
 describe('motorista avulso', () => {
   it.each(['Zé Avulso / XYZ-9999', 'Zé Avulso / ABC-9999', 'Zé Avulso'])('"%s" não vira motorista cadastrado', (driverPlate) => {
     const { onSave } = open(carga({ ...NO_DRIVER, driverPlate }));
@@ -206,6 +310,7 @@ describe('avisos antes de salvar', () => {
   it.each(['Cargas', 'Depositos_Klabin'] as const)('data suspeita pede confirmação em %s', (tableType) => {
     const { onSave } = open(null, { tableType });
     if (tableType === 'Depositos_Klabin') type(screen.getByLabelText('Valor do Depósito (R$) *'), '100');
+    else type(quantity(), '40');
     type(dateInput(), '2062-12-10');
     submit();
     expect(onSave).not.toHaveBeenCalled();
@@ -244,6 +349,7 @@ describe('nota fiscal', () => {
 
   it('nota repetida avisa com data e toneladas da outra carga', () => {
     const { onSave } = open(null, { cargas: [carga({ id: 'outra', date: '2026-12-10', quantityTons: 21.72, invoiceNumber: 'NF 4567' })] });
+    type(quantity(), '40');
     type(invoice(), 'nf-4567');
     submit();
     expect(onSave).not.toHaveBeenCalled();

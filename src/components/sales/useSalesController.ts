@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { AppSettings, ClientRecord, MotoristaRecord, ProdutoRecord, VendaRecord } from '../../types';
-import { formatBRLCurrencyInput, isMonthLocked, parseBRLCurrency, todayIsoDate } from '../../utils/formatters';
+import { formatBRLCurrencyInput, isMonthLocked, parseBRLCurrency, todayIsoDate, totalOrStored, typedOrStored } from '../../utils/formatters';
 import { groupClientSales } from '../../utils/sales/groupClientSales';
 import { findDriverByPlateOrName } from '../../utils/freightUtils';
 import { roundCents } from '../../utils/maoDeObra';
-import { confirmationMessage, dateWarning, quantityWarning } from '../../utils/entryChecks';
+import { confirmationMessage, dateWarning, nameKey, quantityWarning } from '../../utils/entryChecks';
 import { duplicateClientMessage } from '../../utils/sales/clientDisplayName';
 import { hasPaidFreight, isFreightPayable, resolveSaleDriver, storedFreightCost, suggestedFreight } from '../../utils/sales/saleFreight';
 
@@ -31,6 +31,12 @@ export interface GestaoClientesDashboardProps {
   onActiveSubTabChange?: (tab: 'CLIENTS' | 'SALES') => void;
 }
 
+
+/** Produto da venda no cadastro: pelo id e, nas vendas antigas, pelo nome. */
+const findSaleProduct = (produtos: ProdutoRecord[], venda: VendaRecord) => {
+  const name = (venda.product || '').trim().toLowerCase();
+  return produtos.find((p) => p.id === venda.productId) || produtos.find((p) => p.name.trim().toLowerCase() === name);
+};
 
 /** Keeps state and effects mounted for the same lifetime as GestaoClientesDashboard. */
 export function useSalesController({
@@ -99,6 +105,16 @@ export function useSalesController({
   // Frete pago sem motorista gravado ainda pode ser identificado.
   const vendaDriverLocked = Boolean(paidDriver?.plate);
 
+  const originalProductId = editingVenda ? findSaleProduct(produtos, editingVenda)?.id || editingVenda.productId : undefined;
+
+  const qty = parseFloat(vendaQuantity) || 0;
+  const price = typedOrStored(vendaUnitPrice, editingVenda?.unitPrice) || 0;
+  const vendaTotal = totalOrStored(
+    qty,
+    price,
+    editingVenda && { quantity: editingVenda.quantity, price: editingVenda.unitPrice, total: editingVenda.totalValue }
+  );
+
   const isLocked = (dateStr?: string) => {
     return isMonthLocked(dateStr, lockedMonths);
   };
@@ -155,14 +171,8 @@ export function useSalesController({
       setEditingVenda(venda);
       setVendaDate(venda.date);
       setVendaClientId(venda.clientId || '');
-      const editProdName = venda.product || '';
-      setVendaProduct(editProdName);
-
-      const matchedProd =
-        produtos.find((p) => p.id === venda.productId) ||
-        produtos.find((p) => p.name.trim().toLowerCase() === editProdName.trim().toLowerCase());
-
-      setVendaProductId(matchedProd?.id || venda.productId || '');
+      setVendaProduct(venda.product || '');
+      setVendaProductId(findSaleProduct(produtos, venda)?.id || venda.productId || '');
       const q = String(venda.quantity);
       setVendaQuantity(q);
       // Preservar preço histórico da venda
@@ -204,7 +214,11 @@ export function useSalesController({
     const newProdId = e.target.value;
     setVendaProductId(newProdId);
     const selectedProd = produtos.find((p) => p.id === newProdId);
-    if (selectedProd) {
+    if (editingVenda && newProdId && newProdId === originalProductId) {
+      // De volta ao produto da venda: valem o nome e o preço gravados nela.
+      setVendaProduct(editingVenda.product || selectedProd?.name || '');
+      setVendaUnitPrice(formatBRLCurrencyInput(editingVenda.unitPrice));
+    } else if (selectedProd) {
       setVendaProduct(selectedProd.name);
       setVendaUnitPrice(formatBRLCurrencyInput(selectedProd.referencePrice));
     } else {
@@ -267,12 +281,10 @@ export function useSalesController({
       return;
     }
 
-    const qty = parseFloat(vendaQuantity) || 0;
     if (qty <= 0) {
       alert('Informe uma quantidade maior que zero.');
       return;
     }
-    const price = parseBRLCurrency(vendaUnitPrice) || 0;
     if (price <= 0) {
       alert('Informe um preço unitário maior que zero.');
       return;
@@ -284,12 +296,17 @@ export function useSalesController({
       return;
     }
 
-    const fCost = vendaFreightPayable === 'YES' ? roundCents(parseBRLCurrency(vendaFreightCost)) : 0;
+    const savedCost = editingVenda ? storedFreightCost(editingVenda, freightRatePerTon) : undefined;
+    const typedCost = typedOrStored(vendaFreightCost, savedCost);
+    const newCost = typedCost === savedCost ? savedCost : roundCents(typedCost);
+    const fCost = vendaFreightPayable === 'YES' ? newCost : 0;
     if (vendaFreightPayable === 'YES') {
-      const paidCost = currentVenda && vendaFreightPaid ? roundCents(storedFreightCost(currentVenda, freightRatePerTon)) : fCost;
+      const paidCost = currentVenda && vendaFreightPaid ? storedFreightCost(currentVenda, freightRatePerTon) : fCost;
       const driverChanged =
-        paidDriver && vendaDriverLocked && (paidDriver.id !== vendaDriverId || paidDriver.plate !== vendaDriverPlate.trim());
-      if (paidCost !== fCost || driverChanged) {
+        paidDriver &&
+        vendaDriverLocked &&
+        (paidDriver.id || vendaDriverId ? paidDriver.id !== vendaDriverId : nameKey(paidDriver.plate) !== nameKey(vendaDriverPlate));
+      if (roundCents(paidCost) !== roundCents(fCost) || driverChanged) {
         alert('O frete desta venda já foi pago. Reverta o pagamento do frete antes de trocar o motorista ou o valor.');
         return;
       }
@@ -342,7 +359,7 @@ export function useSalesController({
       unitOfMeasure,
       quantity: qty,
       unitPrice: price,
-      totalValue: roundCents(qty * price),
+      totalValue: vendaTotal,
       notes: vendaNotes,
       freightPayable: vendaFreightPayable,
       freightCost: currentVenda && vendaFreightPaid ? storedFreightCost(currentVenda, freightRatePerTon) : fCost,
@@ -468,6 +485,8 @@ export function useSalesController({
     produtos,
     vendaProductId,
     handleVendaProductSelectChange,
+    originalProductId,
+    vendaTotal,
     vendaQuantity,
     handleVendaQuantityChange,
     vendaUnitPrice,

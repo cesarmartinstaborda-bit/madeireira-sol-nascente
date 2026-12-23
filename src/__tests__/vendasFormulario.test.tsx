@@ -194,6 +194,69 @@ describe('valor e motorista do frete', () => {
   });
 });
 
+describe('valores gravados', () => {
+  // 10 x 33,335 = 333,35; o total combinado na época foi 333,3.
+  const antiga = { unitPrice: 33.335, totalValue: 333.3, freightCost: 150.125 };
+
+  it('salvar sem mudar nada mantém preço, total e frete, inclusive com 3 casas', () => {
+    const t = setup(comFrete(antiga));
+    expect(t.result.current.vendaTotal).toBe(333.3);
+    act(() => t.result.current.setVendaNotes('obs'));
+    t.save();
+    expect(t.onUpdateVenda.mock.calls[0][0]).toMatchObject({ ...antiga, notes: 'obs' });
+  });
+
+  it('frete pago com 3 casas não impede salvar', () => {
+    const t = setup(pago({ freightCost: 151.845 }));
+    t.save();
+    expect(t.onUpdateVenda.mock.calls[0][0]).toMatchObject({ freightCost: 151.845, freightStatus: 'PAID' });
+  });
+
+  it('mudar a quantidade recalcula com o preço gravado', () => {
+    const t = setup(venda(antiga));
+    t.quantidade('20');
+    t.save();
+    expect(t.onUpdateVenda.mock.calls[0][0]).toMatchObject({ unitPrice: 33.335, totalValue: 666.7 });
+  });
+
+  it('trocar o produto e voltar devolve o nome e o preço da venda', () => {
+    const t = setup(venda({ product: 'Refil antigo', unitPrice: 77.777, totalValue: 777.77 }));
+    t.produto('p2');
+    expect(t.result.current.vendaUnitPrice).toBe('20,00');
+    t.produto('p1');
+    t.save();
+    expect(t.onUpdateVenda.mock.calls[0][0]).toMatchObject({ productId: 'p1', product: 'Refil antigo', unitPrice: 77.777, totalValue: 777.77 });
+  });
+
+  it('na tela: o produto inativo da venda continua na lista, o preço sai em reais e a prévia é em centavos', () => {
+    const inativo = [{ ...produtos[0], name: 'Refil ', referencePrice: 1250.5, status: 'INACTIVE' }, produtos[1]];
+    render(<GestaoClientesDashboard {...({ clientes, vendas: [venda()], produtos: inativo, motoristas } as any)} />);
+    fireEvent.click(screen.getByTitle('Editar venda'));
+    const produto = document.querySelectorAll<HTMLSelectElement>('.modal select')[1];
+    fireEvent.change(produto, { target: { value: 'p2' } });
+    expect([...produto.options].map((o) => o.text.replace(/\s/g, ' '))).toEqual(['Tábua, R$ 20,00/pc', 'Refil (inativo), R$ 1.250,50/ton']);
+    const [quantidade, preco] = document.querySelectorAll<HTMLInputElement>('.modal .grid input');
+    fireEvent.change(quantidade, { target: { value: '1.15' } });
+    fireEvent.change(preco, { target: { value: '100,10' } });
+    expect(screen.getByText('Total da Venda (Qtd × Preço):').nextElementSibling!.textContent).toMatch(/115,12/);
+  });
+});
+
+describe('motorista sem placa com frete pago', () => {
+  const semPlaca = { ...motoristas[0], id: 'mb', name: 'Beto' };
+
+  it.each([
+    ['com id', { driverId: 'mb', motoristaId: 'mb' }, [semPlaca]],
+    ['sem cadastro', { driverId: undefined, motoristaId: undefined }, []],
+  ])('%s, "Beto / " e "Beto /" são o mesmo motorista', (_nome, ids, cadastro) => {
+    const t = setup(pago({ ...ids, driverPlate: undefined, licensePlate: undefined, ...(cadastro.length ? {} : { driverPlate: 'Beto  /' }) }), { motoristas: cadastro });
+    act(() => t.result.current.setVendaDriverPlate(cadastro.length ? 'Beto /' : 'beto / '));
+    t.save();
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(t.onUpdateVenda.mock.calls[0][0]).toMatchObject({ freightCost: 150, freightStatus: 'PAID' });
+  });
+});
+
 describe('avisos antes de salvar', () => {
   it('quantidade suspeita pergunta e só grava depois de confirmar', () => {
     const t = setup(venda());

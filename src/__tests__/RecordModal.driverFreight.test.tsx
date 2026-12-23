@@ -28,9 +28,13 @@ const sanitizedCarga = (overrides: Record<string, unknown>) =>
     Cargas: [{ ...regressionDatabase().Cargas[0], quantityTons: 40, totalValue: 4000, ...overrides }],
   }).Cargas[0];
 
+/** Carga nova abre sem quantidade. */
+const digitaToneladas = () => fireEvent.change(document.querySelector('input[type=number]')!, { target: { value: '40' } });
+
 const saveUnchanged = (recordToEdit: unknown, props: Record<string, unknown> = {}) => {
   const onSave = vi.fn(() => true);
   render(<RecordModal {...baseProps} {...props} recordToEdit={recordToEdit} onSave={onSave} />);
+  if (!recordToEdit) digitaToneladas();
   fireEvent.submit(document.querySelector('form')!);
   return (onSave.mock.calls[0] as any[])[0];
 };
@@ -58,6 +62,7 @@ describe('RecordModal — carga sem motorista não gera frete', () => {
 
   it('sem motorista, o custo de frete não aparece; ao selecionar motorista, aparece com a tarifa', () => {
     render(<RecordModal {...baseProps} recordToEdit={null} onSave={vi.fn()} />);
+    digitaToneladas();
     expect(screen.queryByText('Custo Frete (R$)')).toBeNull();
     fireEvent.change(screen.getByDisplayValue('Selecione um motorista cadastrado...'), { target: { value: 'm1' } });
     expect(screen.getByText('Custo Frete (R$)')).toBeTruthy();
@@ -89,15 +94,22 @@ describe('RecordModal — carga com motorista mantém o comportamento', () => {
   it('nova carga com motorista selecionado gera o frete padrão', () => {
     const onSave = vi.fn(() => true);
     render(<RecordModal {...baseProps} recordToEdit={null} onSave={onSave} />);
+    digitaToneladas();
     fireEvent.change(screen.getByDisplayValue('Selecione um motorista cadastrado...'), { target: { value: 'm1' } });
     fireEvent.submit(document.querySelector('form')!);
     expect((onSave.mock.calls[0] as any[])[0]).toMatchObject({ driverId: 'm1', freightPayable: 'YES', freightCost: 600 });
   });
 
-  it('retirar o motorista de uma carga que tinha frete zera o frete ao salvar', () => {
+  it('retirar o motorista de uma carga que tinha frete pede outro motorista ou frete 0', () => {
     const onSave = vi.fn(() => true);
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
     render(<RecordModal {...baseProps} recordToEdit={sanitizedCarga({ driverPlate: undefined, freightCost: 777 })} onSave={onSave} />);
     fireEvent.change(screen.getByDisplayValue(/Motorista Teste, placa/), { target: { value: '' } });
+    fireEvent.submit(document.querySelector('form')!);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('Informe o motorista do frete'));
+    alertSpy.mockRestore();
+    fireEvent.change(screen.getByLabelText('Custo Frete (R$)'), { target: { value: '0' } });
     fireEvent.submit(document.querySelector('form')!);
     expect((onSave.mock.calls[0] as any[])[0]).toMatchObject({ freightPayable: 'NO', freightCost: 0 });
   });
@@ -105,6 +117,7 @@ describe('RecordModal — carga com motorista mantém o comportamento', () => {
   it('motorista avulso digitado em carga nova gera frete pela tarifa', () => {
     const onSave = vi.fn(() => true);
     render(<RecordModal {...baseProps} recordToEdit={null} onSave={onSave} />);
+    digitaToneladas();
     fireEvent.change(screen.getByPlaceholderText('Ou digite Motorista / Placa avulsa...'), { target: { value: 'Zé Avulso / XYZ-9999' } });
     fireEvent.submit(document.querySelector('form')!);
     expect((onSave.mock.calls[0] as any[])[0]).toMatchObject({ driverPlate: 'Zé Avulso / XYZ-9999', freightPayable: 'YES', freightCost: 600 });
