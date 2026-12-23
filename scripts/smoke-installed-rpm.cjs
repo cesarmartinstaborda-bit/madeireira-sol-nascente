@@ -76,7 +76,7 @@ const deadline = setTimeout(() => { app.kill(); process.exit(1); }, 60000);
     returnByValue: true,
   });
   state.runtime = JSON.parse(runtime.result.value);
-  assert.match(state.runtime.userAgent, /Electron\/44\.2\.0\b/);
+  assert.match(state.runtime.userAgent, /Electron\/44\.13\.3\b/);
   assert.equal(state.runtime.nodeExposed, false, 'Node leaked into the renderer');
   const session = await send('Runtime.evaluate', {
     expression: 'window.electron.googleRestoreSession()',
