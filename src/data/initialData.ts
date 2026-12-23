@@ -1,6 +1,10 @@
 import { KlabinDatabase } from '../types';
 import { todayIsoDate } from '../utils/formatters';
 
+/**
+ * Dados de exemplo das versões até a 3.0.3. O app não os carrega mais (instalação nova abre vazia);
+ * servem aos testes e às evidências de PDF. isDemoDatabase (firebaseSync.ts) reconhece estes ids.
+ */
 export const initialKlabinData: KlabinDatabase = {
   customLogo: undefined,
   appSettings: {

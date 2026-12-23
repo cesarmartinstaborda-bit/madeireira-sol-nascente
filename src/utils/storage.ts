@@ -1,5 +1,4 @@
 import { KlabinDatabase } from '../types';
-import { initialKlabinData } from '../data/initialData';
 import { sanitizeDatabase } from './storage/sanitizeDatabase';
 import { withBackupMarker } from './backup/backupFile';
 import { clearPendingFirestoreRestore } from './firestorePendingOps';
@@ -208,16 +207,19 @@ export function loadDatabase(): KlabinDatabase {
   try {
     raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      const defaultClean = sanitizeDatabase(initialKlabinData);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultClean));
-      return defaultClean;
+      // Instalação nova abre vazia, só com as configurações padrão. Uma restauração pendente que
+      // tenha sobrado sem o banco local apagaria a nuvem com este estado vazio.
+      clearPendingFirestoreRestore();
+      const emptyDatabase = sanitizeDatabase({});
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(emptyDatabase));
+      return emptyDatabase;
     }
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Conteúdo inesperado no banco local.');
     return sanitizeDatabase(parsed);
   } catch (error) {
     console.error('Failed to load database from localStorage:', error);
-    return raw ? recoverUnreadableDatabase(raw) : sanitizeDatabase(initialKlabinData);
+    return raw ? recoverUnreadableDatabase(raw) : sanitizeDatabase({});
   }
 }
 
@@ -238,12 +240,6 @@ export function saveDatabase(
     console.error('Failed to save database to localStorage:', error);
     return false;
   }
-}
-
-export function resetDatabaseToDefault(): KlabinDatabase {
-  const defaultClean = sanitizeDatabase(initialKlabinData);
-  saveDatabase(defaultClean, { createBackup: false });
-  return defaultClean;
 }
 
 /**

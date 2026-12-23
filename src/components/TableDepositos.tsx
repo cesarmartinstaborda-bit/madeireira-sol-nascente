@@ -4,6 +4,7 @@ import { formatCurrency, formatDateBR } from '../utils/formatters';
 import { sumDepositos } from '../utils/klabinBalance';
 import { Edit2, Trash2, Lock } from 'lucide-react';
 import { sortByDateDescending } from '../utils/dateSorting';
+import { dateSearchFields, matchesSearch } from '../utils/searchText';
 
 interface TableDepositosProps {
   records: DepositoKlabinRecord[];
@@ -25,9 +26,9 @@ export const TableDepositos: React.FC<TableDepositosProps> = ({
   readOnly = false,
 }) => {
   const filtered = sortByDateDescending(records.filter((r) => {
-    if (!searchTerm) return true;
-    const term = searchTerm.toLowerCase();
-    return r.date?.toLowerCase().includes(term) || r.notes?.toLowerCase().includes(term);
+    // O Intl separa "R$" do número com espaço especial; o segundo formato aceita o valor sem pontos.
+    const value = formatCurrency(r.value).replace(/\s/g, ' ');
+    return matchesSearch(searchTerm, [...dateSearchFields(r.date), value, value.replace(/\./g, ''), r.notes]);
   }), (record) => record.date);
 
   const totalDeposits = sumDepositos(filtered);
@@ -61,7 +62,7 @@ export const TableDepositos: React.FC<TableDepositosProps> = ({
           {filtered.length === 0 ? (
             <tr>
               <td colSpan={4} className="cell-empty">
-                Nenhum depósito cadastrado.
+                {searchTerm.trim() ? 'Nenhum depósito encontrado para esta pesquisa.' : 'Nenhum depósito cadastrado.'}
               </td>
             </tr>
           ) : (

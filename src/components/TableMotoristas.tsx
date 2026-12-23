@@ -363,7 +363,11 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
   const tabButton = (tab: typeof activeTab, label: string) => (
     <button
       type="button"
-      onClick={() => setActiveTab(tab)}
+      onClick={() => {
+        // A aba Motoristas não tem campo de busca: a dos fretes não pode ficar escondida e filtrar na volta.
+        if (tab === 'DRIVERS') onSearchChange?.('');
+        setActiveTab(tab);
+      }}
       className={`segmented-item${activeTab === tab ? ' segmented-item-active' : ''}`}
     >
       {label}

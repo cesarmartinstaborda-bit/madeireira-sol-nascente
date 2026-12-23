@@ -68,6 +68,8 @@ const deadline = setTimeout(() => { app.kill(); process.exit(1); }, 60000);
   assert.ok(state.url.includes('/opt/Madeireira%20Sol%20Nascente/resources/app.asar/dist/index.html'), state.url);
   assert.ok(state.rootChildren > 0, 'React did not render');
   assert.match(state.text, /Painel Consolidado/);
+  // Perfil novo abre vazio: nenhum dado de exemplo pode aparecer como lançamento real.
+  assert.match(state.text, /Nenhuma movimentação cadastrada/, 'Fresh profile must open empty');
   assert.equal(state.electron, true, 'Preload bridge did not load');
   assert.ok(state.bridge.includes('googleSignIn') && state.bridge.includes('googleRestoreSession'));
   assert.equal(state.images, true, 'An image failed to load');

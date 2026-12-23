@@ -249,6 +249,11 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               </tr>
             </thead>
             <tbody>
+              {volumeByProduct.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="cell-empty">Nenhuma carga cadastrada.</td>
+                </tr>
+              )}
               {volumeByProduct.map(([prod, stats]) => {
                 const pct = totalVolumeTons > 0 ? (stats.tons / totalVolumeTons) * 100 : 0;
                 const avgPrice = stats.tons > 0 ? stats.value / stats.tons : 0;
