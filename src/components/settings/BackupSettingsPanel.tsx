@@ -44,7 +44,15 @@ export function BackupSettingsPanel({ model }: Props) {
     ? { text: 'Conectada', tone: 'neutral' as const }
     : syncState.status === 'OFFLINE'
     ? { text: 'Offline', tone: 'warning' as const }
+    : syncState.status === 'SIGNED_OUT'
+    ? { text: 'Sem sessão', tone: 'warning' as const }
+    : syncState.status === 'SYNCING'
+    ? { text: 'Enviando', tone: 'warning' as const }
     : { text: 'Erro', tone: 'danger' as const };
+
+  const pendingText = syncState.pendingChanges > 0
+    ? ` ${syncState.pendingChanges === 1 ? '1 alteração aguarda' : `${syncState.pendingChanges} alterações aguardam`} envio.`
+    : '';
 
   return <>{activeTab === 'DADOS_BACKUP' && (
         <div className="space-y-6">
@@ -84,8 +92,12 @@ export function BackupSettingsPanel({ model }: Props) {
                 : syncState.status === 'CONNECTED'
                 ? 'Sincronização em tempo real ativa e operando normalmente.'
                 : syncState.status === 'OFFLINE'
-                ? 'Sem conexão com a internet. A aplicação continua operando com armazenamento local.'
-                : 'Falha na conexão com o serviço Firestore.'}
+                ? `Sem conexão com a internet. A aplicação continua operando com armazenamento local.${pendingText}`
+                : syncState.status === 'SIGNED_OUT'
+                ? `Nenhuma sessão ativa: os dados estão salvos só neste computador.${pendingText}`
+                : syncState.status === 'SYNCING'
+                ? `Aguardando confirmação do servidor.${pendingText}`
+                : `Falha na comunicação com o Firestore. Os dados continuam salvos neste computador.${pendingText}`}
             >
               <span className={`setting-value inline-flex items-center gap-2${syncStatus.tone === 'danger' ? ' text-danger font-medium' : ''}`}>
                 {syncStatus.tone === 'warning' && <span className="status-dot-warning" aria-hidden="true" />}

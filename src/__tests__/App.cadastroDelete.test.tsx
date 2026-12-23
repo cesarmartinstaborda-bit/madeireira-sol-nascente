@@ -75,6 +75,10 @@ describe('App — confirmação antes de excluir cliente, produto ou motorista',
     });
 
     it(`${caso.nome}: confirmar executa a exclusão atual`, () => {
+      if (caso.nome === 'cliente') {
+        // Cliente com vendas não pode ser excluído (ver o teste seguinte).
+        localStorage.setItem('klabin_base_app_database_v1', JSON.stringify({ ...regressionDatabase(), Vendas: [] }));
+      }
       render(<App />);
       caso.abrir();
       cloud.upsert.mockClear();
@@ -87,6 +91,20 @@ describe('App — confirmação antes de excluir cliente, produto ou motorista',
       expect(cloud.remove.mock.calls.length + cloud.upsert.mock.calls.length).toBe(1);
     });
   }
+});
+
+it('App: cliente com vendas não é excluído, mesmo confirmando', () => {
+  render(<App />);
+  casos[0].abrir();
+  cloud.upsert.mockClear();
+
+  fireEvent.click(screen.getAllByTitle('Excluir cliente')[0]);
+  click('Confirmar exclusão');
+
+  expect(cloud.remove).not.toHaveBeenCalled();
+  expect(cloud.upsert).not.toHaveBeenCalled();
+  expect(JSON.parse(localStorage.getItem('klabin_base_app_database_v1')!).Clientes).toHaveLength(1);
+  expect(screen.getByText(/1 venda\(s\) lançada\(s\) e não pode ser excluído/)).toBeTruthy();
 });
 
 describe('App — confirmação antes de excluir venda', () => {

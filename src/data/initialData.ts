@@ -1,4 +1,5 @@
 import { KlabinDatabase } from '../types';
+import { todayIsoDate } from '../utils/formatters';
 
 export const initialKlabinData: KlabinDatabase = {
   customLogo: undefined,
@@ -92,7 +93,7 @@ export const initialKlabinData: KlabinDatabase = {
   Cargas: [
     {
       id: 'crg-101',
-      date: new Date().toISOString().split('T')[0],
+      date: todayIsoDate(),
       invoiceNumber: 'NF-1001',
       supplier: 'Florestal Sol Nascente',
       product: 'Eucalipto Torora',
@@ -111,7 +112,7 @@ export const initialKlabinData: KlabinDatabase = {
     },
     {
       id: 'crg-102',
-      date: new Date().toISOString().split('T')[0],
+      date: todayIsoDate(),
       invoiceNumber: 'NF-1002',
       supplier: 'Florestal Sol Nascente',
       product: 'Pinus Fina',
@@ -132,7 +133,7 @@ export const initialKlabinData: KlabinDatabase = {
   Depositos_Klabin: [
     {
       id: 'dep-201',
-      date: new Date().toISOString().split('T')[0],
+      date: todayIsoDate(),
       value: 25000,
       notes: 'Adiantamento mensal referente a contratos florestais',
     },
@@ -140,7 +141,7 @@ export const initialKlabinData: KlabinDatabase = {
   Vendas: [
     {
       id: 'vnd-301',
-      date: new Date().toISOString().split('T')[0],
+      date: todayIsoDate(),
       clientId: 'cli-1',
       clientName: 'Movelaria Araucária',
       product: 'Eucalipto Torora',

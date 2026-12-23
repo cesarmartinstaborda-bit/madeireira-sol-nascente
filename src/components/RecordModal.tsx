@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { TableType, ProdutoRecord, ClientRecord, MotoristaRecord } from '../types';
 import { generateId } from '../utils/idGenerator';
-import { formatBRLCurrencyInput, formatCurrency, parseBRLCurrency } from '../utils/formatters';
+import { formatBRLCurrencyInput, formatCurrency, parseBRLCurrency, todayIsoDate } from '../utils/formatters';
 import { Save, AlertCircle } from 'lucide-react';
 import { CargaAttachmentsSection } from './CargaAttachmentsSection';
 import { Dialog } from './shell/Dialog';
 import type { CargaAttachmentHandlers } from '../hooks/useCargaAttachmentHandlers';
+import { roundCents } from '../utils/maoDeObra';
 
 interface RecordModalProps {
   isOpen: boolean;
@@ -52,7 +53,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
   }, [isOpen]);
 
   // Common date
-  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(() => todayIsoDate());
 
   // Carga fields
   const [selectedProductId, setSelectedProductId] = useState('');
@@ -68,8 +69,11 @@ export const RecordModal: React.FC<RecordModalProps> = ({
   const [value, setValue] = useState('10000');
   const [notes, setNotes] = useState('');
 
-  // Populate form fields on recordToEdit change
+  // Preenche o formulário ao abrir ou ao trocar de registro. Produtos, motoristas e tarifa ficam
+  // fora das dependências de propósito: eles mudam a cada sincronização da nuvem, e refazer o
+  // preenchimento nessa hora apagava o que o usuário estava digitando.
   useEffect(() => {
+    if (!isOpen) return;
     if (recordToEdit) {
       if (recordToEdit.date) setDate(recordToEdit.date.split('T')[0]);
 
@@ -119,9 +123,9 @@ export const RecordModal: React.FC<RecordModalProps> = ({
       }
 
       if (recordToEdit.value !== undefined) setValue(formatBRLCurrencyInput(recordToEdit.value));
-      if (recordToEdit.notes) setNotes(recordToEdit.notes);
+      setNotes(recordToEdit.notes || '');
     } else {
-      setDate(new Date().toISOString().split('T')[0]);
+      setDate(todayIsoDate());
 
       // Auto-select first active product for new Carga and suggest its price
       const activeProds = produtos.filter((p) => p.status === 'ACTIVE' || !p.status);
@@ -145,7 +149,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
       setValue('');
       setNotes('');
     }
-  }, [recordToEdit, produtos, motoristas, freightRatePerTon, defaultDeductFromBalance]);
+  }, [isOpen, recordToEdit]);
 
   if (!isOpen) return null;
 
@@ -245,7 +249,15 @@ export const RecordModal: React.FC<RecordModalProps> = ({
 
       const tons = parseFloat(quantityTons) || 0;
       const vPerTon = parseBRLCurrency(valuePerTon) || 0;
-      const totalVal = tons * vPerTon;
+      if (tons <= 0) {
+        alert('Informe uma quantidade em toneladas maior que zero.');
+        return;
+      }
+      if (vPerTon <= 0) {
+        alert('Informe um valor por tonelada maior que zero.');
+        return;
+      }
+      const totalVal = roundCents(tons * vPerTon);
       const fCost = hasFreight ? parseBRLCurrency(freightCost) || (tons * freightRatePerTon) : 0;
 
       // Extract driver info if selected
@@ -401,7 +413,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
               <label className="field-label">Quantidade (Toneladas) *</label>
               <input
                 type="number"
-                step="0.1"
+                step="any"
                 required
                 value={quantityTons}
                 onChange={(e) => handleQuantityChange(e.target.value)}

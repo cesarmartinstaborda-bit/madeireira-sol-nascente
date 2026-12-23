@@ -1,4 +1,4 @@
-import { formatBRL, formatDate } from './formatters';
+import { formatBRL, formatDate, todayIsoDate } from './formatters';
 import { OpenTicketsReport } from './maoDeObra';
 
 const ROW_H = 34;
@@ -72,7 +72,7 @@ export async function downloadOpenTicketsPng(report: OpenTicketsReport, companyN
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Mao_de_Obra_em_aberto_${new Date().toISOString().slice(0, 10)}.png`;
+  a.download = `Mao_de_Obra_em_aberto_${todayIsoDate()}.png`;
   a.click();
   URL.revokeObjectURL(url);
   return true;

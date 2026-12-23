@@ -109,7 +109,10 @@ export function SaleModal({ model }: Props) {
           onChange={(e) => setVendaClientId(e.target.value)}
           className="field field-select"
         >
-          {clientes.length === 0 && <option value="">Nenhum cliente cadastrado</option>}
+          {editingVenda && !clientes.some((c) => c.id === vendaClientId) && (
+            <option value={vendaClientId}>{editingVenda.clientName} (sem cadastro)</option>
+          )}
+          {!editingVenda && clientes.length === 0 && <option value="">Nenhum cliente cadastrado</option>}
           {clientes.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -161,7 +164,7 @@ export function SaleModal({ model }: Props) {
           <label className="field-label">Quantidade *</label>
           <input
             type="number"
-            step="0.1"
+            step="any"
             required
             value={vendaQuantity}
             onChange={(e) => handleVendaQuantityChange(e.target.value)}

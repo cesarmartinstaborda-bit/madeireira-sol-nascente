@@ -1,7 +1,7 @@
 import React from 'react';
 import { Edit2, Trash2 } from 'lucide-react';
 import { MaoDeObraTicketRecord } from '../../types';
-import { formatBRL, formatDateBR } from '../../utils/formatters';
+import { formatBRL, formatDateBR, timestampToLocalDate } from '../../utils/formatters';
 import { formatTons } from '../../utils/maoDeObra';
 
 export type TicketStatusView = 'PENDING' | 'PAID';
@@ -58,7 +58,7 @@ export const TicketsList: React.FC<TicketsListProps> = (p) => {
                     <td className="num cell-secondary">{formatBRL(r.pricePerTon)}</td>
                     <td className="num">{formatBRL(r.totalValue)}</td>
                     {paidView && (
-                      <td className="cell-secondary tabular-nums">{r.paidAt ? formatDateBR(r.paidAt.split('T')[0]) : '-'}</td>
+                      <td className="cell-secondary tabular-nums">{r.paidAt ? formatDateBR(timestampToLocalDate(r.paidAt)) : '-'}</td>
                     )}
                     <td>
                       <div className="inline-flex items-center gap-3">

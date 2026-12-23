@@ -1,7 +1,7 @@
 import autoTable from 'jspdf-autotable';
 import { AppSettings, CargaRecord, DepositoKlabinRecord } from '../../types';
 import { sortByDateDescending } from '../dateSorting';
-import { formatBRL, formatDate } from '../formatters';
+import { formatBRL, formatDate, todayIsoDate } from '../formatters';
 import { calcKlabinBalance, isDeductedFromBalance } from '../klabinBalance';
 import { PDF_BRAND, PDF_LAYOUT, getBrandTableStyles, getPdfFontFamily } from '../pdfVisualStyle';
 
@@ -140,7 +140,7 @@ export function generateKlabinStatementPdf({
     },
   });
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = todayIsoDate();
   const filename = periodKey ? `Extrato_Klabin_${periodKey}.pdf` : `Extrato_Klabin_${todayIso}.pdf`;
 
   finalizePdfAndDownload(doc, filename, companyInfo.name);

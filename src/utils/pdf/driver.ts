@@ -1,7 +1,7 @@
 import autoTable from 'jspdf-autotable';
 import { AppSettings, CargaRecord, MotoristaRecord, VendaRecord } from '../../types';
 import { sortByDateDescending } from '../dateSorting';
-import { formatBRL, formatDate, formatLicensePlate, formatNumber } from '../formatters';
+import { formatBRL, formatDate, formatLicensePlate, formatNumber, todayIsoDate } from '../formatters';
 import { getFreightRecords } from '../freightUtils';
 import { PDF_BRAND, getBrandTableStyles } from '../pdfVisualStyle';
 
@@ -146,7 +146,7 @@ export function generateDriverPendingPdf({
     },
   });
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = todayIsoDate();
   const sanitizedDriver = sanitizePdfFilename(driverName);
   const filename = `Fretes_${sanitizedDriver}_${todayIso}.pdf`;
 

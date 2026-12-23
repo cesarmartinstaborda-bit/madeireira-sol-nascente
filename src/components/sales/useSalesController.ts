@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { AppSettings, ClientRecord, MotoristaRecord, ProdutoRecord, VendaRecord } from '../../types';
-import { formatBRLCurrencyInput, isMonthLocked, parseBRLCurrency } from '../../utils/formatters';
+import { formatBRLCurrencyInput, isMonthLocked, parseBRLCurrency, todayIsoDate } from '../../utils/formatters';
 import { groupClientSales } from '../../utils/sales/groupClientSales';
+import { roundCents } from '../../utils/maoDeObra';
 
 export interface GestaoClientesDashboardProps {
   clientes: ClientRecord[];
@@ -68,7 +69,7 @@ export function useSalesController({
   // Modal states for Venda
   const [showVendaModal, setShowVendaModal] = useState(false);
   const [editingVenda, setEditingVenda] = useState<VendaRecord | null>(null);
-  const [vendaDate, setVendaDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [vendaDate, setVendaDate] = useState(() => todayIsoDate());
   const [vendaClientId, setVendaClientId] = useState('');
   const [vendaProductId, setVendaProductId] = useState('');
   const [vendaProduct, setVendaProduct] = useState('');
@@ -165,11 +166,11 @@ export function useSalesController({
         setVendaFreightCost(formatBRLCurrencyInput(venda.freightCost));
       } else {
         const qtyNum = parseFloat(q) || 0;
-        setVendaFreightCost(String(qtyNum * freightRatePerTon));
+        setVendaFreightCost(formatBRLCurrencyInput(qtyNum * freightRatePerTon));
       }
     } else {
       setEditingVenda(null);
-      setVendaDate(new Date().toISOString().split('T')[0]);
+      setVendaDate(todayIsoDate());
       setVendaClientId(clientes[0]?.id || '');
 
       const activeProdutos = produtos.filter((p) => p.status === 'ACTIVE' || !p.status);
@@ -229,7 +230,7 @@ export function useSalesController({
 
   const handleSaveVendaModal = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isLocked(vendaDate)) {
+    if (isLocked(vendaDate) || isLocked(editingVenda?.date)) {
       alert('O ciclo mensal deste período está fechado. Reabra o ciclo em Configurações para realizar lançamentos nessa data.');
       return;
     }
@@ -238,10 +239,30 @@ export function useSalesController({
       return;
     }
 
-    const qty = parseFloat(vendaQuantity) || 1;
+    const qty = parseFloat(vendaQuantity) || 0;
+    if (qty <= 0) {
+      alert('Informe uma quantidade maior que zero.');
+      return;
+    }
     const price = parseBRLCurrency(vendaUnitPrice) || 0;
+    if (price <= 0) {
+      alert('Informe um preço unitário maior que zero.');
+      return;
+    }
+
+    // Salvar sem frete uma venda cujo frete já foi quitado faria o pagamento sumir do histórico.
+    const hadPaidFreight =
+      editingVenda?.freightStatus === 'PAID' &&
+      (editingVenda.freightPayable === 'YES' || editingVenda.freightPayable === true) &&
+      Number(editingVenda.freightCost) > 0;
+    if (hadPaidFreight && vendaFreightPayable === 'NO') {
+      alert('O frete desta venda já foi pago ao motorista. Reverta o pagamento do frete antes de salvá-la sem frete.');
+      return;
+    }
+
+    // O cliente pode ter sido excluído depois da venda: nesse caso o nome gravado nela é mantido.
     const selectedClient = clientes.find((c) => c.id === vendaClientId);
-    const cName = selectedClient ? selectedClient.name : 'Cliente Direto';
+    const cName = selectedClient?.name || editingVenda?.clientName || 'Cliente Direto';
 
     const matchedProduct =
       produtos.find((p) => p.id === vendaProductId) ||
@@ -262,7 +283,7 @@ export function useSalesController({
       unitOfMeasure: matchedProduct?.unitOfMeasure || 'ton',
       quantity: qty,
       unitPrice: price,
-      totalValue: qty * price,
+      totalValue: roundCents(qty * price),
       notes: vendaNotes,
       freightPayable: vendaFreightPayable,
       freightCost: fCost,
@@ -308,17 +329,20 @@ export function useSalesController({
   };
 
   // Metrics: Consider all sales regardless of active subtab
-  const totalVendaSum = vendas.reduce((acc, v) => acc + (Number(v.totalValue) || 0), 0);
+  // Venda cancelada não é receita nem valor a receber.
+  const totalVendaSum = vendas
+    .filter((v) => v.status !== 'CANCELLED')
+    .reduce((acc, v) => acc + (Number(v.totalValue) || 0), 0);
   const totalPaidVendas = vendas
     .filter((v) => v.status === 'PAID')
     .reduce((acc, v) => acc + (Number(v.totalValue) || 0), 0);
   const totalPendingVendas = vendas
-    .filter((v) => v.status !== 'PAID')
+    .filter((v) => v.status === 'PENDING')
     .reduce((acc, v) => acc + (Number(v.totalValue) || 0), 0);
 
   // Filtered sales lists by status
   const pendingVendasAll = useMemo(() => {
-    return vendas.filter((v) => v.status !== 'PAID');
+    return vendas.filter((v) => v.status === 'PENDING');
   }, [vendas]);
 
   const paidVendasAll = useMemo(() => {

@@ -80,7 +80,7 @@ export function useFreightHandlers({
     }
 
     for (const venda of databaseRef.current.Vendas || []) {
-      if (isRecordMatch(venda) && venda.freightPayable !== 'NO' && (venda.freightPayable as any) !== false && venda.freightStatus !== 'PAID') {
+      if (venda.status !== 'CANCELLED' && isRecordMatch(venda) && venda.freightPayable !== 'NO' && (venda.freightPayable as any) !== false && venda.freightStatus !== 'PAID') {
         if (venda.date && isDateLocked(venda.date)) {
           skippedLockedCount++;
           continue;
@@ -147,7 +147,7 @@ export function useFreightHandlers({
     }
 
     for (const venda of databaseRef.current.Vendas || []) {
-      if (isRecordMatch(venda) && venda.freightPayable !== 'NO' && (venda.freightPayable as any) !== false && venda.freightStatus === 'PAID') {
+      if (venda.status !== 'CANCELLED' && isRecordMatch(venda) && venda.freightPayable !== 'NO' && (venda.freightPayable as any) !== false && venda.freightStatus === 'PAID') {
         if (venda.date && isDateLocked(venda.date)) {
           skippedLockedCount++;
           continue;

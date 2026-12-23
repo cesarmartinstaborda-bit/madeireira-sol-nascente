@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { KlabinDatabase } from '../types';
-import { formatBRL, formatNumber, formatDate } from './formatters';
+import { formatBRL, formatNumber, formatDate, todayIsoDate } from './formatters';
 import {
   createBasePdfDocument,
   renderStandardHeader,
@@ -164,7 +164,7 @@ export function generateConsolidatedReportPdf(database: KlabinDatabase): {
   const totalVolumeTons = cargas.reduce((acc, c) => acc + (Number(c.quantityTons) || 0), 0);
   const totalFretesPending = getPendingFreightTotal(database);
   const totalFretesPaid = getPaidFreightTotal(database);
-  const totalVendasVal = vendas.reduce((acc, v) => acc + (Number(v.totalValue) || 0), 0);
+  const totalVendasVal = vendas.filter((v) => v.status !== 'CANCELLED').reduce((acc, v) => acc + (Number(v.totalValue) || 0), 0);
   const totalVendasRecebidas = vendas
     .filter((v) => v.status === 'PAID')
     .reduce((acc, v) => acc + (Number(v.totalValue) || 0), 0);
@@ -310,7 +310,7 @@ export function generateConsolidatedReportPdf(database: KlabinDatabase): {
 
   renderBrandFooter(doc, companyInfo.name);
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = todayIsoDate();
   const filename = `Relatorio_Consolidado_${sanitizePdfFilename(companyInfo.name)}_${todayIso}.pdf`;
 
   return { blob: doc.output('blob'), filename };

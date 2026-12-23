@@ -40,6 +40,14 @@ import {
   widenWithPendingRestoreScope,
   type FirestoreRestoreScope,
 } from './firestorePendingOps';
+import {
+  clearedByRestore,
+  toFirestoreSettingsWrite,
+  toFirestoreWrite,
+  toQueuedRecord,
+  withoutClearedFields,
+} from './firestoreClearedFields';
+import { getSyncHealth, reportListening, reportReadError, reportSnapshot, reportWriteResult } from './firestoreSyncHealth';
 import firebaseConfigJson from '../../firebase-applet-config.json';
 
 // Read Firebase configuration directly from config json with fallback to Vite environment
@@ -62,6 +70,7 @@ export type FirebaseSyncStatus =
   | 'CONNECTED'
   | 'SYNCING'
   | 'OFFLINE'
+  | 'SIGNED_OUT'
   | 'NOT_CONFIGURED'
   | 'ERROR';
 
@@ -80,6 +89,7 @@ export function recordSuccessfulSync(): void {
   try {
     const now = new Date().toISOString();
     localStorage.setItem(LAST_SYNC_KEY, now);
+    reportSnapshot();
   } catch (e) {
     console.error(e);
   }
@@ -118,29 +128,25 @@ export function getFirebaseSyncState(): {
   isConfigured: boolean;
   status: FirebaseSyncStatus;
   lastSuccessfulSyncAt: string | null;
+  /** Alterações feitas aqui que o servidor ainda não confirmou. */
+  pendingChanges: number;
 } {
   const isConfigured = isFirebaseConfigured();
-  if (!isConfigured) {
-    return {
-      isConfigured: false,
-      status: 'NOT_CONFIGURED',
-      lastSuccessfulSyncAt: getStoredLastSyncTime(),
-    };
-  }
+  const pendingChanges =
+    readPendingFirestoreUpserts().length +
+    readPendingFirestoreDeletes().length +
+    (hasPendingFirestoreSettings() ? 1 : 0) +
+    (hasPendingFirestoreRestore() ? 1 : 0);
+  const health = getSyncHealth();
 
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return {
-      isConfigured: true,
-      status: 'OFFLINE',
-      lastSuccessfulSyncAt: getStoredLastSyncTime(),
-    };
-  }
+  let status: FirebaseSyncStatus = 'CONNECTED';
+  if (!isConfigured) status = 'NOT_CONFIGURED';
+  else if (typeof navigator !== 'undefined' && !navigator.onLine) status = 'OFFLINE';
+  else if (!health.listening) status = 'SIGNED_OUT';
+  else if (health.readError || (health.writeError && pendingChanges > 0)) status = 'ERROR';
+  else if (pendingChanges > 0) status = 'SYNCING';
 
-  return {
-    isConfigured: true,
-    status: 'CONNECTED',
-    lastSuccessfulSyncAt: getStoredLastSyncTime(),
-  };
+  return { isConfigured, status, lastSuccessfulSyncAt: getStoredLastSyncTime(), pendingChanges };
 }
 
 let app: FirebaseApp | null = null;
@@ -236,12 +242,8 @@ function stripUndefinedDeep<T>(value: T): T {
   return value;
 }
 
-function cleanFirestoreRecord(record: Record<string, any>): Record<string, any> {
-  return Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined));
-}
-
 function queueFirestoreUpsert(collectionKey: FirestoreCollectionKey, record: Record<string, any>): Record<string, any> {
-  const cleanRecord = cleanFirestoreRecord(record);
+  const cleanRecord = toQueuedRecord(collectionKey, record);
   const pending = readPendingFirestoreUpserts().filter(
     (item) => !(item.collection === collectionKey && String(item.record.id) === String(cleanRecord.id))
   );
@@ -293,7 +295,7 @@ function overlayPendingFirestoreUpserts<T extends { id: string }>(
       recordsById.set(String(pending.record.id), pending.record as T);
     }
   }
-  return Array.from(recordsById.values());
+  return Array.from(recordsById.values(), (record) => withoutClearedFields(collectionKey, record));
 }
 
 /**
@@ -328,9 +330,11 @@ export async function upsertFirestoreRecord(
   if (!firestore) return;
   try {
     const docRef = doc(firestore, colKey, String(record.id));
-    await setDoc(docRef, cleanData, { merge: true });
+    await setDoc(docRef, toFirestoreWrite(colKey, cleanData), { merge: true });
     acknowledgeFirestoreUpsert(colKey, cleanData);
+    reportWriteResult(true);
   } catch (error) {
+    reportWriteResult(false);
     console.error(`[Firestore Error] upsert ${colKey}/${record?.id}:`, error);
   }
 }
@@ -348,7 +352,9 @@ export async function flushPendingFirestoreUpserts(): Promise<void> {
       try {
         await deleteDoc(doc(firestore, pending.collection, pending.id));
         clearPendingFirestoreDelete(pending.collection, pending.id);
+        reportWriteResult(true);
       } catch (error) {
+        reportWriteResult(false);
         console.warn(`[Firestore] Exclusão pendente mantida para nova tentativa (${pending.collection}/${pending.id}):`, error);
       }
     }
@@ -356,9 +362,11 @@ export async function flushPendingFirestoreUpserts(): Promise<void> {
     for (const pending of readPendingFirestoreUpserts()) {
       try {
         const docRef = doc(firestore, pending.collection, String(pending.record.id));
-        await setDoc(docRef, pending.record, { merge: true });
+        await setDoc(docRef, toFirestoreWrite(pending.collection, pending.record), { merge: true });
         acknowledgeFirestoreUpsert(pending.collection, pending.record);
+        reportWriteResult(true);
       } catch (error) {
+        reportWriteResult(false);
         console.warn(`[Firestore] Escrita pendente mantida para nova tentativa (${pending.collection}/${pending.record.id}):`, error);
       }
     }
@@ -366,9 +374,11 @@ export async function flushPendingFirestoreUpserts(): Promise<void> {
     const pendingSettings = readPendingFirestoreSettings();
     if (pendingSettings) {
       try {
-        await setDoc(doc(firestore, 'settings', 'global'), pendingSettings, { merge: true });
+        await setDoc(doc(firestore, 'settings', 'global'), toFirestoreSettingsWrite(pendingSettings), { merge: true });
         acknowledgeFirestoreSettings(pendingSettings);
+        reportWriteResult(true);
       } catch (error) {
+        reportWriteResult(false);
         console.warn('[Firestore] Configurações pendentes mantidas para nova tentativa:', error);
       }
     }
@@ -397,7 +407,9 @@ export async function deleteFirestoreRecord(
     const docRef = doc(firestore, colKey, String(id));
     await deleteDoc(docRef);
     clearPendingFirestoreDelete(colKey, id);
+    reportWriteResult(true);
   } catch (error) {
+    reportWriteResult(false);
     console.error(`[Firestore Error] delete ${colKey}/${id}:`, error);
   }
 }
@@ -420,9 +432,11 @@ export async function syncFirestoreSettings(settings: {
 
   try {
     const docRef = doc(firestore, 'settings', 'global');
-    await setDoc(docRef, merged, { merge: true });
+    await setDoc(docRef, toFirestoreSettingsWrite(merged), { merge: true });
     acknowledgeFirestoreSettings(merged);
+    reportWriteResult(true);
   } catch (error) {
+    reportWriteResult(false);
     console.error('[Firestore Error] sync settings/global:', error);
   }
 }
@@ -546,6 +560,11 @@ function isUnconfirmedEmptySnapshot(
   return false;
 }
 
+function handleSnapshotError(label: string, err: unknown): void {
+  console.error(label, err);
+  reportReadError();
+}
+
 /**
  * Subscribes to all 7 Firestore collections and settings in realtime.
  * Sends authoritative collection snapshots to the callback to ensure creations, updates,
@@ -560,6 +579,7 @@ export function subscribeToFirestore(
   }
 
   const unsubscribes: (() => void)[] = [];
+  reportListening(true);
 
   try {
     // 1. Cargas
@@ -579,7 +599,7 @@ export function subscribeToFirestore(
         // faz qualquer tela ou PDF herdar a ordem certa, mesmo sem ordenar de novo.
         onCollectionUpdate('Cargas', sortByDateDescending(list, (c) => c.date), confirmed);
       },
-      (err) => console.error('[Firestore Error] snapshot cargas:', err)
+      (err) => handleSnapshotError('[Firestore Error] snapshot cargas:', err)
     );
     unsubscribes.push(unsubCargas);
 
@@ -597,7 +617,7 @@ export function subscribeToFirestore(
         list = overlayPendingFirestoreUpserts('depositos', list);
         onCollectionUpdate('Depositos_Klabin', sortByDateDescending(list, (d) => d.date), confirmed);
       },
-      (err) => console.error('[Firestore Error] snapshot depositos:', err)
+      (err) => handleSnapshotError('[Firestore Error] snapshot depositos:', err)
     );
     unsubscribes.push(unsubDepositos);
 
@@ -615,7 +635,7 @@ export function subscribeToFirestore(
         list = overlayPendingFirestoreUpserts('clientes', list);
         onCollectionUpdate('Clientes', list, confirmed);
       },
-      (err) => console.error('[Firestore Error] snapshot clientes:', err)
+      (err) => handleSnapshotError('[Firestore Error] snapshot clientes:', err)
     );
     unsubscribes.push(unsubClientes);
 
@@ -633,7 +653,7 @@ export function subscribeToFirestore(
         list = overlayPendingFirestoreUpserts('vendas', list);
         onCollectionUpdate('Vendas', sortByDateDescending(list, (v) => v.date), confirmed);
       },
-      (err) => console.error('[Firestore Error] snapshot vendas:', err)
+      (err) => handleSnapshotError('[Firestore Error] snapshot vendas:', err)
     );
     unsubscribes.push(unsubVendas);
 
@@ -651,7 +671,7 @@ export function subscribeToFirestore(
         list = overlayPendingFirestoreUpserts('produtos', list);
         onCollectionUpdate('Produtos', list, confirmed);
       },
-      (err) => console.error('[Firestore Error] snapshot produtos:', err)
+      (err) => handleSnapshotError('[Firestore Error] snapshot produtos:', err)
     );
     unsubscribes.push(unsubProdutos);
 
@@ -669,7 +689,7 @@ export function subscribeToFirestore(
         list = overlayPendingFirestoreUpserts('motoristas', list);
         onCollectionUpdate('Motoristas', list, confirmed);
       },
-      (err) => console.error('[Firestore Error] snapshot motoristas:', err)
+      (err) => handleSnapshotError('[Firestore Error] snapshot motoristas:', err)
     );
     unsubscribes.push(unsubMotoristas);
 
@@ -687,7 +707,7 @@ export function subscribeToFirestore(
         list = overlayPendingFirestoreUpserts('maoDeObraTickets', list);
         onCollectionUpdate('MaoDeObra_Tickets', sortByDateDescending(list, (t) => t.date, (t) => t.createdAt), confirmed);
       },
-      (err) => console.error('[Firestore Error] snapshot maoDeObraTickets:', err)
+      (err) => handleSnapshotError('[Firestore Error] snapshot maoDeObraTickets:', err)
     );
     unsubscribes.push(unsubMaoDeObraTickets);
 
@@ -713,14 +733,15 @@ export function subscribeToFirestore(
           }
         });
       },
-      (err) => console.error('[Firestore Error] snapshot settings:', err)
+      (err) => handleSnapshotError('[Firestore Error] snapshot settings:', err)
     );
     unsubscribes.push(unsubSettings);
   } catch (err) {
-    console.error('[Firestore Error] Falha ao registrar listeners do Firestore:', err);
+    handleSnapshotError('[Firestore Error] Falha ao registrar listeners do Firestore:', err);
   }
 
   return () => {
+    reportListening(false);
     unsubscribes.forEach((unsub) => {
       try {
         unsub();
@@ -841,6 +862,7 @@ async function runFirestoreRestore(
     for (const col of collectionsToSync) {
       const snap = await getDocsFromServer(collection(firestore, col.key));
       const targetIdSet = new Set(col.records.map((r) => String(r.id)));
+      const remoteById = new Map(snap.docs.map((d) => [d.id, d]));
 
       // Delete orphaned documents (documents in Firestore that are absent in backup)
       for (const remoteDoc of snap.docs) {
@@ -856,12 +878,11 @@ async function runFirestoreRestore(
       // Upsert restored documents
       for (const rec of col.records) {
         if (rec && rec.id) {
-          const cleanData: Record<string, any> = {};
-          Object.keys(rec).forEach((k) => {
-            if (rec[k] !== undefined) {
-              cleanData[k] = rec[k];
-            }
-          });
+          const present = Object.fromEntries(Object.entries(rec).filter(([, value]) => value !== undefined));
+          const cleanData: Record<string, any> = {
+            ...present,
+            ...clearedByRestore(col.key, remoteById.get(String(rec.id))?.data?.(), present),
+          };
           operations.push({
             type: 'set',
             colKey: col.key,
@@ -917,9 +938,11 @@ async function runFirestoreRestore(
     if (settingsPendingAtStart) acknowledgeFirestoreSettings(settingsPendingAtStart, writtenSettingsFields);
     clearPendingFirestoreRestore(runId);
     setFirestoreSyncSuspended(false);
+    reportWriteResult(true);
     return { success: true };
   } catch (error) {
     setFirestoreSyncSuspended(false);
+    reportWriteResult(false);
     console.error('[Firestore Error] Falha durante restauração autoritativa:', error);
     return { success: false, error };
   }

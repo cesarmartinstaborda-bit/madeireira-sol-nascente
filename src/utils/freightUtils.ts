@@ -142,6 +142,7 @@ export function getFreightRecords(database: {
 
   // 2. Process Vendas
   (database.Vendas || []).forEach((v) => {
+    if (v.status === 'CANCELLED') return;
     const hasFreight = v.freightPayable === 'YES' || (v.freightPayable as any) === true;
     if (!hasFreight) return;
 

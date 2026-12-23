@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronRight, Edit2, Lock, Trash2, X } from 'lucide-react';
 import { ConfirmModal } from '../ConfirmModal';
-import { formatCurrency, formatDateBR, formatNumber } from '../../utils/formatters';
+import { formatCurrency, formatDateBR, formatNumber, timestampToLocalDate } from '../../utils/formatters';
 import { generateClientPendingPdf } from '../../utils/pdfGenerator';
 import type { useSalesController } from './useSalesController';
 
@@ -200,7 +200,7 @@ export function SalesPanel({ model }: Props) {
                               </td>
                               {!isPending && (
                                 <td className="cell-secondary tabular-nums">
-                                  {v.paidAt ? formatDateBR(v.paidAt.split('T')[0]) : '-'}
+                                  {v.paidAt ? formatDateBR(timestampToLocalDate(v.paidAt)) : '-'}
                                 </td>
                               )}
                               <td>

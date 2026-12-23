@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { KlabinDatabase, TableType } from '../types';
-import { formatBRL, formatNumber, formatDateBR } from '../utils/formatters';
+import { formatBRL, formatNumber, formatDateBR, todayIsoDate } from '../utils/formatters';
 import { getPendingFreightTotal, getPaidFreightTotal, getTotalFreight } from '../utils/freightUtils';
 import { calcOpenKlabinBalance } from '../utils/klabinBalance';
 import { sortByDateDescending } from '../utils/dateSorting';
@@ -39,8 +39,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const totalFretesGeral = getTotalFreight(database);
 
   // Vendas metrics
-  const totalVendasVal = (database.Vendas || []).reduce((acc, v) => acc + (Number(v.totalValue) || 0), 0);
-  const totalVendasRecebidas = (database.Vendas || [])
+  const activeVendas = (database.Vendas || []).filter((v) => v.status !== 'CANCELLED');
+  const totalVendasVal = activeVendas.reduce((acc, v) => acc + (Number(v.totalValue) || 0), 0);
+  const totalVendasRecebidas = activeVendas
     .filter((v) => v.status === 'PAID')
     .reduce((acc, v) => acc + (Number(v.totalValue) || 0), 0);
   const totalVendasPendentes = totalVendasVal - totalVendasRecebidas;
@@ -70,7 +71,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       if (v.date && v.date.length >= 7) monthSet.add(v.date.slice(0, 7));
     });
 
-    const currentMonth = new Date().toISOString().slice(0, 7);
+    const currentMonth = todayIsoDate().slice(0, 7);
     monthSet.add(currentMonth);
 
     return Array.from(monthSet).sort().reverse();
@@ -111,6 +112,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     });
 
     (database.Vendas || []).forEach((v) => {
+      if (v.status === 'CANCELLED') return;
       list.push({
         id: v.id,
         date: v.date,

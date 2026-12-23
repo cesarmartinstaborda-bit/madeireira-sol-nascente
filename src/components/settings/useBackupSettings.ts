@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { KlabinDatabase } from '../../types';
-import { FirebaseSyncStatus, getFirebaseSyncState, testFirebaseConnection } from '../../utils/firebaseSync';
+import { getFirebaseSyncState, testFirebaseConnection } from '../../utils/firebaseSync';
+import { onSyncStateChange } from '../../utils/firestoreSyncHealth';
 import { AutoBackupEntry, createAutoBackup, exportDatabaseJSON, getAutoBackups } from '../../utils/storage';
 import { type BackupParseResult, checkBackupFileSize, parseBackupText, type ParsedBackup } from '../../utils/backup/backupFile';
 import { type RestoreSummaryRow, summarizeRestore } from '../../utils/backup/backupRestore';
@@ -11,11 +12,7 @@ type Params = Pick<ConfiguracoesAjustesProps, 'database' | 'onRestoreBackup' | '
 /** Mounted with Settings, so pending restore state and listeners survive subtab switches. */
 export function useBackupSettings({ database, onRestoreBackup, onRestoreNotice, activeTab }: Params) {
   // ================= DADOS & BACKUP LOCAL STATE =================
-  const [syncState, setSyncState] = useState<{
-    isConfigured: boolean;
-    status: FirebaseSyncStatus;
-    lastSuccessfulSyncAt: string | null;
-  }>(() => getFirebaseSyncState());
+  const [syncState, setSyncState] = useState(() => getFirebaseSyncState());
   const [isTestingConnection, setIsTestingConnection] = useState<boolean>(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [autoBackups, setAutoBackups] = useState<AutoBackupEntry[]>(() => getAutoBackups());
@@ -34,15 +31,16 @@ export function useBackupSettings({ database, onRestoreBackup, onRestoreNotice, 
 
   const importFileInputRef = useRef<HTMLInputElement>(null);
 
-  // Synchronize dynamic online/offline events for syncState
+  // Rede, login, fila de envio e erros do Firestore mudam o estado mostrado.
   useEffect(() => {
-    const handleOnline = () => setSyncState(getFirebaseSyncState());
-    const handleOffline = () => setSyncState(getFirebaseSyncState());
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
+    const refresh = () => setSyncState(getFirebaseSyncState());
+    const stopSyncState = onSyncStateChange(refresh);
+    window.addEventListener('online', refresh);
+    window.addEventListener('offline', refresh);
     return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
+      stopSyncState();
+      window.removeEventListener('online', refresh);
+      window.removeEventListener('offline', refresh);
     };
   }, []);
 

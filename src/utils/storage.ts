@@ -2,10 +2,13 @@ import { KlabinDatabase } from '../types';
 import { initialKlabinData } from '../data/initialData';
 import { sanitizeDatabase } from './storage/sanitizeDatabase';
 import { withBackupMarker } from './backup/backupFile';
+import { clearPendingFirestoreRestore } from './firestorePendingOps';
+import { todayIsoDate } from './formatters';
 export { sanitizeDatabase } from './storage/sanitizeDatabase';
 
 const STORAGE_KEY = 'klabin_base_app_database_v1';
 const AUTO_BACKUPS_KEY = 'klabin_base_app_auto_backups_v1';
+const CORRUPTED_KEY = 'klabin_base_app_database_corrupted_v1';
 
 export interface AutoBackupEntry {
   filename: string;
@@ -171,19 +174,50 @@ export function validateAndSanitizeBackupJSON(parsed: any): BackupValidationResu
   };
 }
 
-export function loadDatabase(): KlabinDatabase {
+let loadIssue: string | null = null;
+
+/** Aviso ao usuário quando o banco local não pôde ser lido na abertura; `null` no caso normal. */
+export function getDatabaseLoadIssue(): string | null {
+  return loadIssue;
+}
+
+/**
+ * Banco local ilegível: guarda o conteúdo original, volta para o backup automático mais recente
+ * e, sem backup, abre vazio. Os dados de demonstração nunca entram no lugar de dados reais.
+ */
+function recoverUnreadableDatabase(raw: string): KlabinDatabase {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    localStorage.setItem(CORRUPTED_KEY, raw);
+  } catch (error) {
+    console.error('Failed to keep a copy of the unreadable database:', error);
+  }
+  // Uma restauração pendente reenviaria este estado (antigo ou vazio) por cima da nuvem inteira.
+  clearPendingFirestoreRestore();
+  const [latest] = getAutoBackups();
+  if (latest?.data) {
+    loadIssue = `Os dados salvos neste computador estavam ilegíveis. Foi recuperado o backup automático de ${new Date(latest.timestamp).toLocaleString('pt-BR')}. Confira os últimos lançamentos.`;
+    return sanitizeDatabase(latest.data);
+  }
+  loadIssue = 'Os dados salvos neste computador estavam ilegíveis e não havia backup automático. Se a sincronização estiver ativa, os dados voltam da nuvem. Se não voltarem, restaure um backup em Configurações.';
+  return sanitizeDatabase({} as KlabinDatabase);
+}
+
+export function loadDatabase(): KlabinDatabase {
+  loadIssue = null;
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       const defaultClean = sanitizeDatabase(initialKlabinData);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultClean));
       return defaultClean;
     }
     const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Conteúdo inesperado no banco local.');
     return sanitizeDatabase(parsed);
   } catch (error) {
     console.error('Failed to load database from localStorage:', error);
-    return sanitizeDatabase(initialKlabinData);
+    return raw ? recoverUnreadableDatabase(raw) : sanitizeDatabase(initialKlabinData);
   }
 }
 
@@ -271,7 +305,7 @@ export function exportTableCSV<T extends Record<string, any>>(
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Klabin_${tableName}_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `Klabin_${tableName}_${todayIsoDate()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }

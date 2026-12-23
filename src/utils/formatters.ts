@@ -99,19 +99,42 @@ export function formatDate(dateString: string): string {
 }
 
 /**
+ * Dia (YYYY-MM-DD) no fuso do computador. `toISOString()` devolve o dia em UTC, que no Brasil
+ * já é o dia seguinte a partir das 21h.
+ */
+export function localIsoDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function todayIsoDate(): string {
+  return localIsoDate(new Date());
+}
+
+/**
+ * Dia local de um carimbo de data e hora (ex.: `paidAt`). Data sem hora, ou gravada como meia-noite
+ * UTC por `normalizeIsoTimestamp`, representa só o dia e não é convertida.
+ */
+export function timestampToLocalDate(timestamp: string): string {
+  if (!timestamp.includes('T') || /T00:00:00(\.0+)?Z$/.test(timestamp)) return timestamp.slice(0, 10);
+  const parsed = new Date(timestamp);
+  return isNaN(parsed.getTime()) ? timestamp.slice(0, 10) : localIsoDate(parsed);
+}
+
+/**
  * Normalizes any date value to ISO 8601 format (YYYY-MM-DD).
  * Converts legacy DD/MM/YYYY or timestamp strings to strict YYYY-MM-DD.
  */
 export function normalizeIsoDate(dateVal?: string | Date | null): string {
-  if (!dateVal) return new Date().toISOString().slice(0, 10);
+  if (!dateVal) return todayIsoDate();
 
   if (dateVal instanceof Date) {
-    if (isNaN(dateVal.getTime())) return new Date().toISOString().slice(0, 10);
-    return dateVal.toISOString().slice(0, 10);
+    if (isNaN(dateVal.getTime())) return todayIsoDate();
+    return localIsoDate(dateVal);
   }
 
   const str = String(dateVal).trim();
-  if (!str) return new Date().toISOString().slice(0, 10);
+  if (!str) return todayIsoDate();
 
   // If already YYYY-MM-DD or ISO timestamp starting with YYYY-MM-DD
   if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
@@ -127,10 +150,10 @@ export function normalizeIsoDate(dateVal?: string | Date | null): string {
   // Try parsing with Date constructor
   const parsed = new Date(str);
   if (!isNaN(parsed.getTime())) {
-    return parsed.toISOString().slice(0, 10);
+    return localIsoDate(parsed);
   }
 
-  return new Date().toISOString().slice(0, 10);
+  return todayIsoDate();
 }
 
 /**

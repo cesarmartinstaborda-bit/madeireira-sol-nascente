@@ -6,6 +6,7 @@ import type { ParsedBackup } from '../../utils/backup/backupFile';
 import type { RestoreOutcome } from '../../utils/backup/backupRestore';
 import { useBackupSettings } from './useBackupSettings';
 import { GOOGLE_DRIVE_UI_VISIBLE } from '../../config/hiddenFeatures';
+import { checkLogoFile } from '../../utils/logoFile';
 
 export type SettingsSubTab =
   | 'EMPRESA'
@@ -182,15 +183,10 @@ export function useSettingsController({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      setCompanyFeedback('O arquivo de imagem deve ter no máximo 2MB.');
-      setTimeout(() => setCompanyFeedback(null), 4000);
-      return;
-    }
-
-    const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
-    if (!validTypes.includes(file.type)) {
-      setCompanyFeedback('Formato inválido. Selecione um arquivo PNG, JPG ou WEBP.');
+    const error = checkLogoFile(file);
+    if (error) {
+      e.target.value = '';
+      setCompanyFeedback(error);
       setTimeout(() => setCompanyFeedback(null), 4000);
       return;
     }

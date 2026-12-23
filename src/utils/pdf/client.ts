@@ -1,7 +1,7 @@
 import autoTable from 'jspdf-autotable';
 import { AppSettings, VendaRecord } from '../../types';
 import { sortByDateDescending } from '../dateSorting';
-import { formatBRL, formatDate, formatNumber } from '../formatters';
+import { formatBRL, formatDate, formatNumber, todayIsoDate } from '../formatters';
 import { PDF_BRAND, getBrandTableStyles } from '../pdfVisualStyle';
 
 import { createBasePdfDocument, extractCompanyInfo, finalizePdfAndDownload, renderStandardHeader, sanitizePdfFilename } from './base';
@@ -113,7 +113,7 @@ export function generateClientPendingPdf({
     },
   });
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = todayIsoDate();
   const sanitizedClient = sanitizePdfFilename(clientName);
   const filename = `Pendencias_${sanitizedClient}_${todayIso}.pdf`;
 

@@ -66,7 +66,7 @@ export function CompanySettingsPanel({ model }: Props) {
               <div className="setting-text">
                 <span className="setting-label">Logotipo</span>
                 <span className="setting-desc">Logotipo exibido no cabeçalho e na navegação lateral.</span>
-                <span className="setting-desc">Formatos aceitos: PNG, JPG ou WEBP. Tamanho máximo recomendado: 2MB.</span>
+                <span className="setting-desc">Formatos aceitos: PNG, JPG ou WEBP. Tamanho máximo: 250 KB.</span>
               </div>
             </div>
 

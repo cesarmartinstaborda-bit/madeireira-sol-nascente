@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CargaRecord, VendaRecord, MotoristaRecord, AppSettings } from '../types';
-import { formatCurrency, formatNumber, formatDateBR, isMonthLocked } from '../utils/formatters';
+import { formatCurrency, formatNumber, formatDateBR, isMonthLocked, timestampToLocalDate } from '../utils/formatters';
 import { Edit2, Trash2, AlertCircle, Lock, X } from 'lucide-react';
 import { TopBarSlot } from './shell/TopBar';
 import { Dialog } from './shell/Dialog';
@@ -283,7 +283,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
                             {paid ? (
                               <>
                                 Pago
-                                {rec.freightPaidAt && <span className="cell-sub tabular-nums">{formatDateBR(rec.freightPaidAt)}</span>}
+                                {rec.freightPaidAt && <span className="cell-sub tabular-nums">{formatDateBR(timestampToLocalDate(rec.freightPaidAt))}</span>}
                               </>
                             ) : (
                               <span className="inline-flex items-center gap-2">

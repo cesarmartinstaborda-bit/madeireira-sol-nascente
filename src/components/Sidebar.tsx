@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import defaultLogo from '@/assets/icon.png';
+import { checkLogoFile } from '../utils/logoFile';
 
 interface SidebarProps {
   activeTable: TableType;
@@ -99,7 +100,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (file) {
+      const error = checkLogoFile(file);
+      if (error) {
+        alert(error);
+        return;
+      }
       const reader = new FileReader();
       reader.onloadend = () => {
         onUpdateCustomLogo(reader.result as string);
@@ -134,7 +141,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <input
           ref={logoInputRef}
           type="file"
-          accept="image/*"
+          accept="image/png,image/jpeg,image/webp"
           className="hidden"
           onChange={handleLogoUpload}
         />

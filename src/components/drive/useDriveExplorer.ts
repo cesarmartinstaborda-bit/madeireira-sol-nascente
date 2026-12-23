@@ -6,6 +6,7 @@ import { buildDriveCSVExports } from '../../utils/exports/driveCSVExports';
 import { getCurrentGoogleUser, googleSignIn, googleSignOut, initAuth, } from '../../utils/googleAuth';
 import { deleteDriveFile, downloadDriveFileText, DRIVE_FOLDERS, DriveFileItem, listDriveFiles, uploadBackupToDrive, uploadFileToDrive } from '../../utils/googleDrive';
 import { parseBackupText, type ParsedBackup } from '../../utils/backup/backupFile';
+import { todayIsoDate } from '../../utils/formatters';
 
 export interface GoogleDriveExplorerProps {
   database: KlabinDatabase;
@@ -158,7 +159,7 @@ export function useDriveExplorer({
     setIsExportingCSVs(true);
     try {
       const folderId = DRIVE_FOLDERS.backups;
-      const now = new Date().toISOString().slice(0, 10);
+      const now = todayIsoDate();
 
       const tablesToExport = buildDriveCSVExports(database, now);
 

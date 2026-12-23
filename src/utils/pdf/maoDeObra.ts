@@ -1,6 +1,6 @@
 import autoTable from 'jspdf-autotable';
 import { AppSettings, MaoDeObraTicketRecord } from '../../types';
-import { formatBRL, formatDate } from '../formatters';
+import { formatBRL, formatDate, todayIsoDate } from '../formatters';
 import { buildOpenTicketsReport } from '../maoDeObra';
 import { PDF_BRAND, getBrandTableStyles } from '../pdfVisualStyle';
 import { createBasePdfDocument, extractCompanyInfo, finalizePdfAndDownload, renderStandardHeader } from './base';
@@ -34,6 +34,6 @@ export function generateMaoDeObraOpenPdf(tickets: MaoDeObraTicketRecord[], appSe
     },
   });
 
-  finalizePdfAndDownload(doc, `Mao_de_Obra_em_aberto_${new Date().toISOString().slice(0, 10)}.pdf`, companyInfo.name);
+  finalizePdfAndDownload(doc, `Mao_de_Obra_em_aberto_${todayIsoDate()}.pdf`, companyInfo.name);
   return true;
 }

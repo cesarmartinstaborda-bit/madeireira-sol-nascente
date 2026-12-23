@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { KlabinDatabase } from '../types';
-import { loadDatabase, saveDatabase, sanitizeDatabase, createAutoBackup } from '../utils/storage';
+import { loadDatabase, saveDatabase, sanitizeDatabase, createAutoBackup, getDatabaseLoadIssue } from '../utils/storage';
 import { onFirebaseUser } from '../utils/googleAuth';
 import {
   subscribeToFirestore,
@@ -21,13 +21,15 @@ import { mergeUnconfirmedCollection } from '../utils/firebaseSyncReconcile';
  */
 export function useKlabinDatabase() {
   const [database, setDatabase] = useState<KlabinDatabase>(() => loadDatabase());
+  const [loadIssue, setLoadIssue] = useState<string | null>(() => getDatabaseLoadIssue());
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const databaseRef = useRef(database);
   databaseRef.current = database;
 
   // Persist locally whenever state changes (without triggering auto-backup on mount/reload/snapshots)
   useEffect(() => {
-    saveDatabase(database, { createBackup: false });
+    setSaveFailed(!saveDatabase(database, { createBackup: false }));
   }, [database]);
 
   // Helper for applying user mutations. The state updater stays pure: the
@@ -133,5 +135,10 @@ export function useKlabinDatabase() {
   /** Estado atual, inclusive mudanças ainda não renderizadas nem gravadas no localStorage. */
   const getLatestDatabase = () => databaseRef.current;
 
-  return { database, setDatabase, mutateDatabase, replaceDatabase, getLatestDatabase };
+  const storageIssue = saveFailed
+    ? 'Não foi possível salvar as últimas alterações neste computador (espaço local cheio ou bloqueado). Exporte um backup em Configurações antes de fechar o aplicativo.'
+    : loadIssue;
+  const dismissLoadIssue = () => setLoadIssue(null);
+
+  return { database, setDatabase, mutateDatabase, replaceDatabase, getLatestDatabase, storageIssue, canDismissStorageIssue: !saveFailed, dismissLoadIssue };
 }

@@ -26,6 +26,7 @@ import { AppSettings, TableType } from './types';
 import { computeDashboardMetrics } from './utils/dashboard/computedMetrics';
 import { exportActiveTable } from './utils/exports/exportActiveTable';
 import { restoreFirestoreAuthoritatively, syncFirestoreSettings, } from './utils/firebaseSync';
+import { withClearedCompanyFields } from './utils/firestoreClearedFields';
 import { formatMonthYearBR, isMonthLocked } from './utils/formatters';
 import { filterTicketsByStatus } from './utils/maoDeObra';
 import { splitKlabinRecordsByCompetency } from './utils/klabinBalance';
@@ -43,7 +44,7 @@ const CADASTRO_LABELS: Record<CadastroKind, string> = {
 };
 
 export default function App() {
-  const { database, setDatabase, mutateDatabase, replaceDatabase, getLatestDatabase } = useKlabinDatabase();
+  const { database, setDatabase, mutateDatabase, replaceDatabase, getLatestDatabase, storageIssue, canDismissStorageIssue, dismissLoadIssue } = useKlabinDatabase();
   const [activeTable, setActiveTable] = useState<TableType>(() => {
     try {
       const pref = localStorage.getItem('app_startup_preference');
@@ -347,7 +348,7 @@ export default function App() {
     const updatedAppSettings = mergeAppSettings(database.appSettings, newSettingsPartial);
 
     syncFirestoreSettings({
-      appSettings: updatedAppSettings,
+      appSettings: withClearedCompanyFields(updatedAppSettings, database.appSettings),
     });
   };
 
@@ -384,6 +385,16 @@ export default function App() {
 
         {/* View Screens */}
         <main className="app-content">
+          {storageIssue && (
+            <div role="alert" className="notice notice-danger mb-4 items-center justify-between">
+              <span>{storageIssue}</span>
+              {canDismissStorageIssue && (
+                <button type="button" className="btn-secondary" onClick={dismissLoadIssue}>
+                  Entendi
+                </button>
+              )}
+            </div>
+          )}
           {activeTable === 'Dashboard' && (
             <DashboardOverview
               database={database}
