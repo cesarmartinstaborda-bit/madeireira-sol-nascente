@@ -194,7 +194,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
   const totalVal = totalOrStored(
     tons,
     vPerTon,
-    recordToEdit && { quantity: recordToEdit.quantityTons, price: recordToEdit.valuePerTon, total: recordToEdit.totalValue }
+    recordToEdit && (selectedProductId || undefined) === (originalProductId || undefined) && { quantity: recordToEdit.quantityTons, price: recordToEdit.valuePerTon, total: recordToEdit.totalValue }
   );
 
   // Handle explicit product selection change - auto-populate suggested reference price

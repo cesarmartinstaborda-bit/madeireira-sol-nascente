@@ -1,23 +1,8 @@
 import { AppSettings, KlabinDatabase } from '../../types';
-import { dateValueToEpoch } from '../dateSorting';
-import { normalizeIsoDate, normalizeIsoTimestamp, timestampToLocalDate } from '../formatters';
+import { normalizeIsoTimestamp } from '../formatters';
+import { recordDate } from '../recordDate';
 import { findDriverByPlateOrName } from '../freightUtils';
 import { sanitizeMaoDeObraSettings, sanitizeMaoDeObraTickets } from '../maoDeObra';
-
-/** Data fixa e visivelmente errada para lançamento sem nenhuma data: conta no saldo e pede correção. */
-const MISSING_DATE = '2000-01-01';
-
-/**
- * Data do lançamento ou, sem ela, o dia da criação ou da última alteração. Nunca o dia da leitura:
- * um documento da nuvem sem data trocaria de mês sozinho, até para fora de um mês trancado.
- */
-function recordDate(record: { date?: unknown; createdAt?: unknown; updatedAt?: unknown }): string {
-  const isDate = (value: unknown): value is string =>
-    typeof value === 'string' && (/^\s*\d{4}-\d{2}-\d{2}/.test(value) || dateValueToEpoch(value) !== null);
-  if (isDate(record.date)) return normalizeIsoDate(record.date);
-  const timestamp = [record.createdAt, record.updatedAt].find(isDate);
-  return timestamp ? normalizeIsoDate(timestampToLocalDate(timestamp.trim())) : MISSING_DATE;
-}
 
 /**
  * Sanitizes the database object by removing corrupt/phantom entries from Cargas, Depositos, Clientes, Vendas, Produtos
@@ -243,7 +228,7 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
       if (v.status === 'PAID') status = 'PAID';
       else if (v.status === 'CANCELLED') status = 'CANCELLED';
 
-      const date = normalizeIsoDate(v.date);
+      const date = recordDate(v);
       const createdAt = normalizeIsoTimestamp(v.createdAt || date);
       const paidAt = v.paidAt ? normalizeIsoTimestamp(v.paidAt) : undefined;
 

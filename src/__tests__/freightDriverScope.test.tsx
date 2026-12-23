@@ -144,6 +144,22 @@ describe('homônimos sem placa e texto sem acento', () => {
     expect(h.comStatus('PAID')).toEqual(['c2']);
   });
 
+  it('a mesma pessoa cadastrada duas vezes (nome e placa iguais) tem uma conta só, com o Pix do cadastro ativo', () => {
+    const repetido = { ...jose, id: 'm1b', licensePlate: 'AAA1111', status: 'INACTIVE' };
+    const db = sanitizeDatabase({
+      Motoristas: [repetido, { ...jose, pixKey: 'pix-jose' }],
+      Cargas: [
+        carga('c1', { driverId: 'm1' }), carga('c2', { driverId: 'm1b' }),
+        carga('c3', { driverPlate: 'José / AAA-1111' }), carga('c4', { licensePlate: 'AAA1111' }),
+      ],
+    });
+    const grupos = getFreightGroupsByDriver(db);
+    expect(grupos.map((g) => [g.motoristaObj?.pixKey, g.pendingFreightCost])).toEqual([['pix-jose', 400]]);
+    const h = handlers(db);
+    act(() => h.result.current.handlePayFreightForDriver(grupos[0].groupKey));
+    expect(h.comStatus('PAID')).toEqual(['c1', 'c2', 'c3', 'c4']);
+  });
+
   it('"jose carlos" digitado sem acento cai na conta do José Carlos', () => {
     const db = banco({ Cargas: [carga('c1', { driverId: 'm2' }), carga('c2', { driverPlate: ' jose  carlos' }), carga('c3', { driverPlate: 'JOSE CARLOS / bbb2222' })] });
     expect(getFreightGroupsByDriver(db).map((g) => g.records.map((r) => r.id))).toEqual([['c1', 'c2', 'c3']]);

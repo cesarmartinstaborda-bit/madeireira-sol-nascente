@@ -112,7 +112,7 @@ export function useSalesController({
   const vendaTotal = totalOrStored(
     qty,
     price,
-    editingVenda && { quantity: editingVenda.quantity, price: editingVenda.unitPrice, total: editingVenda.totalValue }
+    editingVenda && (vendaProductId || undefined) === (originalProductId || undefined) && { quantity: editingVenda.quantity, price: editingVenda.unitPrice, total: editingVenda.totalValue }
   );
 
   const isLocked = (dateStr?: string) => {

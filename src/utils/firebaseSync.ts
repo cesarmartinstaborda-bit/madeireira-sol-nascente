@@ -852,15 +852,24 @@ async function runFirestoreRestore(
     const settingsPendingAtStart = readPendingFirestoreSettings();
     let writtenSettingsFields: string[] | undefined;
 
-    const collectionsToSync = ([
-      { key: 'cargas', records: database.Cargas || [] },
-      { key: 'depositos', records: database.Depositos_Klabin || [] },
-      { key: 'clientes', records: database.Clientes || [] },
-      { key: 'vendas', records: database.Vendas || [] },
-      { key: 'produtos', records: database.Produtos || [] },
-      { key: 'motoristas', records: database.Motoristas || [] },
-      { key: 'maoDeObraTickets', records: database.MaoDeObra_Tickets || [] },
+    const collectionsOf = (db: KlabinDatabase) => ([
+      { key: 'cargas', records: db.Cargas || [] },
+      { key: 'depositos', records: db.Depositos_Klabin || [] },
+      { key: 'clientes', records: db.Clientes || [] },
+      { key: 'vendas', records: db.Vendas || [] },
+      { key: 'produtos', records: db.Produtos || [] },
+      { key: 'motoristas', records: db.Motoristas || [] },
+      { key: 'maoDeObraTickets', records: db.MaoDeObra_Tickets || [] },
     ] as { key: FirestoreCollectionKey; records: any[] }[]).filter((col) => inScope(col.key));
+    const collectionsToSync = collectionsOf(database);
+
+    const remoteById = new Map<string, any>();
+    remoteSnaps.forEach((snap, key) => snap.docs.forEach((d) => remoteById.set(`${key}/${d.id}`, d)));
+    /** O que gravar para um registro, com as marcas dos campos que a nuvem tem e ele não. */
+    const restoredData = (colKey: string, rec: any): Record<string, any> => {
+      const present = Object.fromEntries(Object.entries(rec).filter(([, value]) => value !== undefined));
+      return { ...present, ...clearedByRestore(colKey, remoteById.get(`${colKey}/${rec.id}`)?.data?.(), present) };
+    };
 
     interface QueuedOp {
       type: 'set' | 'delete';
@@ -876,7 +885,6 @@ async function runFirestoreRestore(
     for (const col of collectionsToSync) {
       const snap = remoteSnaps.get(col.key)!;
       const targetIdSet = new Set(col.records.map((r) => String(r.id)));
-      const remoteById = new Map(snap.docs.map((d) => [d.id, d]));
 
       // Delete orphaned documents (documents in Firestore that are absent in backup)
       for (const remoteDoc of snap.docs) {
@@ -892,16 +900,11 @@ async function runFirestoreRestore(
       // Upsert restored documents
       for (const rec of col.records) {
         if (rec && rec.id) {
-          const present = Object.fromEntries(Object.entries(rec).filter(([, value]) => value !== undefined));
-          const cleanData: Record<string, any> = {
-            ...present,
-            ...clearedByRestore(col.key, remoteById.get(String(rec.id))?.data?.(), present),
-          };
           operations.push({
             type: 'set',
             colKey: col.key,
             docId: String(rec.id),
-            data: cleanData,
+            data: restoredData(col.key, rec),
           });
         }
       }
@@ -934,8 +937,21 @@ async function runFirestoreRestore(
     for (let i = 0; i < operations.length; i += BATCH_SIZE) {
       const chunk = operations.slice(i, i + BATCH_SIZE);
       const batch = writeBatch(firestore);
+      // Do segundo lote em diante houve espera: o registro vai como está agora, para uma edição ou
+      // exclusão feita nesse meio tempo não ser desfeita pelo que foi lido no começo.
+      const latest = new Map<string, any>();
+      if (i > 0) {
+        for (const col of collectionsOf(getDatabase())) {
+          for (const rec of col.records) if (rec?.id) latest.set(`${col.key}/${rec.id}`, rec);
+        }
+      }
 
-      for (const op of chunk) {
+      for (const queued of chunk) {
+        const current = latest.get(`${queued.colKey}/${queued.docId}`);
+        const op: QueuedOp =
+          i === 0 || queued.colKey === 'settings' ? queued
+          : current ? { ...queued, type: 'set', data: restoredData(queued.colKey, current) }
+          : { ...queued, type: 'delete' };
         const docRef = doc(firestore, op.colKey, op.docId);
         if (op.type === 'delete') {
           batch.delete(docRef);

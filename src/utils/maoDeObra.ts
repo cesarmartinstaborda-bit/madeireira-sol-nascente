@@ -1,5 +1,6 @@
 import { AppSettings, MaoDeObraLaborRate, MaoDeObraSettings, MaoDeObraTicketRecord, ProdutoRecord } from '../types';
 import { formatBRL, normalizeIsoDate, normalizeIsoTimestamp, roundCents, timestampToLocalDate } from './formatters';
+import { recordDate } from './recordDate';
 
 /** Mão de obra: R$ 100/t até 16/11/2026 e R$ 110/t a partir de 17/11/2026. */
 export const DEFAULT_LABOR_RATES: MaoDeObraLaborRate[] = [
@@ -121,7 +122,7 @@ export function computeTicketPricing(input: {
   return pricingOk({ pricePerTon: roundCents(laborPerTon + toraPerTon), laborPerTon, toraPerTon, priceManual: false });
 }
 
-/** Normaliza lançamentos salvos por qualquer versão; descarta registros sem id, data ou toneladas válidas. */
+/** Normaliza lançamentos salvos por qualquer versão; descarta registros sem id ou toneladas válidas. */
 export function sanitizeMaoDeObraTickets(raw: unknown): MaoDeObraTicketRecord[] {
   if (!Array.isArray(raw)) return [];
   const out: MaoDeObraTicketRecord[] = [];
@@ -133,10 +134,11 @@ export function sanitizeMaoDeObraTickets(raw: unknown): MaoDeObraTicketRecord[] 
     const status = r.status === 'PAID' ? 'PAID' : 'PENDING';
     const isTora = r.isTora === true;
     const toraPerTon = isTora ? Math.min(toNullableNumber(r.toraPerTon) ?? 0, pricePerTon) : 0;
-    const createdAt = normalizeIsoTimestamp(r.createdAt || r.date);
+    const date = recordDate(r);
+    const createdAt = normalizeIsoTimestamp(r.createdAt || date);
     out.push({
       id: r.id.trim(),
-      date: normalizeIsoDate(r.date),
+      date,
       ticket: normalizeTicket(r.ticket),
       weightKg: toNullableNumber(r.weightKg),
       quantityTons,

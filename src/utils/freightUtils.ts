@@ -69,9 +69,20 @@ const isNameAndPlateText = (text: string, driver: MotoristaRecord) => {
   return Boolean(rest) && plateKey(rest![1]) === plateKey(driver.licensePlate);
 };
 
-/** O único candidato. Texto que serve a mais de um cadastro, mesmo com nome e placa iguais, não aponta ninguém. */
+/** Mesmo nome e mesma placa é a mesma pessoa cadastrada duas vezes. Sem placa não dá para saber. */
+const isSamePerson = (a: MotoristaRecord, b: MotoristaRecord) =>
+  a.id === b.id || (Boolean(plateKey(a.licensePlate)) && plateKey(a.licensePlate) === plateKey(b.licensePlate) && nameKey(a.name) === nameKey(b.name));
+
+/** Entre cadastros repetidos da mesma pessoa, o que responde pela conta: o ativo, de preferência com Pix. */
+const mainRecord = (driver: MotoristaRecord, motoristas: MotoristaRecord[]): MotoristaRecord => {
+  const same = motoristas.filter((m) => isSamePerson(m, driver));
+  const active = same.filter((m) => m.status !== 'INACTIVE');
+  return active.find((m) => m.pixKey) || active[0] || same[0] || driver;
+};
+
+/** O único candidato. Texto que serve a mais de uma pessoa não aponta ninguém. */
 const onlyDriver = (drivers: MotoristaRecord[]): MotoristaRecord | undefined =>
-  drivers.length === 1 ? drivers[0] : undefined;
+  drivers.length > 0 && drivers.every((m) => isSamePerson(m, drivers[0])) ? mainRecord(drivers[0], drivers) : undefined;
 
 /**
  * Vínculo seguro pelo que está escrito no registro: placa igual, "Nome / Placa" exato ou
@@ -274,7 +285,8 @@ export function getFreightGroupsByDriver(
     ? allRecords.filter((r) => r.freightStatus === statusFilter)
     : allRecords;
 
-  // Motorista cadastrado agrupa sempre pelo id: dois homônimos são duas contas.
+  // Motorista cadastrado agrupa sempre pelo id (o principal, se foi cadastrado duas vezes): dois
+  // homônimos são duas contas.
   // Sem cadastro, records that display under the same label must land in the same
   // account, even when only some of them still carry a usable driverId. A Carga left
   // pointing at a deleted Motorista keeps that orphan id while a Venda for the
@@ -291,14 +303,15 @@ export function getFreightGroupsByDriver(
 
   records.forEach((rec) => {
     const text = nameKey(rec.driverKey);
-    const groupKey = rec.matchedDriver?.id || orphanIdByText.get(text) || text;
+    const driver = rec.matchedDriver && mainRecord(rec.matchedDriver, database.Motoristas || []);
+    const groupKey = driver?.id || orphanIdByText.get(text) || text;
 
     if (!groupMap.has(groupKey)) {
       groupMap.set(groupKey, {
         groupKey,
         driverId: rec.driverId,
         driverKey: rec.driverKey,
-        motoristaObj: rec.matchedDriver,
+        motoristaObj: driver,
         totalTons: 0,
         totalFreightCost: 0,
         pendingFreightCost: 0,

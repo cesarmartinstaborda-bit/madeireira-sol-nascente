@@ -244,6 +244,13 @@ describe('produto da carga', () => {
     expect(onSave.mock.calls[0][0]).toMatchObject({ productId: 'p1', product: 'Pinus', valuePerTon: 77.777, totalValue: 777.77 });
   });
 
+  it('outro produto com o mesmo preço não herda o total gravado do anterior', () => {
+    const { onSave } = open(carga({ valuePerTon: 90, totalValue: 1600 }), { produtos: doisProdutos });
+    type(product(), 'p2');
+    submit();
+    expect(onSave.mock.calls[0][0]).toMatchObject({ productId: 'p2', valuePerTon: 90, totalValue: 900 });
+  });
+
   it('a lista mostra o preço em reais', () => {
     open(carga(), { produtos: doisProdutos });
     expect([...product().options].map((o) => o.text.replace(/\s/g, ' '))).toEqual(['Eucalipto, R$ 90,00/ton', 'Cedro, R$ 80,00/ton', 'Pinus (inativo), R$ 1.250,50/ton']);

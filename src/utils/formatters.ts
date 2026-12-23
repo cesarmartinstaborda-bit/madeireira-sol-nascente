@@ -65,11 +65,11 @@ export function typedOrStored(text: string, stored: number | null | undefined): 
   return typed === parseBRLCurrency(formatBRLCurrencyInput(stored)) ? Number(stored) : typed;
 }
 
-/** Total gravado enquanto quantidade e preço são os do registro; se um deles mudou, quantidade x preço em centavos. */
+/** Total gravado enquanto produto, quantidade e preço são os do registro; se um deles mudou, quantidade x preço em centavos. */
 export function totalOrStored(
   quantity: number,
   price: number,
-  stored?: { quantity: number; price: number; total: number } | null
+  stored?: { quantity: number; price: number; total: number } | null | false
 ): number {
   const unchanged = stored && Number(stored.quantity) === quantity && Number(stored.price) === price && Number(stored.total) > 0;
   return unchanged ? Number(stored.total) : roundCents(quantity * price);

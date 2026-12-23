@@ -228,6 +228,13 @@ describe('valores gravados', () => {
     expect(t.onUpdateVenda.mock.calls[0][0]).toMatchObject({ productId: 'p1', product: 'Refil antigo', unitPrice: 77.777, totalValue: 777.77 });
   });
 
+  it('outro produto com o mesmo preço não herda o total gravado do anterior', () => {
+    const t = setup(venda({ unitPrice: 20, quantity: 10, totalValue: 777 }));
+    t.produto('p2');
+    t.save();
+    expect(t.onUpdateVenda.mock.calls[0][0]).toMatchObject({ productId: 'p2', unitPrice: 20, totalValue: 200 });
+  });
+
   it('na tela: o produto inativo da venda continua na lista, o preço sai em reais e a prévia é em centavos', () => {
     const inativo = [{ ...produtos[0], name: 'Refil ', referencePrice: 1250.5, status: 'INACTIVE' }, produtos[1]];
     render(<GestaoClientesDashboard {...({ clientes, vendas: [venda()], produtos: inativo, motoristas } as any)} />);

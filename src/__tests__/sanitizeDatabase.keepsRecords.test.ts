@@ -50,6 +50,17 @@ describe('lançamento sem data não depende do dia em que o banco é lido', () =
     }
   });
 
+  it('vale também para vendas e lançamentos de mão de obra', () => {
+    const venda = { id: 'v', product: 'P', quantity: 1, unitPrice: 9, totalValue: 9, clientName: 'K' };
+    const ticket = { id: 't', quantityTons: 3, pricePerTon: 10, totalValue: 30 };
+    for (const day of ['2026-11-30', '2026-12-01']) {
+      for (const [over, expected] of [[{}, '2000-01-01'], [{ createdAt: '2026-03-04T12:00:00Z' }, '2026-03-04']] as const) {
+        expect(readOn(day, () => sanitizeDatabase({ Vendas: [{ ...venda, ...over }] }).Vendas)).toBe(expected);
+        expect(readOn(day, () => sanitizeDatabase({ MaoDeObra_Tickets: [{ ...ticket, ...over }] }).MaoDeObra_Tickets!)).toBe(expected);
+      }
+    }
+  });
+
   it('data em formato brasileiro ou com hora continua sendo aproveitada', () => {
     expect(withDeposito({ date: '21/08/2026' })[0].date).toBe('2026-08-21');
     expect(withCarga({ date: '2026-08-21T10:00:00Z' })[0].date).toBe('2026-08-21');
