@@ -1,7 +1,7 @@
 import { KlabinDatabase } from '../types';
 import { sanitizeDatabase } from './storage/sanitizeDatabase';
 import { withBackupMarker } from './backup/backupFile';
-import { clearPendingFirestoreRestore } from './firestorePendingOps';
+import { cancelRestoreOfEmptyDatabase, clearPendingFirestoreRestore } from './firestorePendingOps';
 import { formatDate, timestampToLocalDate, todayIsoDate } from './formatters';
 export { sanitizeDatabase } from './storage/sanitizeDatabase';
 
@@ -181,12 +181,12 @@ export function getDatabaseLoadIssue(): string | null {
 }
 
 /**
- * Banco local ilegível: guarda o conteúdo original, volta para o backup automático mais recente
+ * Banco local ilegível (ou sumido, `raw` nulo, com cópias automáticas ainda guardadas): guarda o conteúdo original, volta para o backup automático mais recente
  * e, sem backup, abre vazio. Os dados de demonstração nunca entram no lugar de dados reais.
  */
-function recoverUnreadableDatabase(raw: string): KlabinDatabase {
+function recoverUnreadableDatabase(raw: string | null): KlabinDatabase {
   try {
-    localStorage.setItem(CORRUPTED_KEY, raw);
+    if (raw) localStorage.setItem(CORRUPTED_KEY, raw);
   } catch (error) {
     console.error('Failed to keep a copy of the unreadable database:', error);
   }
@@ -207,6 +207,7 @@ export function loadDatabase(): KlabinDatabase {
   try {
     raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
+      if (getAutoBackups()[0]?.data) return recoverUnreadableDatabase(raw);
       // Instalação nova abre vazia, só com as configurações padrão. Uma restauração pendente que
       // tenha sobrado sem o banco local apagaria a nuvem com este estado vazio.
       clearPendingFirestoreRestore();
@@ -216,7 +217,9 @@ export function loadDatabase(): KlabinDatabase {
     }
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Conteúdo inesperado no banco local.');
-    return sanitizeDatabase(parsed);
+    const loaded = sanitizeDatabase(parsed);
+    cancelRestoreOfEmptyDatabase(loaded);
+    return loaded;
   } catch (error) {
     console.error('Failed to load database from localStorage:', error);
     return raw ? recoverUnreadableDatabase(raw) : sanitizeDatabase({});

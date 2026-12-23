@@ -16,16 +16,23 @@ import { mergeUnconfirmedCollection } from '../utils/firebaseSyncReconcile';
  * Owns the application database state: local persistence and real-time Firestore sync.
  *
  * - `database`: current sanitized state, seeded from localStorage.
- * - `setDatabase`: raw setter, for callers that persist/sync on their own.
+ * - `setDatabase`: raw setter, for callers that persist/sync on their own. Also used by cloud snapshots.
  * - `mutateDatabase`: applies a user mutation, sanitizing and auto-backing up the result.
  */
 export function useKlabinDatabase() {
-  const [database, setDatabase] = useState<KlabinDatabase>(() => loadDatabase());
+  const [database, setDatabaseState] = useState<KlabinDatabase>(() => loadDatabase());
   const [loadIssue, setLoadIssue] = useState<string | null>(() => getDatabaseLoadIssue());
   const [saveFailed, setSaveFailed] = useState(false);
 
   const databaseRef = useRef(database);
-  databaseRef.current = database;
+
+  // Todo mundo grava por aqui: o ref muda junto com o estado, sem esperar a renderização. Uma ação do
+  // usuário logo depois de um snapshot da nuvem parte dele, em vez de sobrescrevê-lo com o estado anterior.
+  const setDatabase = (update: KlabinDatabase | ((prev: KlabinDatabase) => KlabinDatabase)) => {
+    const next = typeof update === 'function' ? update(databaseRef.current) : update;
+    databaseRef.current = next;
+    setDatabaseState(next);
+  };
 
   // Persist locally whenever state changes (without triggering auto-backup on mount/reload/snapshots)
   useEffect(() => {
@@ -43,7 +50,6 @@ export function useKlabinDatabase() {
     // React is free to defer a setState updater, which previously made those
     // handlers occasionally skip their cloud write.
     const next = sanitizeDatabase(updater(databaseRef.current));
-    databaseRef.current = next;
     setDatabase(next);
     setTimeout(() => createAutoBackup(next), 0);
     return next;
@@ -129,10 +135,7 @@ export function useKlabinDatabase() {
   }, []);
 
   /** Troca o banco inteiro (restauração) com o ref já atualizado para quem ler em seguida. */
-  const replaceDatabase = (next: KlabinDatabase) => {
-    databaseRef.current = next;
-    setDatabase(next);
-  };
+  const replaceDatabase = (next: KlabinDatabase) => setDatabase(next);
   /** Estado atual, inclusive mudanças ainda não renderizadas nem gravadas no localStorage. */
   const getLatestDatabase = () => databaseRef.current;
 

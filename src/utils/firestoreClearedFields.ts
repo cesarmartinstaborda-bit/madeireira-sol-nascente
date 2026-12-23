@@ -66,7 +66,7 @@ export function clearedByRestore(
   );
 }
 
-const COMPANY_FIELDS = ['cnpj', 'city', 'state'];
+export const COMPANY_FIELDS = ['cnpj', 'city', 'state'];
 
 /** Mesmo caso nos dados da empresa: marca CNPJ, cidade ou UF que existiam e foram apagados. */
 export function withClearedCompanyFields(updated: AppSettings, previous: AppSettings | undefined): AppSettings {

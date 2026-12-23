@@ -25,6 +25,7 @@ import { sortByDateDescending } from './dateSorting';
 import { isSnapshotConfirmed } from './firebaseSyncReconcile';
 import {
   acknowledgeFirestoreSettings,
+  cancelRestoreOfEmptyDatabase,
   clearAllPendingFirestoreDeletes,
   clearPendingFirestoreDelete,
   clearPendingFirestoreRestore,
@@ -790,6 +791,12 @@ export async function restoreFirestoreAuthoritatively(
   // pending with its scope. Only this run may clear the mark when the server confirms.
   const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   markPendingFirestoreRestore(scope, runId);
+  // Com a marca gravada, a restauração leva as configurações do banco local: as que esperavam na fila
+  // ficam superadas e não podem ir de carona no envio de uma mudança feita depois dela.
+  const supersededSettings = readPendingFirestoreSettings();
+  if (supersededSettings && hasPendingFirestoreRestore()) {
+    acknowledgeFirestoreSettings(supersededSettings, scope ? scope.settingsFields : ['appSettings']);
+  }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return { success: false, offline: true };
   }
@@ -805,7 +812,8 @@ export async function restoreFirestoreAuthoritatively(
 let firestoreRestoreQueue: Promise<unknown> = Promise.resolve();
 
 /** Retries, on login, a restore that the cloud has not confirmed yet, with its saved scope. */
-export function retryPendingFirestoreRestore(getDatabase: () => KlabinDatabase) {
+export async function retryPendingFirestoreRestore(getDatabase: () => KlabinDatabase): Promise<{ success: boolean; error?: any; offline?: boolean }> {
+  if (cancelRestoreOfEmptyDatabase(getDatabase())) return { success: true };
   return restoreFirestoreAuthoritatively(getDatabase, readPendingFirestoreRestore().scope);
 }
 
@@ -815,8 +823,19 @@ async function runFirestoreRestore(
   scope: FirestoreRestoreScope | undefined,
   runId: string
 ): Promise<{ success: boolean; error?: any }> {
-  const database = getDatabase();
   const inScope = (collectionKey: string) => !scope || scope.collections.includes(collectionKey);
+  setFirestoreSyncSuspended(true);
+
+  try {
+  // Orphans are read from the server only: the local cache may be incomplete, and offline this
+  // fails at once instead of queueing writes computed from stale data.
+  const remoteSnaps = new Map<string, Awaited<ReturnType<typeof getDocsFromServer>>>();
+  for (const key of FIRESTORE_COLLECTION_KEYS.filter(inScope)) {
+    remoteSnaps.set(key, await getDocsFromServer(collection(firestore, key)));
+  }
+  // Lido só depois da espera acima: daqui até o primeiro commit nada mais espera, então uma mudança
+  // feita durante a leitura entra na restauração em vez de ser sobrescrita por ela.
+  const database = getDatabase();
   // Operations already queued are part of `database` and are written by this restore;
   // only those may be dropped on success. Newer ones made meanwhile stay queued, and so
   // do queued operations of collections outside the scope, which this restore never writes.
@@ -833,9 +852,6 @@ async function runFirestoreRestore(
   const settingsPendingAtStart = readPendingFirestoreSettings();
   let writtenSettingsFields: string[] | undefined;
 
-  setFirestoreSyncSuspended(true);
-
-  try {
     const collectionsToSync = ([
       { key: 'cargas', records: database.Cargas || [] },
       { key: 'depositos', records: database.Depositos_Klabin || [] },
@@ -856,11 +872,9 @@ async function runFirestoreRestore(
 
     const operations: QueuedOp[] = [];
 
-    // 1. Process the entity collections in scope. Orphans are read from the server only:
-    // the local cache may be incomplete, and offline this fails at once instead of
-    // queueing writes computed from stale data.
+    // 1. Process the entity collections in scope.
     for (const col of collectionsToSync) {
-      const snap = await getDocsFromServer(collection(firestore, col.key));
+      const snap = remoteSnaps.get(col.key)!;
       const targetIdSet = new Set(col.records.map((r) => String(r.id)));
       const remoteById = new Map(snap.docs.map((d) => [d.id, d]));
 
@@ -893,13 +907,13 @@ async function runFirestoreRestore(
       }
     }
 
-    // 2. Process Settings (global doc)
+    // 2. Process Settings (global doc), no primeiro lote: uma mudança feita entre dois lotes sai depois dele.
     const cleanSettings: Record<string, any> = {};
     if (database.appSettings !== undefined) cleanSettings.appSettings = database.appSettings;
     if (database.customLogo !== undefined || scope) cleanSettings.customLogo = database.customLogo || null;
     const settingsData = stripUndefinedDeep(cleanSettings);
     if (!scope) {
-      operations.push({ type: 'set', colKey: 'settings', docId: 'global', data: settingsData });
+      operations.unshift({ type: 'set', colKey: 'settings', docId: 'global', data: settingsData });
       // Sem escopo: autoritativo só para as chaves de topo realmente escritas (appSettings e/ou
       // customLogo, o que estiver definido). Por chave, não pelo objeto inteiro, para uma mudança
       // pendente só de customLogo chegada durante a restauração não travar o ack do appSettings
@@ -909,7 +923,7 @@ async function runFirestoreRestore(
       // mergeFields replaces exactly these paths and leaves every other remote field alone.
       const mergeFields = scope.settingsFields.filter((path) => readFieldPath(settingsData, path) !== undefined);
       if (mergeFields.length > 0) {
-        operations.push({ type: 'set', colKey: 'settings', docId: 'global', data: settingsData, mergeFields });
+        operations.unshift({ type: 'set', colKey: 'settings', docId: 'global', data: settingsData, mergeFields });
       }
       writtenSettingsFields = mergeFields; // com escopo: só esses campos saem da fila pendente
     }

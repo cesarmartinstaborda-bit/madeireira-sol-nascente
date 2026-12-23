@@ -62,8 +62,14 @@ function num(v, fallback = 0) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+// Mesmo arredondamento do app: `toPrecision` desfaz o resíduo binário antes de arredondar.
 function round2(v) {
-  return Math.round((v + Number.EPSILON) * 100) / 100;
+  return Math.round(parseFloat((v * 100).toPrecision(12))) / 100 || 0;
+}
+
+/** Quantidade × valor como o app grava quando falta o total no lançamento. */
+function product2(quantity, unitValue) {
+  return Number((quantity * unitValue).toFixed(2));
 }
 
 function fmtBRL(v) {
@@ -154,12 +160,16 @@ function normalizeYesFlag(v) {
 
 // freightPayable em Vendas é tratado de forma DIFERENTE em getFreightRecords:
 // só conta frete se for explicitamente 'YES' ou true (undefined NÃO conta).
+// Venda cancelada não tem frete.
 function isVendaFreightPayable(v) {
+  if (v.status === 'CANCELLED') return false;
   return v.freightPayable === 'YES' || v.freightPayable === true;
 }
 
-// freightPayable em Cargas: qualquer coisa que não seja 'NO'/false conta.
+// freightPayable em Cargas: qualquer coisa que não seja 'NO'/false conta, menos as cargas do
+// antigo Pro Cabos, que nunca geraram frete.
 function isCargaFreightPayable(c) {
+  if (c.proCabos === true || c.proCabos === 'YES' || c.proCabos === 'SIM') return false;
   return c.freightPayable !== 'NO' && c.freightPayable !== false;
 }
 
@@ -224,7 +234,7 @@ function auditDatabase(raw) {
 
     const quantityTons = num(c.quantityTons);
     const valuePerTon = num(c.valuePerTon);
-    const expectedTotalValue = round2(quantityTons * valuePerTon);
+    const expectedTotalValue = product2(quantityTons, valuePerTon);
     const storedTotalValue = c.totalValue !== undefined && c.totalValue !== null ? num(c.totalValue, NaN) : NaN;
 
     // Regra do app: só recalcula totalValue se o valor gravado for inválido/<=0;
@@ -262,7 +272,7 @@ function auditDatabase(raw) {
     // Freight: mesma lógica de "confia se veio preenchido" de sanitizeDatabase.
     const freightPayable = isCargaFreightPayable(c);
     const storedFreightCost = c.freightCost !== undefined && c.freightCost !== null ? num(c.freightCost, NaN) : NaN;
-    const expectedFreightCost = freightPayable ? round2(quantityTons * freightRate) : 0;
+    const expectedFreightCost = freightPayable ? product2(quantityTons, freightRate) : 0;
     if (Number.isFinite(storedFreightCost) && diverges(storedFreightCost, expectedFreightCost)) {
       findings.freightMismatches.push({
         collection: 'Cargas',
