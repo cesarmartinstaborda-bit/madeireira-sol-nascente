@@ -7,6 +7,7 @@ import { useAttachmentCounts } from '../hooks/useAttachmentCounts';
 import { AttachmentHandlersContext } from '../hooks/AttachmentHandlersContext';
 import { CargaAttachmentsModal } from './CargaAttachmentsModal';
 import { sortByDateDescending } from '../utils/dateSorting';
+import { dateSearchFields, matchesSearch } from '../utils/searchText';
 
 interface TableCargasProps {
   records: CargaRecord[];
@@ -38,27 +39,31 @@ export const TableCargas: React.FC<TableCargasProps> = ({
   const attachmentCounts = useAttachmentCounts();
   const attachmentHandlers = useContext(AttachmentHandlersContext);
   const [attachmentsOf, setAttachmentsOf] = useState<CargaRecord | null>(null);
+
+  const linkedDriver = (r: CargaRecord) => {
+    const id = r.driverId || r.motoristaId;
+    return id ? motoristas.find((m) => m.id === id) : undefined;
+  };
+
   const filteredRecords = sortByDateDescending(records.filter((r) => {
-    if (!searchTerm) return true;
-    const term = searchTerm.toLowerCase();
-    return (
-      r.date?.toLowerCase().includes(term) ||
-      r.invoiceNumber?.toLowerCase().includes(term) ||
-      r.supplier?.toLowerCase().includes(term) ||
-      r.product?.toLowerCase().includes(term) ||
-      r.driverPlate?.toLowerCase().includes(term) ||
-      r.notes?.toLowerCase().includes(term)
-    );
+    // A linha mostra o motorista do cadastro, que pode diferir do texto gravado na carga.
+    const driver = linkedDriver(r);
+    return matchesSearch(searchTerm, [
+      ...dateSearchFields(r.date),
+      r.invoiceNumber,
+      r.supplier || 'Klabin',
+      r.product,
+      r.driverPlate,
+      r.licensePlate,
+      driver?.name,
+      driver?.licensePlate,
+      r.notes,
+    ]);
   }), (record) => record.date);
 
   const isLocked = (dateStr?: string) => {
     if (!dateStr || dateStr.length < 7 || !Array.isArray(lockedMonths)) return false;
     return lockedMonths.includes(dateStr.slice(0, 7));
-  };
-
-  const driverName = (r: CargaRecord) => {
-    const id = r.driverId || r.motoristaId;
-    return id ? motoristas.find((m) => m.id === id)?.name : undefined;
   };
 
   return (
@@ -84,7 +89,7 @@ export const TableCargas: React.FC<TableCargasProps> = ({
             {filteredRecords.length === 0 ? (
               <tr>
                 <td colSpan={10} className="cell-empty">
-                  Nenhuma carga encontrada.
+                  {searchTerm.trim() ? 'Nenhuma carga encontrada para esta pesquisa.' : 'Nenhuma carga encontrada.'}
                 </td>
               </tr>
             ) : (
@@ -92,7 +97,7 @@ export const TableCargas: React.FC<TableCargasProps> = ({
                 const locked = isLocked(r.date);
                 const isDeducted = isDeductedFromBalance(r);
                 const hasFreight = r.freightPayable !== 'NO' && (r.freightPayable as any) !== false;
-                const name = driverName(r);
+                const name = linkedDriver(r)?.name;
                 const rawPlate = r.driverPlate || r.licensePlate;
                 // driverPlate guarda "Nome / Placa" (antigos: "Nome - Placa"). Com o nome na
                 // 1ª linha, a 2ª mostra só a placa: licensePlate ou o texto sem o nome.

@@ -442,7 +442,7 @@ export async function syncFirestoreSettings(settings: {
 }
 
 /**
- * Checks if a database contains only the default initial demo data
+ * Checks if a database is empty or contains only the demo data shipped by older versions
  */
 export function isDemoDatabase(database: KlabinDatabase): boolean {
   if (!database) return true;

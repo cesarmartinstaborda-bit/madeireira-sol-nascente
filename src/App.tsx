@@ -233,7 +233,10 @@ export default function App() {
   // owns the target collection. Only Cargas/Depositos_Klabin are reachable today.
   const handleSaveRecord = (savedRecord: any): boolean => {
     if (activeTable === 'Dashboard') return false;
-    return handleSaveCargaOrDeposito(modalTableType, savedRecord);
+    const saved = handleSaveCargaOrDeposito(modalTableType, savedRecord);
+    // Lançamento novo tem de aparecer na lista: escondido pela busca, pareceria não salvo.
+    if (saved && !recordToEdit) setSearchTerm('');
+    return saved;
   };
 
   // MOTORISTAS HANDLERS
@@ -410,7 +413,10 @@ export default function App() {
               depositosRecords={openDepositos}
               searchTerm={searchTerm}
               activeSubTab={klabinSubTab}
-              onSubTabChange={setKlabinSubTab}
+              onSubTabChange={(tab) => {
+                if (tab !== klabinSubTab) setSearchTerm('');
+                setKlabinSubTab(tab);
+              }}
               onEditCarga={(record) => handleEditRecord(record, 'Cargas')}
               onDeleteCarga={handleDeleteCarga}
               onAddCarga={() => handleAddRecord('Cargas')}

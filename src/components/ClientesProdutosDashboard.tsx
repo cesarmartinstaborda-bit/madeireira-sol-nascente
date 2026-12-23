@@ -61,7 +61,11 @@ export const ClientesProdutosDashboard: React.FC<ClientesProdutosDashboardProps>
   const tabButton = (tab: MainTab, label: string) => (
     <button
       type="button"
-      onClick={() => setMainTab(tab)}
+      onClick={() => {
+        // Vendas tem busca própria: a de Produtos não pode ficar guardada e filtrar na volta.
+        if (tab !== mainTab) onSearchChange?.('');
+        setMainTab(tab);
+      }}
       className={`segmented-item${mainTab === tab ? ' segmented-item-active' : ''}`}
     >
       {label}
