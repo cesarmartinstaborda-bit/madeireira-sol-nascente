@@ -35,7 +35,8 @@ export function generateDriverPendingPdf({
 
   // As mesmas linhas, na mesma ordem, do bloco de fretes pendentes da tela.
   const groups = getFreightGroupsByDriver({ Cargas: cargas, Vendas: vendas, Motoristas: motoristas, appSettings }, undefined, 'PENDING');
-  const pendingFreights = findFreightGroup(groups, driver.driverKey || driver.id || driverPlate || driverName)?.records || [];
+  // O id vem primeiro: homônimos sem placa têm o mesmo texto.
+  const pendingFreights = findFreightGroup(groups, driver.id || driver.driverKey || driverPlate || driverName)?.records || [];
 
   if (pendingFreights.length === 0) {
     return false; // Indicating no pending freights

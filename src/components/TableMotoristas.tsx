@@ -233,9 +233,8 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
         </div>
       ) : (
         groups.map((group) => {
-          // Id de quem está no cadastro ou, sem cadastro, o texto do grupo.
-          // Os dois apontam para este bloco inteiro (findFreightGroup).
-          const driverIdentifier = group.motoristaObj?.id || group.driverKey;
+          // Aponta para este bloco inteiro e só para ele (findFreightGroup).
+          const driverIdentifier = group.groupKey;
           const contact = [
             group.motoristaObj?.phone,
             group.motoristaObj?.pixKey ? `Pix: ${group.motoristaObj.pixKey}` : '',
@@ -260,7 +259,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
                       onClick={() => {
                         const success = generateDriverPendingPdf({
                           driver: {
-                            id: group.driverId,
+                            id: group.groupKey,
                             name: group.motoristaObj?.name || group.driverKey,
                             licensePlate: group.motoristaObj?.licensePlate,
                             driverKey: group.driverKey,

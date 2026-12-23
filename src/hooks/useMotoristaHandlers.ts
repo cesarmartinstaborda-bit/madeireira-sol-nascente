@@ -1,6 +1,6 @@
 import { CargaRecord, KlabinDatabase, MotoristaRecord, VendaRecord } from '../types';
 import { upsertFirestoreRecord, deleteFirestoreRecord } from '../utils/firebaseSync';
-import { findDuplicate, plateKey } from '../utils/entryChecks';
+import { findDuplicate, nameKey, plateKey } from '../utils/entryChecks';
 import { normalizeSearchText } from '../utils/searchText';
 
 interface UseMotoristaHandlersParams {
@@ -28,11 +28,24 @@ export function useMotoristaHandlers({
   mutateDatabase,
   showToast,
 }: UseMotoristaHandlersParams) {
-  /** Avisa e devolve `false` quando a placa já é de outro motorista. O mesmo nome é permitido. */
+  /**
+   * Avisa e devolve `false` quando a placa já é de outro motorista, ou quando o nome é igual ao de
+   * outro e nenhum dos dois tem placa (não daria para saber de quem é o frete).
+   */
   const validateMotorista = (motorista: MotoristaRecord): boolean => {
-    // Quem já tem placas repetidas ainda pode editar os outros campos: só uma placa nova é conferida.
+    // Quem já está repetido ainda pode editar os outros campos: só nome ou placa novos são conferidos.
     const saved = (database.Motoristas || []).find((m) => m.id === motorista.id);
-    if (saved && plateKey(saved.licensePlate) === plateKey(motorista.licensePlate)) return true;
+    const samePlate = saved && plateKey(saved.licensePlate) === plateKey(motorista.licensePlate);
+    if (!plateKey(motorista.licensePlate) && !(samePlate && nameKey(saved.name) === nameKey(motorista.name))) {
+      const withoutPlate = (database.Motoristas || []).filter((m) => !plateKey(m.licensePlate));
+      const namesake = findDuplicate(withoutPlate, motorista.name, (m) => m.name, motorista.id);
+      if (namesake) {
+        const inactive = namesake.status === 'INACTIVE' ? ', que está inativo' : '';
+        showToast(`Já existe o motorista "${namesake.name}" sem placa${inactive}. Informe a placa ou um nome que diferencie os dois.`);
+        return false;
+      }
+    }
+    if (samePlate) return true;
     const duplicate = findDuplicate(database.Motoristas, motorista.licensePlate, (m) => m.licensePlate, motorista.id, plateKey);
     if (!duplicate) return true;
     showToast(

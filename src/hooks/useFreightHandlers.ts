@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { KlabinDatabase, CargaRecord, VendaRecord } from '../types';
 import { upsertFirestoreRecord } from '../utils/firebaseSync';
-import { findFreightGroup, getFreightGroupsByDriver } from '../utils/freightUtils';
+import { findFreightGroup, freightCostOrRate, getFreightGroupsByDriver, getFreightRate } from '../utils/freightUtils';
+import { roundCents } from '../utils/formatters';
 
 interface UseFreightHandlersParams {
   database: KlabinDatabase;
@@ -29,6 +30,11 @@ export function useFreightHandlers({
   const databaseRef = useRef(database);
   databaseRef.current = database;
 
+  // Quitar grava o valor mostrado na tela: sem isso, um registro antigo sem valor
+  // mudaria de preço depois de pago quando a tarifa mudasse.
+  const paidCost = (stored: unknown, tons: unknown) =>
+    roundCents(freightCostOrRate(stored, Number(tons) || 0, getFreightRate(databaseRef.current)));
+
   // Os registros vêm do mesmo agrupamento que a tela desenha, calculado sobre o estado
   // mais recente: a ação atinge exatamente as linhas do bloco. Meses trancados ficam de fora.
   const collectDriverFreights = (driverKeyOrId: string, status: 'PENDING' | 'PAID') => {
@@ -50,12 +56,14 @@ export function useFreightHandlers({
 
     const updatedCargasToSync = cargas.map((carga): CargaRecord => ({
       ...carga,
+      freightCost: paidCost(carga.freightCost, carga.quantityTons),
       freightStatus: 'PAID',
       freightPaidAt: paidAt,
       transactionKey: transactionKey || carga.transactionKey,
     }));
     const updatedVendasToSync = vendas.map((venda): VendaRecord => ({
       ...venda,
+      freightCost: paidCost(venda.freightCost, venda.quantity),
       freightStatus: 'PAID',
       freightPaidAt: paidAt,
       transactionKey: transactionKey || venda.transactionKey,
@@ -138,6 +146,7 @@ export function useFreightHandlers({
       const newStatus = carga.freightStatus === 'PAID' ? 'PENDING' : 'PAID';
       const updatedSingleCarga: CargaRecord = {
         ...carga,
+        ...(newStatus === 'PAID' && { freightCost: paidCost(carga.freightCost, carga.quantityTons) }),
         freightStatus: newStatus,
         freightPaidAt: newStatus === 'PAID' ? new Date().toISOString() : undefined,
         transactionKey: newStatus === 'PAID' ? (transactionKey || carga.transactionKey) : undefined,
@@ -160,6 +169,7 @@ export function useFreightHandlers({
       const newStatus = venda.freightStatus === 'PAID' ? 'PENDING' : 'PAID';
       const updatedSingleVenda: VendaRecord = {
         ...venda,
+        ...(newStatus === 'PAID' && { freightCost: paidCost(venda.freightCost, venda.quantity) }),
         freightStatus: newStatus,
         freightPaidAt: newStatus === 'PAID' ? new Date().toISOString() : undefined,
         transactionKey: newStatus === 'PAID' ? (transactionKey || venda.transactionKey) : undefined,

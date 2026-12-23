@@ -4,7 +4,7 @@ import React from 'react';
 import { TableMotoristas } from '../components/TableMotoristas';
 import { TopBarProvider, TopBarTarget } from '../components/shell/TopBar';
 import { useFreightHandlers } from '../hooks/useFreightHandlers';
-import { findMatchedDriver, getFreightGroupsByDriver } from '../utils/freightUtils';
+import { findMatchedDriver, getFreightGroupsByDriver, getPaidFreightTotal, getPendingFreightTotal } from '../utils/freightUtils';
 import { sanitizeDatabase } from '../utils/storage';
 
 const firebase = vi.hoisted(() => ({ upsert: vi.fn() }));
@@ -16,6 +16,9 @@ afterEach(cleanup);
 const jose = { id: 'm1', name: 'José', licensePlate: 'AAA-1111', status: 'ACTIVE' };
 const joseCarlos = { id: 'm2', name: 'José Carlos', licensePlate: 'BBB-2222', status: 'ACTIVE' };
 const joseHomonimo = { id: 'm3', name: 'José', licensePlate: 'CCC-3333', status: 'ACTIVE' };
+
+const betoA = { id: 'a', name: 'Beto', licensePlate: '', pixKey: 'pix-A', status: 'ACTIVE' };
+const betoB = { ...betoA, id: 'b', pixKey: 'pix-B' };
 
 const carga = (id: string, extra: Record<string, unknown> = {}) => ({
   id, date: '2026-08-10', product: 'Pinus', quantityTons: 10, valuePerTon: 100, totalValue: 1000,
@@ -124,6 +127,54 @@ describe('quitar e reverter por motorista atingem só o grupo da tela', () => {
     expect(h.state.db.Cargas[0]).toMatchObject(limpo);
     expect(h.state.db.Vendas[0]).toMatchObject(limpo);
     expect(h.state.db.Cargas[1]).toMatchObject(pago);
+  });
+});
+
+describe('homônimos sem placa e texto sem acento', () => {
+  it('registro com id agrupa pelo id; texto que serve aos dois não vai para nenhum', () => {
+    const db = sanitizeDatabase({
+      Motoristas: [betoA, betoB],
+      Cargas: [carga('c1', { driverId: 'a' }), carga('c2', { driverId: 'b' }), carga('c3', { driverPlate: 'Beto' }), carga('c4', { driverPlate: 'Beto /' })],
+    });
+    expect(db.Cargas.map((c) => c.driverId)).toEqual(['a', 'b', undefined, undefined]);
+    const grupos = getFreightGroupsByDriver(db).map((g) => g.records.map((r) => r.id));
+    expect(grupos.sort()).toEqual([['c1'], ['c2'], ['c3'], ['c4']]);
+    const h = handlers(db);
+    act(() => h.result.current.handlePayFreightForDriver('b'));
+    expect(h.comStatus('PAID')).toEqual(['c2']);
+  });
+
+  it('"jose carlos" digitado sem acento cai na conta do José Carlos', () => {
+    const db = banco({ Cargas: [carga('c1', { driverId: 'm2' }), carga('c2', { driverPlate: ' jose  carlos' }), carga('c3', { driverPlate: 'JOSE CARLOS / bbb2222' })] });
+    expect(getFreightGroupsByDriver(db).map((g) => g.records.map((r) => r.id))).toEqual([['c1', 'c2', 'c3']]);
+  });
+
+  it('avulsos sem cadastro com o mesmo nome ficam juntos, com ou sem acento', () => {
+    const db = banco({ Cargas: [carga('c1', { driverPlate: 'Mário' }), carga('c2', { driverPlate: 'MARIO ' }), carga('c3', { driverPlate: 'Maria' })] });
+    const h = handlers(db);
+    act(() => h.result.current.handlePayFreightForDriver('Mário'));
+    expect(h.comStatus('PAID')).toEqual(['c1', 'c2']);
+  });
+});
+
+describe('valor do frete ao quitar', () => {
+  const semValor = venda('v1', { driverId: 'm1', quantity: 10.123, freightCost: undefined });
+  const total = (db: any, tarifa: number) => getPaidFreightTotal({ ...db, appSettings: { freightRatePerTon: tarifa } });
+
+  it.each([
+    ['pelo motorista', (h: any) => h.handlePayFreightForDriver('m1')],
+    ['um a um', (h: any) => h.handleToggleSingleFreight('VENDA', 'v1')],
+  ])('quitar %s grava o valor mostrado, que não muda mais com a tarifa', (_nome, quitar) => {
+    const h = handlers(banco({ Vendas: [semValor], appSettings: { freightRatePerTon: 15 } }));
+    act(() => quitar(h.result.current));
+    expect(h.state.db.Vendas[0]).toMatchObject({ freightStatus: 'PAID', freightCost: 151.85 });
+    expect(firebase.upsert).toHaveBeenCalledWith('vendas', expect.objectContaining({ freightCost: 151.85 }));
+    expect(total(h.state.db, 20)).toBe(151.85);
+  });
+
+  it('o total é a soma das linhas em centavos', () => {
+    const db = banco({ Vendas: ['v1', 'v2', 'v3', 'v4'].map((id) => ({ ...semValor, id })), appSettings: { freightRatePerTon: 15 } });
+    expect(getPendingFreightTotal(db)).toBeCloseTo(4 * 151.85, 8);
   });
 });
 
@@ -245,6 +296,21 @@ describe('Gestão de Motoristas: confirmação e busca', () => {
     clicar('Quitar Fretes Pendentes');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(on.onPayFreight).toHaveBeenCalledWith('m1');
+  });
+
+  it('homônimos sem placa: cada bloco quita, reverte e confirma só o seu', () => {
+    const on = tela({
+      motoristas: [betoA, betoB],
+      cargas: [carga('c1', { driverId: 'a', date: '2026-08-12' }), carga('c2', { driverId: 'b', freightCost: 900 }), carga('c3', { driverPlate: 'Beto', date: '2026-08-01', freightCost: 7 })],
+    });
+    expect(screen.getByText('Pix: pix-A')).toBeTruthy();
+    expect(screen.getByText('Pix: pix-B')).toBeTruthy();
+    const quitar = screen.getAllByRole('button', { name: 'Quitar Fretes Pendentes' });
+    expect(quitar).toHaveLength(3);
+    fireEvent.click(quitar[1]);
+    expect(screen.getByRole('dialog').textContent!.replace(/\s/g, ' ')).toContain('1 frete de Beto / , total de R$ 900,00');
+    clicar('Quitar fretes');
+    expect(on.onPayFreight).toHaveBeenCalledExactlyOnceWith('b');
   });
 
   it('marcar um frete como pago é direto; reverter um pago confirma', () => {

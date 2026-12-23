@@ -117,6 +117,22 @@ describe('cadastros repetidos', () => {
     expect(result.current.database.Motoristas!.map((m) => m.licensePlate)).toEqual(['ABC-1234', 'XYZ-9999']);
   });
 
+  it('mesmo nome sem placa nos dois é recusado; com placa ou nome que diferencie, passa', () => {
+    const { result } = setup({ Motoristas: [motorista('m1', 'Zé Beto', ''), motorista('m2', 'Ana', '')] });
+    expect(run(() => result.current.handleAddMotorista(motorista('m3', 'ze  beto', 'SEM PLACA')))).toBe(false);
+    expect(toast).toHaveBeenLastCalledWith(expect.stringContaining('Informe a placa ou um nome que diferencie'));
+    expect(run(() => result.current.handleUpdateMotorista(motorista('m2', 'Zé Beto', '')))).toBe(false);
+    expect(cloud.upsert).not.toHaveBeenCalled();
+    expect(run(() => result.current.handleAddMotorista(motorista('m3', 'Zé Beto', 'ABC-1234')))).toBe(true);
+    expect(run(() => result.current.handleAddMotorista(motorista('m4', 'Zé Beto Filho', '')))).toBe(true);
+  });
+
+  it('homônimos sem placa já cadastrados continuam editáveis', () => {
+    const { result } = setup({ Motoristas: [motorista('m1', 'Beto', ''), motorista('m2', 'Beto', '')] });
+    expect(run(() => result.current.handleUpdateMotorista(motorista('m2', 'Beto', '', { pixKey: 'x' })))).toBe(true);
+    expect(run(() => result.current.handleUpdateMotorista(motorista('m2', 'Beto', 'ABC-1234')))).toBe(true);
+  });
+
   it('dois motoristas "SEM PLACA" são aceitos', () => {
     const { result } = setup({ Motoristas: [motorista('m1', 'João', 'SEM PLACA')] });
     expect(run(() => result.current.handleAddMotorista(motorista('m2', 'Pedro', 'SEM PLACA')))).toBe(true);

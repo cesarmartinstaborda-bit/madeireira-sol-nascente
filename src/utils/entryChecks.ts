@@ -35,7 +35,7 @@ export function confirmationMessage(warnings: (string | null | undefined)[]): st
 const compact = (text?: string) => normalizeSearchText(text).replace(/[^a-z0-9]/g, '');
 
 /** Nome sem acento, maiúscula ou espaço repetido. A pontuação conta: "Pinus 1.5" não é "Pinus 15". */
-const nameKey = (text?: string) => normalizeSearchText(text).replace(/\s+/g, ' ');
+export const nameKey = (text?: string) => normalizeSearchText(text).replace(/\s+/g, ' ');
 
 /** "ABC-1234" e "abc1234" são a mesma placa. Sem nenhum número ("SEM PLACA", "S/N", "XXX-0000") não é placa. */
 export const plateKey = (text?: string) => (/[1-9]/.test(text || '') ? compact(text) : '');

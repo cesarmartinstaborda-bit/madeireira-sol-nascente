@@ -45,6 +45,11 @@ export function parseBRLCurrency(value: string | number | null | undefined): num
 }
 
 /** Formats a stored numeric value for editing in a pt-BR currency input. */
+/** Arredonda em centavos sem o ruído do ponto flutuante (1,005 vira 1,01). */
+export function roundCents(value: number): number {
+  return Math.round(parseFloat((value * 100).toPrecision(12))) / 100;
+}
+
 export function formatBRLCurrencyInput(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return '';
   return new Intl.NumberFormat('pt-BR', {
