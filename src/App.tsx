@@ -540,6 +540,7 @@ export default function App() {
         produtos={database.Produtos || []}
         clientes={database.Clientes || []}
         motoristas={database.Motoristas || []}
+        cargas={database.Cargas}
         freightRatePerTon={database.appSettings?.freightRatePerTon || 15}
         defaultDeductFromBalance={database.appSettings?.klabin?.defaultDeductFromBalance ?? true}
         attachmentHandlers={attachmentHandlers}

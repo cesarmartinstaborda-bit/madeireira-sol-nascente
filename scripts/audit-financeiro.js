@@ -102,13 +102,6 @@ function loadRawDatabase(filePath) {
 // lançamentos o APP realmente contabiliza no saldo exibido na tela.
 // ---------------------------------------------------------------------------
 
-const INVALID_INVOICES = new Set(['XXX', '00', '000', '0000', '00000', 'TEST', 'TESTE']);
-const INVALID_SUPPLIERS = new Set(['00', '0', '000', 'TEST', 'TESTE']);
-
-function isAllZeros(s) {
-  return /^0+$/.test(s);
-}
-
 /** Classifica uma Carga bruta: {accepted: bool, reason?: string} */
 function classifyCarga(c) {
   if (!c || typeof c !== 'object') return { accepted: false, reason: 'registro não é um objeto' };
@@ -125,16 +118,6 @@ function classifyCarga(c) {
     return { accepted: false, reason: `valuePerTon inválido (${c.valuePerTon})` };
   }
 
-  const supplierUpper = typeof c.supplier === 'string' ? c.supplier.trim().toUpperCase() : '';
-  const invoiceUpper = typeof c.invoiceNumber === 'string' ? c.invoiceNumber.trim().toUpperCase() : '';
-
-  if (invoiceUpper && (INVALID_INVOICES.has(invoiceUpper) || isAllZeros(invoiceUpper))) {
-    return { accepted: false, reason: `nota fiscal marcada como teste/mock ("${c.invoiceNumber}")` };
-  }
-  if (supplierUpper && (INVALID_SUPPLIERS.has(supplierUpper) || isAllZeros(supplierUpper))) {
-    return { accepted: false, reason: `fornecedor marcado como teste/mock ("${c.supplier}")` };
-  }
-
   return { accepted: true };
 }
 
@@ -145,7 +128,6 @@ function classifyDeposito(d) {
   if (!Number.isFinite(value) || value <= 0) {
     return { accepted: false, reason: `value inválido (${d.value})` };
   }
-  if (!d.date) return { accepted: false, reason: 'data ausente' };
   return { accepted: true };
 }
 
