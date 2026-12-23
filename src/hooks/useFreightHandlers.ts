@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { KlabinDatabase, CargaRecord, VendaRecord } from '../types';
 import { upsertFirestoreRecord } from '../utils/firebaseSync';
+import { findFreightGroup, getFreightGroupsByDriver } from '../utils/freightUtils';
 
 interface UseFreightHandlersParams {
   database: KlabinDatabase;
@@ -28,71 +29,37 @@ export function useFreightHandlers({
   const databaseRef = useRef(database);
   databaseRef.current = database;
 
-  // Resolves which Cargas/Vendas belong to a driver key. Matching by plate/name
-  // is case-insensitive so it stays consistent with freightUtils.findMatchedDriver
-  // (which normalizes to upper-case) — otherwise a header button could target a
-  // group whose records it never matches, and the click would do nothing.
-  const buildDriverMatcher = (driverKeyOrId: string) => {
-    const currentDatabase = databaseRef.current;
-    const matchedMotorista = (currentDatabase.Motoristas || []).find(
-      (m) => m.id === driverKeyOrId || `${m.name} / ${m.licensePlate}` === driverKeyOrId || m.licensePlate === driverKeyOrId
-    );
-    const targetDriverId = matchedMotorista?.id || driverKeyOrId;
-    const targetDriverName = matchedMotorista?.name || driverKeyOrId;
-    const wantedKey = (driverKeyOrId || '').trim().toUpperCase();
-    const wantedPlate = (matchedMotorista?.licensePlate || '').trim().toUpperCase();
-    const wantedName = (matchedMotorista?.name || '').trim().toUpperCase();
-
-    const isRecordMatch = (r: { driverId?: string; motoristaId?: string; driverPlate?: string; licensePlate?: string }) => {
-      if (targetDriverId && (r.driverId === targetDriverId || r.motoristaId === targetDriverId)) return true;
-      const key = (r.driverPlate || r.licensePlate || 'Motorista Não Identificado').trim().toUpperCase();
-      if (key === wantedKey) return true;
-      if (wantedPlate && key.includes(wantedPlate)) return true;
-      if (wantedName && key.includes(wantedName)) return true;
-      return false;
+  // Os registros vêm do mesmo agrupamento que a tela desenha, calculado sobre o estado
+  // mais recente: a ação atinge exatamente as linhas do bloco. Meses trancados ficam de fora.
+  const collectDriverFreights = (driverKeyOrId: string, status: 'PENDING' | 'PAID') => {
+    const group = findFreightGroup(getFreightGroupsByDriver(databaseRef.current, undefined, status), driverKeyOrId);
+    const records = group?.records || [];
+    const open = records.filter((r) => !isDateLocked(r.date));
+    return {
+      targetDriverName: group?.motoristaObj?.name || group?.driverKey || driverKeyOrId,
+      cargas: open.filter((r) => r.type === 'CARGA').map((r) => r.originalRecord as CargaRecord),
+      vendas: open.filter((r) => r.type === 'VENDA').map((r) => r.originalRecord as VendaRecord),
+      skippedLockedCount: records.length - open.length,
     };
-
-    return { targetDriverName, isRecordMatch };
   };
 
   // Pay all pending freights for a given motorista/plate (respecting locked months)
   const handlePayFreightForDriver = (driverKeyOrId: string, transactionKey?: string) => {
-    const updatedCargasToSync: CargaRecord[] = [];
-    const updatedVendasToSync: VendaRecord[] = [];
-    let skippedLockedCount = 0;
-
-    const { targetDriverName, isRecordMatch } = buildDriverMatcher(driverKeyOrId);
+    const { targetDriverName, cargas, vendas, skippedLockedCount } = collectDriverFreights(driverKeyOrId, 'PENDING');
     const paidAt = new Date().toISOString();
 
-    for (const carga of databaseRef.current.Cargas) {
-      if (isRecordMatch(carga) && carga.freightPayable !== 'NO' && (carga.freightPayable as any) !== false && carga.freightStatus !== 'PAID') {
-        if (carga.date && isDateLocked(carga.date)) {
-          skippedLockedCount++;
-          continue;
-        }
-        updatedCargasToSync.push({
-          ...carga,
-          freightStatus: 'PAID',
-          freightPaidAt: paidAt,
-          transactionKey: transactionKey || carga.transactionKey,
-        });
-      }
-    }
-
-    for (const venda of databaseRef.current.Vendas || []) {
-      if (venda.status !== 'CANCELLED' && isRecordMatch(venda) && venda.freightPayable !== 'NO' && (venda.freightPayable as any) !== false && venda.freightStatus !== 'PAID') {
-        if (venda.date && isDateLocked(venda.date)) {
-          skippedLockedCount++;
-          continue;
-        }
-        updatedVendasToSync.push({
-          ...venda,
-          freightStatus: 'PAID',
-          freightPaidAt: paidAt,
-          transactionKey: transactionKey || venda.transactionKey,
-        });
-      }
-    }
+    const updatedCargasToSync = cargas.map((carga): CargaRecord => ({
+      ...carga,
+      freightStatus: 'PAID',
+      freightPaidAt: paidAt,
+      transactionKey: transactionKey || carga.transactionKey,
+    }));
+    const updatedVendasToSync = vendas.map((venda): VendaRecord => ({
+      ...venda,
+      freightStatus: 'PAID',
+      freightPaidAt: paidAt,
+      transactionKey: transactionKey || venda.transactionKey,
+    }));
 
     const paidCount = updatedCargasToSync.length + updatedVendasToSync.length;
     if (paidCount > 0) {
@@ -126,39 +93,11 @@ export function useFreightHandlers({
 
   // Revert all paid freights for a given motorista/plate back to PENDING (respecting locked months)
   const handleRevertFreightForDriver = (driverKeyOrId: string) => {
-    const revertedCargasToSync: CargaRecord[] = [];
-    const revertedVendasToSync: VendaRecord[] = [];
-    let skippedLockedCount = 0;
+    const { targetDriverName, cargas, vendas, skippedLockedCount } = collectDriverFreights(driverKeyOrId, 'PAID');
+    const cleared = { freightStatus: 'PENDING' as const, freightPaidAt: undefined, transactionKey: undefined };
 
-    const { targetDriverName, isRecordMatch } = buildDriverMatcher(driverKeyOrId);
-
-    for (const carga of databaseRef.current.Cargas) {
-      if (isRecordMatch(carga) && carga.freightPayable !== 'NO' && (carga.freightPayable as any) !== false && carga.freightStatus === 'PAID') {
-        if (carga.date && isDateLocked(carga.date)) {
-          skippedLockedCount++;
-          continue;
-        }
-        revertedCargasToSync.push({
-          ...carga,
-          freightStatus: 'PENDING',
-          freightPaidAt: undefined,
-        });
-      }
-    }
-
-    for (const venda of databaseRef.current.Vendas || []) {
-      if (venda.status !== 'CANCELLED' && isRecordMatch(venda) && venda.freightPayable !== 'NO' && (venda.freightPayable as any) !== false && venda.freightStatus === 'PAID') {
-        if (venda.date && isDateLocked(venda.date)) {
-          skippedLockedCount++;
-          continue;
-        }
-        revertedVendasToSync.push({
-          ...venda,
-          freightStatus: 'PENDING',
-          freightPaidAt: undefined,
-        });
-      }
-    }
+    const revertedCargasToSync = cargas.map((carga): CargaRecord => ({ ...carga, ...cleared }));
+    const revertedVendasToSync = vendas.map((venda): VendaRecord => ({ ...venda, ...cleared }));
 
     const revertedCount = revertedCargasToSync.length + revertedVendasToSync.length;
     if (revertedCount > 0) {

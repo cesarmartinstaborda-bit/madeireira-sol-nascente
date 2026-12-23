@@ -118,7 +118,7 @@ describe('Gestão de Motoristas — abas de fretes pendentes x quitados', () => 
     expect(header.textContent).not.toMatch(/Quitado/);
   });
 
-  it('a aba "Fretes Quitados" tem ação "Reverter para Pendente" por linha que chama onToggleSingleFreight', () => {
+  it('a aba "Fretes Quitados" tem ação "Reverter para Pendente" por linha que confirma e chama onToggleSingleFreight', () => {
     const onToggleSingleFreight = vi.fn();
     renderTela({
       cargas: [carga('c2', '2026-07-15', { freightStatus: 'PAID', freightPaidAt: '2026-07-20' })],
@@ -128,9 +128,9 @@ describe('Gestão de Motoristas — abas de fretes pendentes x quitados', () => 
     goToTab('^Quitados');
     const btn = screen.getByRole('button', { name: 'Reverter para pendente' });
     fireEvent.click(btn);
+    fireEvent.click(screen.getByRole('button', { name: 'Reverter frete' }));
     expect(onToggleSingleFreight).toHaveBeenCalledWith('CARGA', 'c2');
 
-    // Na aba de pendentes o rótulo continua "Alternar Status"
     goToTab('^Pendentes$');
     expect(screen.queryByRole('button', { name: 'Reverter para pendente' })).toBeNull();
   });

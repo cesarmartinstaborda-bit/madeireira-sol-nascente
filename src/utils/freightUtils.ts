@@ -1,5 +1,6 @@
 import { CargaRecord, VendaRecord, MotoristaRecord, AppSettings, KlabinDatabase } from '../types';
 import { compareDateValuesDescending, sortByDateDescending } from './dateSorting';
+import { matchesSearch } from './searchText';
 
 export interface UnifiedFreightRecord {
   id: string;
@@ -45,18 +46,66 @@ export function getFreightRate(databaseOrSettings?: { appSettings?: AppSettings 
   return typeof rate === 'number' && !isNaN(rate) && rate > 0 ? rate : 15;
 }
 
+interface DriverReference {
+  driverId?: string;
+  motoristaId?: string;
+  licensePlate?: string;
+  driverPlate?: string;
+}
+
+const textKey = (value?: string) => (value || '').trim().replace(/\s+/g, ' ').toUpperCase();
+/** "abc-1234" e "ABC1234" são a mesma placa. */
+const plateKey = (value?: string) => (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/** Texto exato "Nome / Placa" (ou o antigo "Nome - Placa") deste motorista. */
+const isNameAndPlateText = (text: string, driver: MotoristaRecord) => {
+  const name = textKey(driver.name);
+  if (!name || !text.startsWith(name)) return false;
+  const rest = text.slice(name.length).match(/^ ?[/-](.*)$/);
+  return Boolean(rest) && plateKey(rest![1]) === plateKey(driver.licensePlate);
+};
+
+/** O único candidato; cadastro repetido (mesmo nome e placa) conta como um só. */
+const onlyDriver = (drivers: MotoristaRecord[]): MotoristaRecord | undefined => {
+  const label = (m: MotoristaRecord) => `${textKey(m.name)} / ${plateKey(m.licensePlate)}`;
+  return drivers.every((m) => label(m) === label(drivers[0])) ? drivers[0] : undefined;
+};
+
+/**
+ * Vínculo seguro pelo que está escrito no registro: placa igual, "Nome / Placa" exato ou
+ * nome completo de um único motorista. Na dúvida não vincula, para o frete de um não cair
+ * na conta de outro. Placa vazia nunca casa.
+ */
+export function findDriverByPlateOrName(
+  motoristas: MotoristaRecord[],
+  record: DriverReference
+): MotoristaRecord | undefined {
+  const text = textKey(record.driverPlate);
+  const ownersOf = (plate?: string) =>
+    plateKey(plate) ? motoristas.filter((m) => plateKey(m.licensePlate) === plateKey(plate)) : [];
+
+  const plateOwners = ownersOf(record.licensePlate);
+  if (plateOwners.length > 0) {
+    // Caminhão de mais de um motorista: quem decide é o nome escrito.
+    return onlyDriver(plateOwners)
+      || onlyDriver(plateOwners.filter((m) => textKey(m.name) === text || isNameAndPlateText(text, m)));
+  }
+  if (!text) return undefined;
+
+  const textOwners = ownersOf(text);
+  if (textOwners.length > 0) return onlyDriver(textOwners);
+
+  return motoristas.find((m) => isNameAndPlateText(text, m))
+    || onlyDriver(motoristas.filter((m) => textKey(m.name) === text));
+}
+
 /**
  * Match a record to a registered Motorista prioritizing driverId / motoristaId,
- * then licensePlate, then driverPlate text search.
+ * then plate / exact text, then a whole plate written inside the driverPlate text.
  */
 export function findMatchedDriver(
   motoristas: MotoristaRecord[] = [],
-  record: {
-    driverId?: string;
-    motoristaId?: string;
-    licensePlate?: string;
-    driverPlate?: string;
-  }
+  record: DriverReference
 ): MotoristaRecord | undefined {
   if (!motoristas || motoristas.length === 0) return undefined;
 
@@ -66,28 +115,18 @@ export function findMatchedDriver(
     if (foundById) return foundById;
   }
 
-  const rawPlate = (record.licensePlate || '').trim().toUpperCase();
-  if (rawPlate) {
-    const foundByPlate = motoristas.find((m) => (m.licensePlate || '').trim().toUpperCase() === rawPlate);
-    if (foundByPlate) return foundByPlate;
-  }
+  const found = findDriverByPlateOrName(motoristas, record);
+  if (found) return found;
 
-  const rawDriverPlate = (record.driverPlate || '').trim();
-  if (rawDriverPlate) {
-    const foundByDriverPlateExact = motoristas.find((m) => {
-      const formatted = `${m.name} / ${m.licensePlate}`.trim().toLowerCase();
-      return formatted === rawDriverPlate.toLowerCase() || (m.name || '').trim().toLowerCase() === rawDriverPlate.toLowerCase();
-    });
-    if (foundByDriverPlateExact) return foundByDriverPlateExact;
-
-    const foundByDriverPlatePartial = motoristas.find((m) => {
-      const plate = (m.licensePlate || '').trim().toLowerCase();
-      return plate && rawDriverPlate.toLowerCase().includes(plate);
-    });
-    if (foundByDriverPlatePartial) return foundByDriverPlatePartial;
-  }
-
-  return undefined;
+  // Placa inteira no meio de um texto livre, nunca um pedaço de outra placa. Se o texto
+  // também traz o nome de outro motorista cadastrado, não dá para saber de quem é.
+  const text = textKey(record.driverPlate);
+  const segments = text.split(/ - |\//);
+  const plates = new Set([...segments, ...text.split(/[ /(),;]+/)].map(plateKey).filter(Boolean));
+  const owners = motoristas.filter((m) => plates.has(plateKey(m.licensePlate)));
+  const names = new Set(segments.map(textKey).filter(Boolean));
+  const named = motoristas.filter((m) => names.has(textKey(m.name)));
+  return onlyDriver(named.length > 0 ? owners.filter((m) => named.includes(m)) : owners);
 }
 
 /**
@@ -304,14 +343,27 @@ export function getFreightGroupsByDriver(
 
   if (!searchTerm) return groups;
 
-  const term = searchTerm.toLowerCase();
-  return groups.filter((g) => {
-    return (
-      g.driverKey.toLowerCase().includes(term) ||
-      g.motoristaObj?.name?.toLowerCase().includes(term) ||
-      g.motoristaObj?.licensePlate?.toLowerCase().includes(term) ||
-      g.motoristaObj?.phone?.toLowerCase().includes(term) ||
-      g.motoristaObj?.pixKey?.toLowerCase().includes(term)
-    );
-  });
+  return groups.filter((g) =>
+    matchesSearch(searchTerm, [
+      g.driverKey,
+      g.motoristaObj?.name,
+      g.motoristaObj?.licensePlate,
+      g.motoristaObj?.phone,
+      g.motoristaObj?.pixKey,
+    ])
+  );
+}
+
+/**
+ * Acha, entre os grupos da tela, o que o identificador aponta: id do motorista, texto do
+ * grupo (driverKey) ou placa. É a mesma fonte para mostrar, confirmar e gravar.
+ */
+export function findFreightGroup(groups: DriverFreightGroup[], driverKeyOrId: string): DriverFreightGroup | undefined {
+  const byPlate = groups.filter(
+    (g) => plateKey(driverKeyOrId) && plateKey(g.motoristaObj?.licensePlate) === plateKey(driverKeyOrId)
+  );
+  return groups.find((g) => g.groupKey === driverKeyOrId)
+    || groups.find((g) => g.records.some((r) => r.driverKey === driverKeyOrId))
+    || groups.find((g) => g.records.some((r) => r.driverId === driverKeyOrId))
+    || (byPlate.length === 1 ? byPlate[0] : undefined);
 }

@@ -4,9 +4,10 @@ import { formatCurrency, formatNumber, formatDateBR, isMonthLocked, timestampToL
 import { Edit2, Trash2, AlertCircle, Lock, X } from 'lucide-react';
 import { TopBarSlot } from './shell/TopBar';
 import { Dialog } from './shell/Dialog';
+import { ConfirmModal } from './ConfirmModal';
 import { ScreenHeader } from './shell/ScreenHeader';
 import { generateId } from '../utils/idGenerator';
-import { getFreightGroupsByDriver, getFreightRecords, DriverFreightGroup } from '../utils/freightUtils';
+import { findFreightGroup, getFreightGroupsByDriver, getFreightRecords, DriverFreightGroup, UnifiedFreightRecord } from '../utils/freightUtils';
 import { generateDriverPendingPdf } from '../utils/pdfGenerator';
 import { amountTone } from '../utils/amountColor';
 
@@ -49,6 +50,9 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
   const [showDriverModal, setShowDriverModal] = useState(false);
   const [editingDriver, setEditingDriver] = useState<MotoristaRecord | null>(null);
   const [pdfNotification, setPdfNotification] = useState<string | null>(null);
+  // Ação esperando confirmação: conta inteira de um motorista ou um frete já pago.
+  const [pendingAccount, setPendingAccount] = useState<{ driver: string; mode: 'PENDING' | 'PAID' } | null>(null);
+  const [pendingRevert, setPendingRevert] = useState<{ type: 'CARGA' | 'VENDA'; id: string } | null>(null);
 
   // Form fields for new/edited driver
   const [driverName, setDriverName] = useState('');
@@ -161,6 +165,41 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
     return { grandTotalFreight: pending + paid, grandPendingFreight: pending, grandPaidFreight: paid };
   }, [cargas, vendas, motoristas, freightRatePerTon]);
 
+  // A confirmação lê os grupos atuais, então quantidade e valor são os que serão gravados.
+  const splitLocked = (group?: DriverFreightGroup) => {
+    const open = (group?.records || []).filter((r) => !isMonthLocked(r.date, lockedMonths));
+    return { open, lockedCount: (group?.records.length || 0) - open.length };
+  };
+
+  const runAccountAction = (driver: string, mode: 'PENDING' | 'PAID') =>
+    mode === 'PAID' ? onRevertFreight(driver) : onPayFreight(driver);
+
+  const requestAccountAction = (group: DriverFreightGroup, driver: string, mode: 'PENDING' | 'PAID') => {
+    // Tudo em mês trancado: nada muda, a própria ação avisa o motivo.
+    if (splitLocked(group).open.length === 0) runAccountAction(driver, mode);
+    else setPendingAccount({ driver, mode });
+  };
+
+  const accountGroup = pendingAccount
+    ? findFreightGroup(pendingAccount.mode === 'PAID' ? paidFreightGroups : pendingFreightGroups, pendingAccount.driver)
+    : undefined;
+
+  const accountMessage = () => {
+    const { open, lockedCount } = splitLocked(accountGroup);
+    const total = formatCurrency(open.reduce((acc, r) => acc + r.freightCost, 0));
+    const count = `${open.length} ${open.length === 1 ? 'frete' : 'fretes'}`;
+    const kept = lockedCount === 0 ? '' : lockedCount === 1
+      ? ' 1 frete de mês trancado fica de fora.'
+      : ` ${lockedCount} fretes de meses trancados ficam de fora.`;
+    return pendingAccount?.mode === 'PAID'
+      ? `Reverter ${count} de ${accountGroup?.driverKey}, total de ${total}, para pendente? As datas de pagamento serão perdidas.${kept}`
+      : `Marcar ${count} de ${accountGroup?.driverKey}, total de ${total}, como pago?${kept}`;
+  };
+
+  const recordToRevert: UnifiedFreightRecord | undefined = pendingRevert
+    ? paidFreightGroups.flatMap((g) => g.records).find((r) => r.type === pendingRevert.type && r.id === pendingRevert.id)
+    : undefined;
+
   // Shared rendering for both freight tabs. `mode` only tweaks copy/affordances
   // that don't make sense in the other tab; the account grouping, totals and
   // per-record data all come straight from the status-filtered groups.
@@ -186,10 +225,8 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
         </div>
       ) : (
         groups.map((group) => {
-          // Prefer the id of a driver that is actually in the cadastro. A
-          // record can still carry the id of a deleted Motorista, and paying
-          // by that orphan id would skip the group's other records; the
-          // driverKey text matches all of them.
+          // Id de quem está no cadastro ou, sem cadastro, o texto do grupo.
+          // Os dois apontam para este bloco inteiro (findFreightGroup).
           const driverIdentifier = group.motoristaObj?.id || group.driverKey;
           const contact = [
             group.motoristaObj?.phone,
@@ -239,11 +276,11 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
                   )}
 
                   {mode === 'PENDING' ? (
-                    <button type="button" onClick={() => onPayFreight(driverIdentifier)} className="btn-secondary">
+                    <button type="button" onClick={() => requestAccountAction(group, driverIdentifier, mode)} className="btn-secondary">
                       Quitar Fretes Pendentes
                     </button>
                   ) : (
-                    <button type="button" onClick={() => onRevertFreight(driverIdentifier)} className="btn-secondary">
+                    <button type="button" onClick={() => requestAccountAction(group, driverIdentifier, mode)} className="btn-secondary">
                       Reverter Quitação
                     </button>
                   )}
@@ -296,10 +333,10 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
                             <button
                               type="button"
                               disabled={locked}
-                              onClick={() => onToggleSingleFreight(rec.type, rec.id)}
+                              onClick={() => paid ? setPendingRevert({ type: rec.type, id: rec.id }) : onToggleSingleFreight(rec.type, rec.id)}
                               className="text-action"
                             >
-                              {mode === 'PAID' ? 'Reverter para pendente' : 'Alternar status'}
+                              {mode === 'PAID' ? 'Reverter para pendente' : 'Marcar como pago'}
                             </button>
                           </td>
                         </tr>
@@ -413,6 +450,33 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
           </table>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={splitLocked(accountGroup).open.length > 0}
+        title={pendingAccount?.mode === 'PAID' ? 'Reverter quitação dos fretes?' : 'Quitar fretes pendentes?'}
+        message={accountMessage()}
+        confirmLabel={pendingAccount?.mode === 'PAID' ? 'Reverter quitação' : 'Quitar fretes'}
+        tone={pendingAccount?.mode === 'PAID' ? 'danger' : 'primary'}
+        onClose={() => setPendingAccount(null)}
+        onConfirm={() => {
+          if (pendingAccount) runAccountAction(pendingAccount.driver, pendingAccount.mode);
+          setPendingAccount(null);
+        }}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(recordToRevert)}
+        title="Reverter frete para pendente?"
+        message={recordToRevert
+          ? `${recordToRevert.driverKey}: frete de ${formatDateBR(recordToRevert.date)}, ${formatCurrency(recordToRevert.freightCost)}, volta para pendente e a data de pagamento será perdida.`
+          : ''}
+        confirmLabel="Reverter frete"
+        onClose={() => setPendingRevert(null)}
+        onConfirm={() => {
+          if (recordToRevert) onToggleSingleFreight(recordToRevert.type, recordToRevert.id);
+          setPendingRevert(null);
+        }}
+      />
 
       {showDriverModal && (
         <Dialog
