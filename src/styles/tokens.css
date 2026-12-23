@@ -141,6 +141,8 @@
   --ds-capsule-gap: 8px;
   --ds-search-width: 200px;
   --ds-search-pad-end: 12px;
+  /* Lupa do campo de busca, na cor de --ds-text-secondary (#6e6e73) */
+  --ds-search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236e6e73' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
 
   /*
    * Liquid Glass: material do menu e das cápsulas quando a .app-shell tem
@@ -200,6 +202,20 @@
   /* Larguras de campos estreitos em linhas editáveis (faixa de vigência) */
   --ds-width-field-date: 170px;
   --ds-width-field-rate: 130px;
+}
+
+/* Janela estreita: tabelas mais compactas (ver a coluna Ações fixa em screen.css). */
+@media (max-width: 1279px) {
+  :root {
+    --ds-text-cell: 13px;
+    --ds-text-table-head: 12px;
+    --ds-cell-pad-x: 4px;
+    --ds-cell-pad-edge: 8px;
+    --ds-cell-text-max-sm: 64px;
+    --ds-cell-text-max-driver: 72px;
+    --ds-cell-clamp-min: 64px;
+    --ds-content-right: 16px;
+  }
 }
 
 /* Utilitários Tailwind: bg-page, bg-surface, text-fg-secondary, rounded-pill, shadow-sheet, text-title etc. */
