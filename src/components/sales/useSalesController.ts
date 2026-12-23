@@ -3,6 +3,9 @@ import { AppSettings, ClientRecord, MotoristaRecord, ProdutoRecord, VendaRecord 
 import { formatBRLCurrencyInput, isMonthLocked, parseBRLCurrency, todayIsoDate } from '../../utils/formatters';
 import { groupClientSales } from '../../utils/sales/groupClientSales';
 import { roundCents } from '../../utils/maoDeObra';
+import { confirmationMessage, dateWarning, quantityWarning } from '../../utils/entryChecks';
+import { duplicateClientMessage } from '../../utils/sales/clientDisplayName';
+import { hasPaidFreight, isFreightPayable, resolveSaleDriver, storedFreightCost, suggestedFreight } from '../../utils/sales/saleFreight';
 
 export interface GestaoClientesDashboardProps {
   clientes: ClientRecord[];
@@ -11,8 +14,9 @@ export interface GestaoClientesDashboardProps {
   motoristas?: MotoristaRecord[];
   freightRatePerTon?: number;
   defaultSaleFreightPayable?: boolean;
-  onAddClient: (clientData: Partial<ClientRecord>) => void;
-  onUpdateClient: (client: ClientRecord) => void;
+  /** Devolver `false` (cadastro recusado) mantém o formulário aberto. */
+  onAddClient: (clientData: Partial<ClientRecord>) => boolean | void;
+  onUpdateClient: (client: ClientRecord) => boolean | void;
   onDeleteClient: (clientId: string) => void;
   onAddVenda: (vendaData: Partial<VendaRecord>) => void;
   onUpdateVenda: (venda: VendaRecord) => void;
@@ -81,7 +85,18 @@ export function useSalesController({
   const [vendaFreightPayable, setVendaFreightPayable] = useState<'YES' | 'NO'>('NO');
   const [vendaDriverId, setVendaDriverId] = useState('');
   const [vendaDriverPlate, setVendaDriverPlate] = useState('');
-  const [vendaFreightCost, setVendaFreightCost] = useState('');
+  const [vendaFreightCost, setFreightCostText] = useState('');
+  // O frete acompanha a quantidade só enquanto for o valor sugerido (quantidade x tarifa).
+  const [freightFollowsRate, setFreightFollowsRate] = useState(true);
+  // Aviso "salvar mesmo assim?" aberto sobre o formulário.
+  const [vendaSaveWarning, setVendaSaveWarning] = useState<string | null>(null);
+
+  // Versão mais recente da venda em edição: o frete pode ter sido pago em outro computador com o formulário aberto.
+  const currentVenda = editingVenda ? vendas.find((v) => v.id === editingVenda.id) || editingVenda : null;
+  const vendaFreightPaid = Boolean(currentVenda && hasPaidFreight(currentVenda, freightRatePerTon));
+  const paidDriver = currentVenda && vendaFreightPaid ? resolveSaleDriver(currentVenda, motoristas) : null;
+  // Frete pago sem motorista gravado ainda pode ser identificado.
+  const vendaDriverLocked = Boolean(paidDriver?.plate);
 
   const isLocked = (dateStr?: string) => {
     return isMonthLocked(dateStr, lockedMonths);
@@ -111,30 +126,34 @@ export function useSalesController({
 
   const handleSaveClientModal = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!clientName.trim()) return;
-
-    if (editingClient) {
-      onUpdateClient({
-        ...editingClient,
-        name: clientName.trim(),
-        contact: clientContact.trim(),
-        notes: clientNotes.trim(),
-      });
-    } else {
-      onAddClient({
-        name: clientName.trim(),
-        contact: clientContact.trim(),
-        notes: clientNotes.trim(),
-      });
+    const name = clientName.trim();
+    const error = name ? duplicateClientMessage(clientes, name, editingClient?.id) : 'Informe o nome do cliente.';
+    if (error) {
+      alert(error);
+      return;
     }
-    setShowClientModal(false);
+
+    const clientData = { name, contact: clientContact.trim(), notes: clientNotes.trim() };
+    const accepted = editingClient ? onUpdateClient({ ...editingClient, ...clientData }) : onAddClient(clientData);
+    if (accepted !== false) setShowClientModal(false);
+  };
+
+  const suggestFreight = (quantity: string) => {
+    setFreightCostText(formatBRLCurrencyInput(suggestedFreight(parseFloat(quantity) || 0, freightRatePerTon)));
+    setFreightFollowsRate(true);
+  };
+
+  const setVendaFreightCost = (val: string) => {
+    setFreightCostText(val);
+    setFreightFollowsRate(false);
   };
 
   const openVendaModal = (venda?: VendaRecord) => {
+    setVendaSaveWarning(null);
     if (venda) {
       setEditingVenda(venda);
       setVendaDate(venda.date);
-      setVendaClientId(venda.clientId);
+      setVendaClientId(venda.clientId || '');
       const editProdName = venda.product || '';
       setVendaProduct(editProdName);
 
@@ -150,48 +169,32 @@ export function useSalesController({
       setVendaNotes(venda.notes);
 
       // Frete resolution
-      const hasFreight = venda.freightPayable === 'YES' || (venda.freightPayable as any) === true;
+      const hasFreight = isFreightPayable(venda);
       setVendaFreightPayable(hasFreight ? 'YES' : 'NO');
 
-      const dId = venda.driverId || venda.motoristaId || '';
-      const matchedDriver =
-        motoristas.find((m) => m.id === dId) ||
-        motoristas.find((m) => venda.licensePlate && m.licensePlate === venda.licensePlate) ||
-        motoristas.find((m) => venda.driverPlate && venda.driverPlate.includes(m.licensePlate));
+      const driver = resolveSaleDriver(venda, motoristas);
+      setVendaDriverId(driver.id);
+      setVendaDriverPlate(driver.plate);
 
-      setVendaDriverId(matchedDriver?.id || dId || '');
-      setVendaDriverPlate(venda.driverPlate || (matchedDriver ? `${matchedDriver.name} / ${matchedDriver.licensePlate}` : ''));
-
-      if (venda.freightCost !== undefined && venda.freightCost !== null) {
-        setVendaFreightCost(formatBRLCurrencyInput(venda.freightCost));
-      } else {
-        const qtyNum = parseFloat(q) || 0;
-        setVendaFreightCost(formatBRLCurrencyInput(qtyNum * freightRatePerTon));
-      }
+      const freightCost = storedFreightCost(venda, freightRatePerTon);
+      setFreightCostText(formatBRLCurrencyInput(freightCost));
+      // Frete combinado (diferente da tarifa) não acompanha a quantidade.
+      setFreightFollowsRate(!hasFreight || roundCents(freightCost) === suggestedFreight(Number(venda.quantity) || 0, freightRatePerTon));
     } else {
       setEditingVenda(null);
       setVendaDate(todayIsoDate());
-      setVendaClientId(clientes[0]?.id || '');
-
-      const activeProdutos = produtos.filter((p) => p.status === 'ACTIVE' || !p.status);
-      if (activeProdutos.length > 0) {
-        const first = activeProdutos[0];
-        setVendaProductId(first.id);
-        setVendaProduct(first.name);
-        setVendaUnitPrice(formatBRLCurrencyInput(first.referencePrice));
-      } else {
-        setVendaProductId('');
-        setVendaProduct('');
-        setVendaUnitPrice('');
-      }
+      // Cliente e produto começam em branco para não lançar no nome errado por descuido.
+      setVendaClientId('');
+      setVendaProductId('');
+      setVendaProduct('');
+      setVendaUnitPrice('');
 
       setVendaQuantity('1');
       setVendaNotes('');
-      const shouldPayFreight = Boolean(defaultSaleFreightPayable);
-      setVendaFreightPayable(shouldPayFreight ? 'YES' : 'NO');
+      setVendaFreightPayable(defaultSaleFreightPayable ? 'YES' : 'NO');
       setVendaDriverId('');
       setVendaDriverPlate('');
-      setVendaFreightCost(formatBRLCurrencyInput(shouldPayFreight ? freightRatePerTon : 0));
+      suggestFreight('1');
     }
     setShowVendaModal(true);
   };
@@ -222,16 +225,40 @@ export function useSalesController({
 
   const handleVendaQuantityChange = (val: string) => {
     setVendaQuantity(val);
-    const qty = parseFloat(val) || 0;
-    if (vendaFreightPayable === 'YES') {
-      setVendaFreightCost(formatBRLCurrencyInput(qty * freightRatePerTon));
-    }
+    if (freightFollowsRate && !vendaFreightPaid) suggestFreight(val);
+  };
+
+  const changeFreightPayable = (val: 'YES' | 'NO') => {
+    setVendaFreightPayable(val);
+    // Frete pago ou combinado volta com o mesmo valor; só o sugerido é recalculado.
+    const keepsCost = vendaFreightPaid || (!freightFollowsRate && parseBRLCurrency(vendaFreightCost) > 0);
+    if (val === 'YES' && !keepsCost) suggestFreight(vendaQuantity);
   };
 
   const handleSaveVendaModal = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isLocked(vendaDate) || isLocked(editingVenda?.date)) {
+    saveVenda(false);
+  };
+
+  // As validações rodam de novo ao confirmar: os dados podem ter mudado com o aviso aberto.
+  const handleConfirmVendaWarning = () => {
+    setVendaSaveWarning(null);
+    saveVenda(true);
+  };
+
+  const saveVenda = (warningsAccepted: boolean) => {
+    if (isLocked(vendaDate) || isLocked(currentVenda?.date)) {
       alert('O ciclo mensal deste período está fechado. Reabra o ciclo em Configurações para realizar lançamentos nessa data.');
+      return;
+    }
+    if (!vendaDate) {
+      alert('Informe a data da venda.');
+      return;
+    }
+    // O cliente pode ter sido excluído depois da venda: nesse caso o nome gravado nela é mantido.
+    const selectedClient = clientes.find((c) => c.id === vendaClientId);
+    if (!selectedClient && !editingVenda && clientes.length > 0) {
+      alert('Selecione um cliente.');
       return;
     }
     if (!vendaProduct.trim() && !vendaProductId) {
@@ -251,17 +278,30 @@ export function useSalesController({
     }
 
     // Salvar sem frete uma venda cujo frete já foi quitado faria o pagamento sumir do histórico.
-    const hadPaidFreight =
-      editingVenda?.freightStatus === 'PAID' &&
-      (editingVenda.freightPayable === 'YES' || editingVenda.freightPayable === true) &&
-      Number(editingVenda.freightCost) > 0;
-    if (hadPaidFreight && vendaFreightPayable === 'NO') {
+    if (vendaFreightPaid && vendaFreightPayable === 'NO') {
       alert('O frete desta venda já foi pago ao motorista. Reverta o pagamento do frete antes de salvá-la sem frete.');
       return;
     }
 
-    // O cliente pode ter sido excluído depois da venda: nesse caso o nome gravado nela é mantido.
-    const selectedClient = clientes.find((c) => c.id === vendaClientId);
+    const fCost = vendaFreightPayable === 'YES' ? roundCents(parseBRLCurrency(vendaFreightCost)) : 0;
+    if (vendaFreightPayable === 'YES') {
+      const paidCost = currentVenda && vendaFreightPaid ? roundCents(storedFreightCost(currentVenda, freightRatePerTon)) : fCost;
+      const driverChanged =
+        paidDriver && vendaDriverLocked && (paidDriver.id !== vendaDriverId || paidDriver.plate !== vendaDriverPlate.trim());
+      if (paidCost !== fCost || driverChanged) {
+        alert('O frete desta venda já foi pago. Reverta o pagamento do frete antes de trocar o motorista ou o valor.');
+        return;
+      }
+      if (!(fCost > 0)) {
+        alert('Informe um valor de frete maior que zero ou escolha "Não (sem frete)".');
+        return;
+      }
+      if (!vendaDriverPlate.trim()) {
+        alert('Informe o motorista do frete, cadastrado ou avulso, ou escolha "Não (sem frete)".');
+        return;
+      }
+    }
+
     const cName = selectedClient?.name || editingVenda?.clientName || 'Cliente Direto';
 
     const matchedProduct =
@@ -270,9 +310,27 @@ export function useSalesController({
 
     const matchedDriver =
       motoristas.find((m) => m.id === vendaDriverId) ||
-      motoristas.find((m) => `${m.name} / ${m.licensePlate}` === vendaDriverPlate);
+      motoristas.find((m) => m.licensePlate && `${m.name} / ${m.licensePlate}` === vendaDriverPlate);
 
-    const fCost = vendaFreightPayable === 'YES' ? parseBRLCurrency(vendaFreightCost) || (qty * freightRatePerTon) : 0;
+    const unitOfMeasure = matchedProduct?.unitOfMeasure || editingVenda?.unitOfMeasure || 'ton';
+    // Na edição, só avisa sobre o que foi alterado.
+    const warning = confirmationMessage([
+      qty !== Number(editingVenda?.quantity) ? quantityWarning(qty, unitOfMeasure) : null,
+      vendaDate !== editingVenda?.date ? dateWarning(vendaDate) : null,
+    ]);
+    if (warning && !warningsAccepted) {
+      setVendaSaveWarning(warning);
+      return;
+    }
+
+    const driverId = matchedDriver?.id || vendaDriverId || undefined;
+    let driverFields: Partial<VendaRecord> = { driverId: undefined, motoristaId: undefined, driverPlate: undefined, licensePlate: undefined };
+    if (currentVenda && vendaDriverLocked) {
+      const { driverId, motoristaId, driverPlate, licensePlate } = currentVenda;
+      driverFields = { driverId, motoristaId, driverPlate, licensePlate };
+    } else if (vendaFreightPayable === 'YES') {
+      driverFields = { driverId, motoristaId: driverId, driverPlate: vendaDriverPlate.trim(), licensePlate: matchedDriver?.licensePlate || undefined };
+    }
 
     const vendaPayload: Partial<VendaRecord> = {
       date: vendaDate,
@@ -280,25 +338,22 @@ export function useSalesController({
       clientName: cName,
       product: (vendaProduct || matchedProduct?.name || '').trim(),
       productId: vendaProductId || matchedProduct?.id || undefined,
-      unitOfMeasure: matchedProduct?.unitOfMeasure || 'ton',
+      unitOfMeasure,
       quantity: qty,
       unitPrice: price,
       totalValue: roundCents(qty * price),
       notes: vendaNotes,
       freightPayable: vendaFreightPayable,
-      freightCost: fCost,
-      freightStatus: editingVenda?.freightStatus || 'PENDING',
-      freightPaidAt: editingVenda?.freightPaidAt,
-      transactionKey: editingVenda?.transactionKey,
-      driverId: vendaFreightPayable === 'YES' ? (matchedDriver?.id || vendaDriverId || undefined) : undefined,
-      motoristaId: vendaFreightPayable === 'YES' ? (matchedDriver?.id || vendaDriverId || undefined) : undefined,
-      driverPlate: vendaFreightPayable === 'YES' ? (vendaDriverPlate || (matchedDriver ? `${matchedDriver.name} / ${matchedDriver.licensePlate}` : '')).trim() : undefined,
-      licensePlate: vendaFreightPayable === 'YES' ? (matchedDriver?.licensePlate || undefined) : undefined,
+      freightCost: currentVenda && vendaFreightPaid ? storedFreightCost(currentVenda, freightRatePerTon) : fCost,
+      freightStatus: vendaFreightPaid ? 'PAID' : 'PENDING',
+      freightPaidAt: vendaFreightPaid ? currentVenda?.freightPaidAt : undefined,
+      transactionKey: currentVenda?.transactionKey,
+      ...driverFields,
     };
 
-    if (editingVenda) {
+    if (currentVenda) {
       onUpdateVenda({
-        ...editingVenda,
+        ...currentVenda,
         ...vendaPayload,
       } as VendaRecord);
     } else {
@@ -416,9 +471,13 @@ export function useSalesController({
     vendaUnitPrice,
     setVendaUnitPrice,
     vendaFreightPayable,
-    setVendaFreightPayable,
+    setVendaFreightPayable: changeFreightPayable,
     setVendaFreightCost,
-    freightRatePerTon,
+    vendaFreightPaid,
+    vendaDriverLocked,
+    vendaSaveWarning,
+    setVendaSaveWarning,
+    handleConfirmVendaWarning,
     motoristas,
     vendaDriverId,
     vendaDriverPlate,
