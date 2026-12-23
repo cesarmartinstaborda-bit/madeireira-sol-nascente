@@ -6,6 +6,7 @@ import {
   createBasePdfDocument,
   renderStandardHeader,
   extractCompanyInfo,
+  finalizePdfAndDownload,
   sanitizePdfFilename,
 } from './pdfGenerator';
 import {
@@ -13,14 +14,14 @@ import {
   PDF_LAYOUT,
   brandSeparator,
   drawFittedText,
-  emptyCellMark,
   getBrandTableStyles,
   getPdfFontFamily,
   renderBrandFooter,
 } from './pdfVisualStyle';
 import { sortByDateDescending } from './dateSorting';
 import { calcKlabinBalance } from './klabinBalance';
-import { getPendingFreightTotal, getPaidFreightTotal } from './freightUtils';
+import { getFreightRecords, getPendingFreightTotal, getPaidFreightTotal } from './freightUtils';
+import { filterTicketsByStatus, formatTons, sumMaoDeObra } from './maoDeObra';
 
 const SECTION_TITLE_COLOR = PDF_BRAND.brown;
 const PAGE_MARGIN = PDF_LAYOUT.margin;
@@ -79,7 +80,8 @@ function renderSection(
   title: string,
   head: string[],
   body: (string | number)[][],
-  columnStyles?: Record<number, any>
+  columnStyles?: Record<number, any>,
+  foot?: string[][]
 ): number {
   const family = getPdfFontFamily(doc);
   // Reserve the title plus the table head and a couple of rows, so a heading
@@ -104,27 +106,35 @@ function renderSection(
     startY: y,
     head: [head],
     body,
+    foot,
+    // Totais só no fim da tabela, não em cada página.
+    showFoot: 'lastPage',
     ...getBrandTableStyles(doc, 8.5),
     columnStyles,
+    // columnStyles só vale para o corpo: título e total seguem o alinhamento da coluna.
+    didParseCell: (data) => {
+      const halign = columnStyles?.[data.column.index]?.halign;
+      if (data.section !== 'body' && halign) data.cell.styles.halign = halign;
+    },
   });
 
   return (doc as any).lastAutoTable.finalY + 10;
 }
 
 /**
- * Generates a single consolidated PDF report covering the executive summary
- * (KPIs) and every operational table in the database, organized by section.
- * Returns the PDF as a Blob (for direct Google Drive upload) plus a
- * suggested filename — it does not trigger a local download.
+ * Builds the consolidated report: the executive summary (KPIs) and every
+ * operational table in the database, organized by section. The brand footer is
+ * left to the caller, because finalizePdfAndDownload already draws it.
  */
-export function generateConsolidatedReportPdf(database: KlabinDatabase): {
-  blob: Blob;
+function buildConsolidatedReport(database: KlabinDatabase): {
+  doc: jsPDF;
   filename: string;
+  companyName: string;
 } {
   const companyInfo = extractCompanyInfo(database.appSettings, database.customLogo);
   const doc = createBasePdfDocument();
   const family = getPdfFontFamily(doc);
-  const emptyMark = emptyCellMark(doc);
+  const emptyMark = '-';
   const pageWidth = doc.internal.pageSize.getWidth();
 
   let y = renderStandardHeader(doc, 'RELATÓRIO CONSOLIDADO DO SISTEMA', companyInfo);
@@ -138,6 +148,7 @@ export function generateConsolidatedReportPdf(database: KlabinDatabase): {
   const clientes = database.Clientes || [];
   const vendas = database.Vendas || [];
   const produtos = database.Produtos || [];
+  const maoDeObra = database.MaoDeObra_Tickets || [];
 
   // Every dated section is listed newest first, matching the on-screen tables.
   // Catalogues without a business date fall back to their registration date,
@@ -145,6 +156,7 @@ export function generateConsolidatedReportPdf(database: KlabinDatabase): {
   const cargasOrdenadas = sortByDateDescending(cargas, (carga) => carga.date);
   const depositosOrdenados = sortByDateDescending(depositos, (d) => d.date);
   const vendasOrdenadas = sortByDateDescending(vendas, (venda) => venda.date, (venda) => venda.createdAt);
+  const maoDeObraOrdenada = sortByDateDescending(maoDeObra, (t) => t.date, (t) => t.createdAt);
   const clientesOrdenados = sortByDateDescending(clientes, (cliente) => cliente.createdAt);
   const produtosOrdenados = sortByDateDescending(produtos, (produto) => produto.createdAt);
   const motoristasOrdenados = [...motoristas].sort((a, b) =>
@@ -207,6 +219,7 @@ export function generateConsolidatedReportPdf(database: KlabinDatabase): {
       `${motoristas.length} motoristas`,
       `${clientes.length} clientes`,
       `${vendas.length} vendas`,
+      `${maoDeObra.length} tickets de mão de obra`,
       `${produtos.length} produtos`,
     ].join(sep),
     PAGE_MARGIN,
@@ -218,20 +231,28 @@ export function generateConsolidatedReportPdf(database: KlabinDatabase): {
   // ==========================================================================
   // TABELAS OPERACIONAIS
   // ==========================================================================
+  // Só entram aqui as cargas que têm frete; o valor é o mesmo da tela de Fretes.
+  const freteDaCarga = new Map(
+    getFreightRecords(database).filter((f) => f.type === 'CARGA').map((f) => [f.id, f])
+  );
   y = renderSection(
     doc,
     y,
     'CARGAS (KLABIN)',
-    ['Data', 'Fornecedor', 'Produto', 'Qtd (Ton)', 'Valor Total', 'Frete'],
-    cargasOrdenadas.map((c) => [
-      formatDate(c.date),
-      c.supplier || emptyMark,
-      c.product || emptyMark,
-      formatNumber(c.quantityTons, 2),
-      formatBRL(c.totalValue),
-      c.freightStatus === 'PAID' ? 'Pago' : c.freightStatus === 'PENDING' ? 'Pendente' : emptyMark,
-    ]),
-    { 3: { halign: 'right' }, 4: { halign: 'right' } }
+    ['Data', 'Fornecedor', 'Produto', 'Qtd (Ton)', 'Valor Total', 'Frete', 'Situação'],
+    cargasOrdenadas.map((c) => {
+      const frete = freteDaCarga.get(c.id);
+      return [
+        formatDate(c.date),
+        c.supplier || emptyMark,
+        c.product || emptyMark,
+        formatNumber(c.quantityTons, 2),
+        formatBRL(c.totalValue),
+        frete ? formatBRL(frete.freightCost) : emptyMark,
+        !frete ? 'Sem frete' : frete.freightStatus === 'PAID' ? 'Pago' : 'Pendente',
+      ];
+    }),
+    { 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { cellWidth: 22 } }
   );
 
   y = renderSection(
@@ -285,6 +306,26 @@ export function generateConsolidatedReportPdf(database: KlabinDatabase): {
     { 4: { halign: 'right' } }
   );
 
+  const totalMaoDeObra = (label: string, filter: 'OPEN' | 'PAID' | 'ALL') => {
+    const totals = sumMaoDeObra(filterTicketsByStatus(maoDeObra, filter));
+    return [label, '', `${formatTons(totals.tons)} t`, formatBRL(totals.total), ''];
+  };
+  y = renderSection(
+    doc,
+    y,
+    'MÃO DE OBRA',
+    ['Data', 'Ticket', 'Toneladas', 'Valor', 'Situação'],
+    maoDeObraOrdenada.map((t) => [
+      formatDate(t.date),
+      t.ticket || emptyMark,
+      `${formatTons(t.quantityTons)} t`,
+      formatBRL(t.totalValue),
+      t.status === 'PAID' ? 'Pago' : 'Em aberto',
+    ]),
+    { 0: { cellWidth: 28 }, 2: { halign: 'right', cellWidth: 34 }, 3: { halign: 'right', cellWidth: 40 }, 4: { cellWidth: 26 } },
+    [totalMaoDeObra('A RECEBER', 'OPEN'), totalMaoDeObra('RECEBIDO', 'PAID'), totalMaoDeObra('TOTAL', 'ALL')]
+  );
+
   y = renderSection(
     doc,
     y,
@@ -300,10 +341,21 @@ export function generateConsolidatedReportPdf(database: KlabinDatabase): {
     { 2: { halign: 'right' }, 3: { halign: 'center', cellWidth: 28 } }
   );
 
-  renderBrandFooter(doc, companyInfo.name);
-
   const todayIso = todayIsoDate();
   const filename = `Relatorio_Consolidado_${sanitizePdfFilename(companyInfo.name)}_${todayIso}.pdf`;
 
+  return { doc, filename, companyName: companyInfo.name };
+}
+
+/** Relatório como Blob, para o envio ao Google Drive; não baixa nada no computador. */
+export function generateConsolidatedReportPdf(database: KlabinDatabase): { blob: Blob; filename: string } {
+  const { doc, filename, companyName } = buildConsolidatedReport(database);
+  renderBrandFooter(doc, companyName);
   return { blob: doc.output('blob'), filename };
+}
+
+/** Relatório baixado no computador, como os demais PDFs. */
+export function downloadConsolidatedReportPdf(database: KlabinDatabase): void {
+  const { doc, filename, companyName } = buildConsolidatedReport(database);
+  finalizePdfAndDownload(doc, filename, companyName);
 }
