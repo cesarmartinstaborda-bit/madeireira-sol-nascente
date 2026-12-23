@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ProdutoRecord } from '../types';
 import { formatBRLCurrencyInput, formatCurrency, parseBRLCurrency } from '../utils/formatters';
+import { matchesSearch } from '../utils/searchText';
 import { Edit2, Trash2 } from 'lucide-react';
 import { TopBarSlot } from './shell/TopBar';
 import { Dialog } from './shell/Dialog';
@@ -8,8 +9,9 @@ import { Dialog } from './shell/Dialog';
 interface TableProdutosProps {
   records: ProdutoRecord[];
   searchTerm: string;
-  onAddRecord: (prodData: Partial<ProdutoRecord>) => void;
-  onUpdateRecord: (prod: ProdutoRecord) => void;
+  /** `false` = recusado: o formulário continua aberto. */
+  onAddRecord: (prodData: Partial<ProdutoRecord>) => boolean | void;
+  onUpdateRecord: (prod: ProdutoRecord) => boolean | void;
   onDeleteRecord: (prodId: string) => void;
   onSearchChange?: (term: string) => void;
 }
@@ -26,13 +28,10 @@ export const TableProdutos: React.FC<TableProdutosProps> = ({
   const [editingProd, setEditingProd] = useState<ProdutoRecord | null>(null);
   const [prodName, setProdName] = useState('');
   const [unitOfMeasure, setUnitOfMeasure] = useState('ton');
-  const [refPrice, setRefPrice] = useState('250');
+  const [refPrice, setRefPrice] = useState('');
   const [status, setStatus] = useState<'ACTIVE' | 'INACTIVE'>('ACTIVE');
 
-  const filtered = records.filter((r) => {
-    if (!searchTerm) return true;
-    return r.name.toLowerCase().includes(searchTerm.toLowerCase());
-  });
+  const filtered = records.filter((r) => matchesSearch(searchTerm, [r.name]));
 
   const openModal = (prod?: ProdutoRecord) => {
     if (prod) {
@@ -45,7 +44,7 @@ export const TableProdutos: React.FC<TableProdutosProps> = ({
       setEditingProd(null);
       setProdName('');
       setUnitOfMeasure('ton');
-      setRefPrice('250');
+      setRefPrice('');
       setStatus('ACTIVE');
     }
     setShowModal(true);
@@ -53,12 +52,20 @@ export const TableProdutos: React.FC<TableProdutosProps> = ({
 
   const handleSaveModal = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!prodName.trim()) return;
+    if (!prodName.trim()) {
+      alert('Informe o nome do produto.');
+      return;
+    }
 
-    const parsedPrice = parseBRLCurrency(refPrice) || 0;
+    const parsedPrice = parseBRLCurrency(refPrice);
+    if (!(parsedPrice > 0)) {
+      alert('Informe um preço de referência maior que zero.');
+      return;
+    }
 
+    let saved: boolean | void;
     if (editingProd) {
-      onUpdateRecord({
+      saved = onUpdateRecord({
         ...editingProd,
         name: prodName.trim(),
         unitOfMeasure: unitOfMeasure.trim() || 'ton',
@@ -66,14 +73,14 @@ export const TableProdutos: React.FC<TableProdutosProps> = ({
         status,
       });
     } else {
-      onAddRecord({
+      saved = onAddRecord({
         name: prodName.trim(),
         unitOfMeasure: unitOfMeasure.trim() || 'ton',
         referencePrice: parsedPrice,
         status,
       });
     }
-    setShowModal(false);
+    if (saved !== false) setShowModal(false);
   };
 
   const modalContent = showModal ? (
@@ -134,6 +141,7 @@ export const TableProdutos: React.FC<TableProdutosProps> = ({
             required
             value={refPrice}
             onChange={(e) => setRefPrice(e.target.value)}
+            placeholder="0,00"
             className="field"
           />
         </div>

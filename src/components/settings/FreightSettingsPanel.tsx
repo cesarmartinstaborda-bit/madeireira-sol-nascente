@@ -1,11 +1,12 @@
 import { SettingFeedback, SettingRow, Switch } from './SettingRow';
-import { formatBRL, parseBRLCurrency } from '../../utils/formatters';
+import { formatBRL } from '../../utils/formatters';
 import type { useSettingsController } from './useSettingsController';
 
 type Props = {
   model: Pick<ReturnType<typeof useSettingsController>,
     'activeTab'
     | 'localFreightRate'
+    | 'savedFreightRate'
     | 'activeDriversCount'
     | 'inactiveDriversCount'
     | 'handleSaveFreight'
@@ -13,6 +14,7 @@ type Props = {
     | 'defaultSaleFreightPayable'
     | 'setDefaultSaleFreightPayable'
     | 'freightFeedback'
+    | 'freightError'
   >;
 };
 
@@ -20,6 +22,7 @@ export function FreightSettingsPanel({ model }: Props) {
   const {
     activeTab,
     localFreightRate,
+    savedFreightRate,
     activeDriversCount,
     inactiveDriversCount,
     handleSaveFreight,
@@ -27,13 +30,14 @@ export function FreightSettingsPanel({ model }: Props) {
     defaultSaleFreightPayable,
     setDefaultSaleFreightPayable,
     freightFeedback,
+    freightError,
   } = model;
   return <>{activeTab === 'FRETES' && (
         <form onSubmit={handleSaveFreight} className="sheet overflow-hidden">
           <h2 className="sheet-heading">Configurações e tarifas de frete</h2>
           <SettingRow label="Tarifa atual">
             <span className="setting-value">
-              {formatBRL(parseBRLCurrency(localFreightRate) || 15)}
+              {formatBRL(savedFreightRate)}
               <span className="text-fg-secondary"> / ton</span>
             </span>
           </SettingRow>
@@ -82,7 +86,7 @@ export function FreightSettingsPanel({ model }: Props) {
           </div>
 
           <div className="setting-footer">
-            <SettingFeedback message={freightFeedback} />
+            <SettingFeedback message={freightError || freightFeedback} error={Boolean(freightError)} />
             <button type="submit" className="btn-primary">
               Salvar alterações
             </button>

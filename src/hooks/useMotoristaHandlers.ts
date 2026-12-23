@@ -1,11 +1,16 @@
-import { KlabinDatabase, MotoristaRecord } from '../types';
+import { CargaRecord, KlabinDatabase, MotoristaRecord, VendaRecord } from '../types';
 import { upsertFirestoreRecord, deleteFirestoreRecord } from '../utils/firebaseSync';
+import { findDuplicate } from '../utils/entryChecks';
+import { normalizeSearchText } from '../utils/searchText';
 
 interface UseMotoristaHandlersParams {
   database: KlabinDatabase;
   mutateDatabase: (updater: (prev: KlabinDatabase) => KlabinDatabase) => void;
   showToast: (msg: string) => void;
 }
+
+/** Nome ou placa sem acento, maiúscula, espaço ou pontuação: "ABC-1234" e "abc1234" são iguais. */
+const compactText = (text?: string) => normalizeSearchText(text).replace(/[^a-z0-9]/g, '');
 
 /**
  * CRUD handlers for the Motoristas registry.
@@ -23,53 +28,62 @@ export function useMotoristaHandlers({
   mutateDatabase,
   showToast,
 }: UseMotoristaHandlersParams) {
-  const handleAddMotorista = (motorista: MotoristaRecord) => {
+  /** Avisa e devolve `false` quando a placa já é de outro motorista. O mesmo nome é permitido. */
+  const validateMotorista = (motorista: MotoristaRecord): boolean => {
+    // Quem já tem placas repetidas ainda pode editar os outros campos: só uma placa nova é conferida.
+    const saved = (database.Motoristas || []).find((m) => m.id === motorista.id);
+    if (saved && compactText(saved.licensePlate) === compactText(motorista.licensePlate)) return true;
+    const duplicate = findDuplicate(database.Motoristas, motorista.licensePlate, (m) => m.licensePlate, motorista.id);
+    if (!duplicate) return true;
+    showToast(
+      duplicate.status === 'INACTIVE'
+        ? `A placa ${duplicate.licensePlate} já é de "${duplicate.name}", que está inativo. Edite esse cadastro para ativar de novo.`
+        : `A placa ${duplicate.licensePlate} já está cadastrada para "${duplicate.name}".`
+    );
+    return false;
+  };
+
+  const handleAddMotorista = (motorista: MotoristaRecord): boolean => {
+    if (!validateMotorista(motorista)) return false;
     mutateDatabase((prev) => ({
       ...prev,
       Motoristas: [...(prev.Motoristas || []), motorista],
     }));
     upsertFirestoreRecord('motoristas', motorista);
     showToast(`Motorista ${motorista.name} cadastrado com sucesso.`);
+    return true;
   };
 
-  const handleUpdateMotorista = (motorista: MotoristaRecord) => {
+  const handleUpdateMotorista = (motorista: MotoristaRecord): boolean => {
+    if (!validateMotorista(motorista)) return false;
     mutateDatabase((prev) => ({
       ...prev,
       Motoristas: (prev.Motoristas || []).map((m) => (m.id === motorista.id ? motorista : m)),
     }));
     upsertFirestoreRecord('motoristas', motorista);
     showToast(`Cadastro do motorista ${motorista.name} atualizado.`);
+    return true;
   };
 
   const handleDeleteDriver = (id: string) => {
     const driver = (database.Motoristas || []).find((m) => m.id === id);
     if (!driver) return;
 
-    // Relational safety check: Check if driver has linked historical data in Cargas or Vendas
-    const driverPlateFormatted = `${driver.name} / ${driver.licensePlate}`;
-    const hasInCargas = (database.Cargas || []).some(
-      (c) =>
-        c.motoristaId === driver.id ||
-        c.driverId === driver.id ||
-        c.driverPlate === driver.id ||
-        (c.driverPlate && c.driverPlate.trim() === driverPlateFormatted) ||
-        (c.licensePlate && c.licensePlate.trim() === driver.licensePlate) ||
-        (c.driverPlate && c.driverPlate.trim() === driver.name) ||
-        (c.driverPlate && c.driverPlate.trim() === driver.licensePlate)
-    );
-
-    const hasInVendas = (database.Vendas || []).some(
-      (v) =>
-        v.motoristaId === driver.id ||
-        v.driverId === driver.id ||
-        v.driverPlate === driver.id ||
-        (v.driverPlate && v.driverPlate.trim() === driverPlateFormatted) ||
-        (v.licensePlate && v.licensePlate.trim() === driver.licensePlate) ||
-        (v.driverPlate && v.driverPlate.trim() === driver.name) ||
-        (v.driverPlate && v.driverPlate.trim() === driver.licensePlate)
-    );
-
-    const hasLinkedRecords = hasInCargas || hasInVendas;
+    // Frete já lançado para o motorista: o cadastro é inativado, nunca apagado.
+    const plate = compactText(driver.licensePlate);
+    const name = compactText(driver.name);
+    const isLinked = (record: CargaRecord | VendaRecord): boolean => {
+      if ([record.motoristaId, record.driverId, record.driverPlate].includes(driver.id)) return true;
+      // Lançamento que já aponta para outro motorista cadastrado é dele, mesmo com nome ou placa iguais.
+      if ((database.Motoristas || []).some((m) => m.id === record.driverId || m.id === record.motoristaId)) return false;
+      const text = record.driverPlate || '';
+      return (
+        (plate !== '' && (compactText(record.licensePlate) === plate || compactText(text).includes(plate))) ||
+        // driverPlate guarda "Nome / Placa" (antigos: "Nome - Placa") ou só o nome.
+        (name !== '' && (compactText(text) === name || compactText(text.split(/ [/-] /)[0]) === name))
+      );
+    };
+    const hasLinkedRecords = (database.Cargas || []).some(isLinked) || (database.Vendas || []).some(isLinked);
 
     if (hasLinkedRecords) {
       // Soft Delete: update status to 'INACTIVE' to preserve relational history
@@ -81,7 +95,7 @@ export function useMotoristaHandlers({
         ),
       }));
       upsertFirestoreRecord('motoristas', inactived);
-      showToast(`Motorista "${driver.name}" possui lançamentos vinculados e foi inativado (Soft Delete).`);
+      showToast(`Motorista "${driver.name}" tem fretes lançados e foi inativado para preservar o histórico.`);
     } else {
       // Hard Delete: remove permanently from database and Firestore
       mutateDatabase((prev) => ({

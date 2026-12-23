@@ -1,5 +1,5 @@
 import { Building2, CalendarDays, Database, HardDrive, Smartphone, Trees, Truck } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppSettings, CompanySettings, CyclesSettings, FreightSettings, KlabinDatabase, KlabinSettings, MotoristaRecord, } from '../../types';
 import { formatBRLCurrencyInput, formatMonthYearBR, maskCNPJ, parseBRLCurrency } from '../../utils/formatters';
 import type { ParsedBackup } from '../../utils/backup/backupFile';
@@ -96,15 +96,15 @@ export function useSettingsController({
   const [klabinFeedback, setKlabinFeedback] = useState<string | null>(null);
 
   // ================= FRETES LOCAL STATE =================
-  const [localFreightRate, setLocalFreightRate] = useState<string>(
-    formatBRLCurrencyInput(appSettings?.freightRatePerTon ?? freightRatePerTon ?? 15)
-  );
+  const savedFreightRate = appSettings?.freightRatePerTon ?? freightRatePerTon;
+  const [localFreightRate, setLocalFreightRate] = useState<string>(formatBRLCurrencyInput(savedFreightRate));
   const [defaultSaleFreightPayable, setDefaultSaleFreightPayable] = useState<boolean>(
     appSettings?.freight?.defaultSaleFreightPayable !== undefined
       ? appSettings.freight.defaultSaleFreightPayable
       : false
   );
   const [freightFeedback, setFreightFeedback] = useState<string | null>(null);
+  const [freightError, setFreightError] = useState<string | null>(null);
 
   // ================= CICLOS LOCAL STATE =================
   const currentDate = new Date();
@@ -253,14 +253,19 @@ export function useSettingsController({
     e.preventDefault();
 
     const parsedRate = parseBRLCurrency(localFreightRate);
-    const validRate = !isNaN(parsedRate) && parsedRate > 0 ? parsedRate : 15;
+    if (!(parsedRate > 0)) {
+      setFreightFeedback(null);
+      setFreightError('Informe um valor de frete por tonelada maior que zero. Nada foi salvo.');
+      return;
+    }
+    setFreightError(null);
 
     const freightData: FreightSettings = {
       defaultSaleFreightPayable,
     };
 
     onUpdateAppSettings({
-      freightRatePerTon: validRate,
+      freightRatePerTon: parsedRate,
       freight: freightData,
     });
 
@@ -337,9 +342,24 @@ export function useSettingsController({
   // OCULTO-GOOGLE-DRIVE: aba "Google Drive" fora da navegação de Configurações.
   const tabs = GOOGLE_DRIVE_UI_VISIBLE ? allTabs : allTabs.filter((tab) => tab.id !== 'GOOGLE_DRIVE');
 
-  // Year options for cycle selector
-  const availableYears = ['2024', '2025', '2026', '2027', '2028', '2029', '2030'];
-
+  // Anos do seletor de ciclos: do primeiro ano com registro até o próximo ano, mais os já trancados e o escolhido.
+  const availableYears = useMemo(() => {
+    const currentYear = new Date().getFullYear();
+    const firstYear = [
+      ...(database?.Cargas || []),
+      ...(database?.Depositos_Klabin || []),
+      ...(database?.Vendas || []),
+      ...(database?.MaoDeObra_Tickets || []),
+    ].reduce((first, record) => {
+      const year = Number(String(record.date || '').slice(0, 4));
+      // Antes de 2000 só pode ser ano digitado errado (ex.: 0026).
+      return year >= 2000 && year < first ? year : first;
+    }, currentYear);
+    const years = new Set((appSettings?.cycles?.lockedMonths || []).map((month) => month.slice(0, 4)));
+    years.add(selectedCycleYear);
+    for (let year = firstYear; year <= currentYear + 1; year++) years.add(String(year));
+    return [...years].sort();
+  }, [database, appSettings, selectedCycleYear]);
 
   return {
     tabs,
@@ -366,13 +386,18 @@ export function useSettingsController({
     setDefaultDeductFromBalance,
     klabinFeedback,
     localFreightRate,
+    savedFreightRate,
     activeDriversCount,
     inactiveDriversCount,
     handleSaveFreight,
-    setLocalFreightRate,
+    setLocalFreightRate: (value: string) => {
+      setLocalFreightRate(value);
+      setFreightError(null);
+    },
     defaultSaleFreightPayable,
     setDefaultSaleFreightPayable,
     freightFeedback,
+    freightError,
     isSelectedCycleLocked,
     selectedCycleMonth,
     setSelectedCycleMonth,
