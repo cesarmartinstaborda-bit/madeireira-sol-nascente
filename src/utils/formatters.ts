@@ -194,6 +194,25 @@ export function formatCNPJ(cnpj: string): string {
   return digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
 }
 
+/** 14 números com os dois dígitos verificadores corretos. */
+export function isValidCNPJ(cnpj: string): boolean {
+  const digits = cnpj.replace(/\D/g, '');
+  if (digits.length !== 14 || /^(\d)\1+$/.test(digits)) return false;
+  const checkDigit = (length: number) => {
+    let sum = 0;
+    // Pesos de 2 a 9, da direita para a esquerda.
+    for (let i = 0; i < length; i++) sum += Number(digits[length - 1 - i]) * ((i % 8) + 2);
+    return sum % 11 < 2 ? 0 : 11 - (sum % 11);
+  };
+  return checkDigit(12) === Number(digits[12]) && checkDigit(13) === Number(digits[13]);
+}
+
+/** "NF 123", sem repetir o prefixo de quem digitou "NF-123"; vazio quando não há nota. */
+export function invoiceLabel(invoiceNumber?: string): string {
+  const text = (invoiceNumber || '').trim();
+  return !text || /^nf/i.test(text) ? text : `NF ${text}`;
+}
+
 export function formatLicensePlate(plate: string): string {
   if (!plate) return '';
   const cleaned = plate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();

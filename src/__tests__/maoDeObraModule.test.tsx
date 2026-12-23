@@ -247,7 +247,7 @@ describe('Janela Novo Lançamento', () => {
     openNew();
     const d = dialog();
     type(d.getByLabelText('Tipo *'), 'TORA');
-    expect(screen.getByRole('alert').textContent).toBe('Defina o produto Tora e o preço dele em Configurações.');
+    expect(screen.getByRole('alert').textContent).toBe('Defina o produto Tora e o preço dele em Mão de Obra → Cadastro.');
     expect((d.getByRole('button', { name: /Salvar lançamento/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 

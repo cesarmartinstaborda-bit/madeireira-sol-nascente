@@ -42,7 +42,7 @@ export function useProdutoHandlers({
       ? undefined
       : findDuplicate(database.Produtos, name, (p) => p.name, prod.id);
     if (duplicate) {
-      showToast(
+      alert(
         duplicate.status === 'INACTIVE'
           ? `O produto "${duplicate.name}" já existe e está inativo. Edite-o para ativar de novo.`
           : `O produto "${duplicate.name}" já está cadastrado.`

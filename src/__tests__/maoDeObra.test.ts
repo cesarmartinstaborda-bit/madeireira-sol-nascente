@@ -64,7 +64,7 @@ describe('preço do lançamento', () => {
   });
 
   it('tora sem produto configurado ou sem preço é bloqueada, nunca R$ 0', () => {
-    const msg = 'Defina o produto Tora e o preço dele em Configurações.';
+    const msg = 'Defina o produto Tora e o preço dele em Mão de Obra → Cadastro.';
     expect(computeTicketPricing({ date: '2026-11-20', isTora: true, settings: {}, produtos: [tora] }).error).toBe(msg);
     expect(computeTicketPricing({ date: '2026-11-20', isTora: true, settings, produtos: [] }).error).toBe(msg);
     expect(computeTicketPricing({ date: '2026-11-20', isTora: true, settings, produtos: [{ ...tora, referencePrice: 0 }] }).error).toBe(msg);

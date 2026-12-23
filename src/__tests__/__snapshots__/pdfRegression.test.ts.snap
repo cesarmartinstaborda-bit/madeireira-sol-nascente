@@ -2,9 +2,9 @@
 
 exports[`preserva os quatro PDFs completos, inclusive layout e paginação 1`] = `
 {
-  "Extrato_Klabin_2026-09-06.pdf": "8ae017db5077c589c6a2334825b352aa98919035f32d3609a98b135f9b72b0a5",
-  "Fretes_Motorista-Teste_2026-09-06.pdf": "1352446ee600be38f71873f02fb3ff26faa36e1357d1de16b60557e6b991a4d7",
-  "Pendencias_Cliente-Teste_2026-09-06.pdf": "48b3741ef9477da264940e92dfebf6eff02f6c9591623c63bd86b806a20a8413",
+  "Extrato_Klabin_2026-09-06.pdf": "5fabb1e6b78a4dd60e4cca752b6fcb3cfd70d3598e3e2a901655e0b892214ef6",
+  "Fretes_Motorista-Teste_2026-09-06.pdf": "c01b581cd1e79fa42d12b07ab736179473637ba5e020b5b9cc6f6935abd1947b",
+  "Pendencias_Cliente-Teste_2026-09-06.pdf": "ddc3a4f182e145938a8827a6ca5db84df6ae9ebcb156530843710c595eafe5b7",
   "Relatorio_Consolidado_Madeireira-Sol-Nascente_2026-09-06.pdf": "9abf466ba5c6fd358e5f16e8532b6a71150dfcda72a0acdf3a5bc070b6b4c03d",
 }
 `;

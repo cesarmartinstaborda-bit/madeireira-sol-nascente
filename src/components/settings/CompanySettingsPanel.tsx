@@ -21,6 +21,7 @@ type Props = {
     | 'setCompanyState'
     | 'BRAZILIAN_UFS'
     | 'companyFeedback'
+    | 'companyError'
   >;
 };
 
@@ -42,6 +43,7 @@ export function CompanySettingsPanel({ model }: Props) {
     setCompanyState,
     BRAZILIAN_UFS,
     companyFeedback,
+    companyError,
   } = model;
   return <>{activeTab === 'EMPRESA' && (
         <div className="sheet overflow-hidden">
@@ -154,7 +156,7 @@ export function CompanySettingsPanel({ model }: Props) {
             </div>
 
             <div className="setting-footer">
-              <SettingFeedback message={companyFeedback} />
+              <SettingFeedback message={companyError || companyFeedback} error={Boolean(companyError)} />
               <button type="submit" className="btn-primary">
                 Salvar alterações
               </button>

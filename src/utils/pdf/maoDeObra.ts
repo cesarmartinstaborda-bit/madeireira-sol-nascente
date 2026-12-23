@@ -2,7 +2,7 @@ import autoTable from 'jspdf-autotable';
 import { AppSettings, MaoDeObraTicketRecord } from '../../types';
 import { formatBRL, formatDate, todayIsoDate } from '../formatters';
 import { buildOpenTicketsReport } from '../maoDeObra';
-import { PDF_BRAND, getBrandTableStyles } from '../pdfVisualStyle';
+import { PDF_BRAND, alignToColumn, getBrandTableStyles } from '../pdfVisualStyle';
 import { createBasePdfDocument, extractCompanyInfo, finalizePdfAndDownload, renderStandardHeader } from './base';
 
 /** PDF só dos lançamentos de mão de obra em aberto. Devolve `false` quando não há nenhum. */
@@ -27,8 +27,10 @@ export function generateMaoDeObraOpenPdf(tickets: MaoDeObraTicketRecord[], appSe
       3: { halign: 'right', cellWidth: 38 },
     },
     didParseCell: (data) => {
+      alignToColumn(data);
       if (data.section === 'foot') {
         data.cell.styles.fontStyle = 'bold';
+        if (data.column.index === 0) data.cell.colSpan = 2;
         if (data.column.index === 3) data.cell.styles.textColor = PDF_BRAND.orangeDark;
       }
     },

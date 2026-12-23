@@ -93,7 +93,8 @@ describe('ordenação por data nos PDFs', () => {
     const body = autoTableCalls[0].body;
     expect(datasDaTabela(0)).toEqual(['2026-08-25', '2026-05-15']);
     expect(body.every((row) => row[1] === 'Carga')).toBe(true);
-    expect(body.map((row) => row[3])).toEqual(['-', '-']); // coluna "Entrada" nunca é preenchida: depósitos ficam de fora da tabela
+    // Sem coluna "Entrada": depósitos ficam de fora da tabela e aparecem só no resumo.
+    expect(autoTableCalls[0].head).toEqual([['Data', 'Movimento', 'Descrição', 'Saída']]);
   });
 
   it('ordena os fretes do motorista mesmo vindo de cargas e vendas separadas', () => {

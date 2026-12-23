@@ -110,7 +110,7 @@ describe('cadastros repetidos', () => {
   it('motorista com a mesma placa é bloqueado, mesmo inativo; o mesmo nome com outra placa é aceito', () => {
     const { result } = setup({ Motoristas: [motorista('m1', 'João', 'ABC-1234', { status: 'INACTIVE' })] });
     expect(run(() => result.current.handleAddMotorista(motorista('m2', 'Pedro', 'abc1234')))).toBe(false);
-    expect(toast).toHaveBeenLastCalledWith(expect.stringContaining('inativo'));
+    expect(alertMock).toHaveBeenLastCalledWith(expect.stringContaining('inativo'));
     expect(result.current.database.Motoristas).toHaveLength(1);
     expect(run(() => result.current.handleAddMotorista(motorista('m3', 'João', 'XYZ-9999')))).toBe(true);
     expect(run(() => result.current.handleUpdateMotorista(motorista('m3', 'João', 'ABC 1234')))).toBe(false);
