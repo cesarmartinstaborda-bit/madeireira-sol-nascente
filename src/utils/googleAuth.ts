@@ -20,21 +20,11 @@ const firebaseConfig = {
   appId: rawConfig.appId || import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-export const GOOGLE_DRIVE_SCOPES = [
-  'https://www.googleapis.com/auth/drive',
-  'https://www.googleapis.com/auth/drive.activity',
-  'https://www.googleapis.com/auth/drive.activity.readonly',
-  'https://www.googleapis.com/auth/drive.appdata',
-  'https://www.googleapis.com/auth/drive.apps.readonly',
-  'https://www.googleapis.com/auth/drive.file',
-  'https://www.googleapis.com/auth/drive.install',
-  'https://www.googleapis.com/auth/drive.meet.readonly',
-  'https://www.googleapis.com/auth/drive.metadata',
-  'https://www.googleapis.com/auth/drive.metadata.readonly',
-  'https://www.googleapis.com/auth/drive.photos.readonly',
-  'https://www.googleapis.com/auth/drive.readonly',
-  'https://www.googleapis.com/auth/drive.scripts',
-];
+// OCULTO-GOOGLE-DRIVE: o login serve só para a sincronização, então não pede acesso ao Drive.
+// Para religar o Drive, inclua aqui e em electron.js (GOOGLE_OAUTH_SCOPES) apenas
+// 'https://www.googleapis.com/auth/drive.file', ou 'https://www.googleapis.com/auth/drive'
+// se for preciso abrir arquivos que o aplicativo não criou.
+export const GOOGLE_DRIVE_SCOPES: string[] = [];
 
 let authInstance: Auth | null = null;
 
