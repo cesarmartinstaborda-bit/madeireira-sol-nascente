@@ -19,7 +19,7 @@ import {
   renderBrandFooter,
 } from './pdfVisualStyle';
 import { sortByDateDescending } from './dateSorting';
-import { calcOpenKlabinBalance } from './klabinBalance';
+import { calcKlabinBalance } from './klabinBalance';
 import { getPendingFreightTotal, getPaidFreightTotal } from './freightUtils';
 
 const SECTION_TITLE_COLOR = PDF_BRAND.brown;
@@ -151,16 +151,8 @@ export function generateConsolidatedReportPdf(database: KlabinDatabase): {
     (a.name || '').localeCompare(b.name || '', 'pt-BR')
   );
 
-  // "SALDO LIVRE KLABIN" (and its breakdown) reflects open competencies only —
-  // same rule as everywhere else in the app. `cargas`/`depositos` above stay
-  // whole-database for the itemized tables and counts further down; only this
-  // KPI figure is scoped to open competencies.
-  const lockedMonths = database.appSettings?.cycles?.lockedMonths || [];
-  const { totalDepositos, totalAbatido, saldo: saldoLivre } = calcOpenKlabinBalance(
-    cargas,
-    depositos,
-    lockedMonths
-  );
+  // Todos os KPIs contam todos os meses, trancados ou não, como as tabelas abaixo.
+  const { totalDepositos, totalAbatido, saldo: saldoLivre } = calcKlabinBalance({ cargas, depositos });
   const totalVolumeTons = cargas.reduce((acc, c) => acc + (Number(c.quantityTons) || 0), 0);
   const totalFretesPending = getPendingFreightTotal(database);
   const totalFretesPaid = getPaidFreightTotal(database);

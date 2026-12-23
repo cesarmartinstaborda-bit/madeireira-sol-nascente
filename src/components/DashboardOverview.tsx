@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { KlabinDatabase, TableType } from '../types';
 import { formatBRL, formatNumber, formatDateBR, todayIsoDate } from '../utils/formatters';
 import { getPendingFreightTotal, getPaidFreightTotal, getTotalFreight } from '../utils/freightUtils';
-import { calcOpenKlabinBalance } from '../utils/klabinBalance';
+import { calcKlabinBalance, sumCargas } from '../utils/klabinBalance';
 import { sortByDateDescending } from '../utils/dateSorting';
 import { amountTone, amountToneClass, type AmountKind } from '../utils/amountColor';
 import { Lock, Unlock } from 'lucide-react';
@@ -24,14 +24,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 }) => {
   const [activeViewMode, setActiveViewMode] = useState<'VISAO_GERAL' | 'FLUXO_CAIXA' | 'RESUMO_VOLUMES'>('VISAO_GERAL');
 
-  // Calculations
+  // Calculations: todos os números do Painel contam todos os meses, trancados ou não.
   const totalVolumeTons = database.Cargas.reduce((acc, c) => acc + (Number(c.quantityTons) || 0), 0);
-  const totalComprasVal = database.Cargas.reduce((acc, c) => acc + (Number(c.totalValue) || 0), 0);
-  const { totalDepositos, totalAbatido, saldo: saldoLiquidoKlabin } = calcOpenKlabinBalance(
-    database.Cargas,
-    database.Depositos_Klabin,
-    lockedMonths
-  );
+  const totalComprasVal = sumCargas(database.Cargas);
+  const { totalDepositos, totalAbatido, saldo: saldoLiquidoKlabin } = calcKlabinBalance({
+    cargas: database.Cargas,
+    depositos: database.Depositos_Klabin,
+  });
 
   // Unified Fretes metrics (Cargas + Vendas com frete a pagar)
   const totalFretesPending = getPendingFreightTotal(database);
@@ -94,7 +93,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         id: c.id,
         date: c.date,
         title: `Carga: ${c.supplier || 'Fornecedor'} (${c.product || 'Madeira'})`,
-        subtitle: `${formatNumber(c.quantityTons, 2)} Ton - NF ${c.invoiceNumber || 'S/N'}`,
+        subtitle: `${formatNumber(c.quantityTons, 2)} Ton${c.invoiceNumber ? ` - NF ${c.invoiceNumber}` : ''}`,
         value: Number(c.totalValue) || 0,
         type: 'CARGA',
       });
@@ -117,7 +116,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         id: v.id,
         date: v.date,
         title: `Venda Direta: ${v.clientName}`,
-        subtitle: `${v.product} (${v.quantity} un/ton)`,
+        subtitle: `${v.product} (${formatNumber(v.quantity, 2)} ${v.unitOfMeasure || 'ton'})`,
         value: Number(v.totalValue) || 0,
         type: 'VENDA',
         createdAt: v.createdAt,
@@ -226,12 +225,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 {cashLine('Fretes pagos', totalFretesPaid)}
               </>
             ))}
-            {cashColumn('Compromissos pendentes', totalFretesPending, (
-              <>
-                {cashLine('Fretes a pagar', totalFretesPending, totalFretesPending > 0, 'devido')}
-                {cashLine('Vendas a receber', totalVendasPendentes, totalVendasPendentes > 0)}
-              </>
-            ), 'devido')}
+            <div className="divide-y divide-divider">
+              {cashColumn('Compromissos pendentes', totalFretesPending,
+                cashLine('Fretes a pagar', totalFretesPending, totalFretesPending > 0, 'devido'),
+                'devido')}
+              {cashColumn('Valores a entrar', totalVendasPendentes,
+                cashLine('Vendas a receber', totalVendasPendentes, totalVendasPendentes > 0))}
+            </div>
           </div>
         </div>
       )}
@@ -277,7 +277,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         <div className="sheet overflow-hidden">
           <h2 className="sheet-heading">Fechamento de competências</h2>
           <p className="px-4 pt-3 pb-2 text-small text-fg-secondary">
-            Bloqueie meses encerrados para proteger lançamentos de cargas e depósitos contra alterações.
+            Tranque meses encerrados para proteger cargas, depósitos, vendas e fretes contra alterações. O saldo do mês, positivo ou negativo, passa para o mês seguinte.
           </p>
           <div className="max-h-60 overflow-y-auto divide-y divide-divider">
             {availableMonths.map((m) => {

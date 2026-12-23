@@ -230,8 +230,9 @@ function auditDatabase(raw) {
     // Regra do app: só recalcula totalValue se o valor gravado for inválido/<=0;
     // caso contrário CONFIA no valor gravado. Reproduzimos essa mesma regra
     // para saber o que o app efetivamente soma...
+    // Cada lançamento entra na soma já arredondado em centavos, como na tela.
     const effectiveTotalValue =
-      Number.isFinite(storedTotalValue) && storedTotalValue > 0 ? storedTotalValue : expectedTotalValue;
+      Number.isFinite(storedTotalValue) && storedTotalValue > 0 ? round2(storedTotalValue) : expectedTotalValue;
 
     // ...mas SEPARADAMENTE avisamos se o valor gravado diverge do que
     // quantityTons × valuePerTon realmente dá (é aqui que erros de digitação
@@ -301,12 +302,12 @@ function auditDatabase(raw) {
       });
       return;
     }
-    const value = num(d.value);
+    const value = round2(num(d.value));
     totalDepositos += value;
     eligibleDepositos.push(d);
   });
 
-  // --- Saldo Klabin (Caixa) ---
+  // --- Saldo Klabin (Caixa): todos os meses, trancados ou não ---
   const saldoLiquidoKlabin = round2(totalDepositos - totalAbatido);
 
   // --- Vendas: elegibilidade + validação de totalValue ---

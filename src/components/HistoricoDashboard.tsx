@@ -3,7 +3,7 @@ import { AppSettings, CargaRecord, DepositoKlabinRecord, MotoristaRecord, Produt
 import { TableCargas } from './TableCargas';
 import { TableDepositos } from './TableDepositos';
 import { formatBRL, formatMonthYearBR } from '../utils/formatters';
-import { calcKlabinBalance } from '../utils/klabinBalance';
+import { calcKlabinBalanceUntilMonth, type KlabinBalance } from '../utils/klabinBalance';
 import { amountTone, amountToneClass } from '../utils/amountColor';
 import { generateKlabinStatementPdf } from '../utils/pdfGenerator';
 import { ArrowLeft } from 'lucide-react';
@@ -11,9 +11,9 @@ import { TopBarSlot } from './shell/TopBar';
 import { ScreenHeader } from './shell/ScreenHeader';
 
 interface HistoricoDashboardProps {
-  /** Cargas already restricted to closed competencies (appSettings.cycles.lockedMonths). */
+  /** Todas as cargas: a tela lista só os meses trancados, mas o acumulado conta também os abertos. */
   cargas: CargaRecord[];
-  /** Depósitos already restricted to closed competencies. */
+  /** Todos os depósitos, pelo mesmo motivo. */
   depositos: DepositoKlabinRecord[];
   lockedMonths: string[];
   produtos?: ProdutoRecord[];
@@ -33,7 +33,8 @@ interface Competency {
   monthKey: string;
   cargas: CargaRecord[];
   depositos: DepositoKlabinRecord[];
-  saldo: number;
+  /** `movimento` é o saldo do mês; `saldo` é o acumulado até o fim dele. */
+  balance: KlabinBalance;
 }
 
 export const HistoricoDashboard: React.FC<HistoricoDashboardProps> = ({
@@ -55,14 +56,14 @@ export const HistoricoDashboard: React.FC<HistoricoDashboardProps> = ({
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
 
   // Grouped strictly by appSettings.cycles.lockedMonths — the single source of truth
-  // for what counts as a closed competency. Every record here already belongs to one.
+  // for what counts as a closed competency.
   const competencies = useMemo<Competency[]>(() => {
     const months = [...(lockedMonths || [])].sort((a, b) => b.localeCompare(a));
     return months.map((monthKey) => {
       const monthCargas = cargas.filter((c) => (c.date || '').slice(0, 7) === monthKey);
       const monthDepositos = depositos.filter((d) => (d.date || '').slice(0, 7) === monthKey);
-      const { saldo } = calcKlabinBalance({ cargas: monthCargas, depositos: monthDepositos });
-      return { monthKey, cargas: monthCargas, depositos: monthDepositos, saldo };
+      const balance = calcKlabinBalanceUntilMonth(cargas, depositos, monthKey);
+      return { monthKey, cargas: monthCargas, depositos: monthDepositos, balance };
     });
   }, [cargas, depositos, lockedMonths]);
 
@@ -72,6 +73,7 @@ export const HistoricoDashboard: React.FC<HistoricoDashboardProps> = ({
     generateKlabinStatementPdf({
       cargas: competency.cargas,
       depositos: competency.depositos,
+      saldoAnterior: competency.balance.saldoAnterior,
       appSettings,
       customLogo,
       periodLabel: formatMonthYearBR(competency.monthKey),
@@ -80,6 +82,7 @@ export const HistoricoDashboard: React.FC<HistoricoDashboardProps> = ({
   };
 
   if (selected) {
+    const { saldoAnterior, movimento, saldo } = selected.balance;
     return (
       <div className="space-y-6">
         <TopBarSlot side="end">
@@ -102,7 +105,11 @@ export const HistoricoDashboard: React.FC<HistoricoDashboardProps> = ({
           }
           title={formatMonthYearBR(selected.monthKey)}
           subtitle="Competência encerrada"
-          stats={[{ label: 'Saldo da competência', value: formatBRL(selected.saldo), size: 'lg', tone: amountTone(selected.saldo, 'saldo') }]}
+          stats={[
+            { label: 'Saldo do mês', value: formatBRL(movimento), size: 'lg', tone: amountTone(movimento, 'saldo') },
+            { label: 'Saldo anterior', value: formatBRL(saldoAnterior), size: 'md', tone: amountTone(saldoAnterior, 'saldo') },
+            { label: 'Saldo acumulado', value: formatBRL(saldo), size: 'md', tone: amountTone(saldo, 'saldo') },
+          ]}
         />
 
         <TableCargas
@@ -149,7 +156,8 @@ export const HistoricoDashboard: React.FC<HistoricoDashboardProps> = ({
                 <th>Competência</th>
                 <th className="num">Cargas</th>
                 <th className="num">Depósitos</th>
-                <th className="num">Saldo da competência</th>
+                <th className="num">Saldo do mês</th>
+                <th className="num">Saldo acumulado</th>
               </tr>
             </thead>
             <tbody>
@@ -169,7 +177,8 @@ export const HistoricoDashboard: React.FC<HistoricoDashboardProps> = ({
                   </td>
                   <td className="num">{c.cargas.length}</td>
                   <td className="num">{c.depositos.length}</td>
-                  <td className={`num ${amountToneClass(c.saldo, 'saldo')}`}>{formatBRL(c.saldo)}</td>
+                  <td className={`num ${amountToneClass(c.balance.movimento, 'saldo')}`}>{formatBRL(c.balance.movimento)}</td>
+                  <td className={`num ${amountToneClass(c.balance.saldo, 'saldo')}`}>{formatBRL(c.balance.saldo)}</td>
                 </tr>
               ))}
             </tbody>

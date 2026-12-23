@@ -142,9 +142,9 @@ export default function App() {
   });
 
   // Klabin shows only open-competency records; Histórico gets the closed-competency
-  // complement. Single source of truth for that split (also drives "Saldo Livre
-  // Klabin" everywhere) — no data is duplicated or migrated, so (un)locking a month
-  // moves records between the two screens, and the balance, immediately on the next render.
+  // complement. Single source of truth for that split — no data is duplicated or
+  // migrated, so (un)locking a month moves records between the two screens on the next
+  // render. O Saldo Livre não muda: o saldo dos meses trancados vira "Saldo anterior".
   const { openCargas, closedCargas, openDepositos, closedDepositos } = useMemo(
     () => splitKlabinRecordsByCompetency(database.Cargas, database.Depositos_Klabin, lockedMonths),
     [database.Cargas, database.Depositos_Klabin, lockedMonths]
@@ -419,6 +419,7 @@ export default function App() {
             <KlabinDashboard
               cargasRecords={openCargas}
               depositosRecords={openDepositos}
+              saldoAnterior={computedMetrics.saldoAnteriorKlabin}
               searchTerm={searchTerm}
               activeSubTab={klabinSubTab}
               onSubTabChange={(tab) => {
@@ -510,8 +511,8 @@ export default function App() {
 
           {activeTable === 'Historico' && (
             <HistoricoDashboard
-              cargas={closedCargas}
-              depositos={closedDepositos}
+              cargas={database.Cargas}
+              depositos={database.Depositos_Klabin}
               lockedMonths={lockedMonths}
               produtos={database.Produtos || []}
               motoristas={database.Motoristas || []}

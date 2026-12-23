@@ -89,7 +89,7 @@ describe('Histórico — separação por competência do módulo Klabin', () => 
     navigate(/^Histórico/);
     expect(within(document.querySelector('aside')!).getByRole('button', { name: /^Histórico/ }).textContent).toContain('2');
     const card = screen.getByText('Agosto de 2026').closest('tr')!;
-    expect(within(card).getByText('R$ 800,00')).toBeTruthy(); // saldo da competência: 1000 depósito - 200 abatido
+    expect(within(card).getAllByText('R$ 800,00')).toHaveLength(2); // do mês (1000 depósito - 200 abatido) e acumulado
     fireEvent.click(card);
     expect(screen.getByText('Registro de cargas (1)')).toBeTruthy();
     expect(screen.getAllByText('Depósitos Klabin (1)').length).toBeGreaterThan(0);
@@ -102,6 +102,7 @@ describe('Histórico — separação por competência do módulo Klabin', () => 
     const pdfArgs = generateKlabinStatementPdf.mock.calls[0][0];
     expect(pdfArgs.cargas).toHaveLength(1);
     expect(pdfArgs.depositos).toHaveLength(1);
+    expect(pdfArgs.saldoAnterior).toBe(0);
     expect(pdfArgs.periodKey).toBe('2026-08');
     expect(pdfArgs.periodLabel).toBe('Agosto de 2026');
 
@@ -114,7 +115,7 @@ describe('Histórico — separação por competência do módulo Klabin', () => 
     expect(screen.getByText(/Nenhuma competência encerrada/)).toBeTruthy();
   }, 15000);
 
-  it('o PDF do próprio módulo Klabin usa somente os registros de competências abertas', () => {
+  it('o PDF do próprio módulo Klabin lista só competências abertas e recebe o saldo das trancadas', () => {
     render(<App />);
     toggleAugustCycle('Fechar ciclo');
 
@@ -124,5 +125,6 @@ describe('Histórico — separação por competência do módulo Klabin', () => 
     const pdfArgs = generateKlabinStatementPdf.mock.calls[0][0];
     expect(pdfArgs.cargas).toHaveLength(0);
     expect(pdfArgs.depositos).toHaveLength(0);
+    expect(pdfArgs.saldoAnterior).toBe(800);
   });
 });
