@@ -1,13 +1,39 @@
-import { KlabinDatabase, TableType } from '../../types';
+import { CargaRecord, KlabinDatabase, TableType, VendaRecord } from '../../types';
 import { computeDashboardMetrics } from '../dashboard/computedMetrics';
+import { sortByDateDescending } from '../dateSorting';
+import { findMatchedDriver, getFreightRecords } from '../freightUtils';
+import { isDeductedFromBalance } from '../klabinBalance';
 import { MAO_DE_OBRA_CSV_COLUMNS, maoDeObraCsvRows } from '../maoDeObra';
 import { exportTableCSV } from '../storage';
 
-export function exportActiveTable(activeTable: TableType, klabinSubTab: 'CARGAS' | 'DEPOSITOS', database: KlabinDatabase, computedMetrics: ReturnType<typeof computeDashboardMetrics>) {
+/** Frete e motorista como a tela mostra: valor calculado quando falta no registro e nome atual do cadastro. */
+function withFreight<T extends CargaRecord | VendaRecord>(database: KlabinDatabase, type: 'CARGA' | 'VENDA', records: T[]) {
+  const freights = new Map(getFreightRecords(database).filter((f) => f.type === type).map((f) => [f.id, f]));
+  return records.map((record) => {
+    const freight = freights.get(record.id);
+    const driver = findMatchedDriver(database.Motoristas, record);
+    return {
+      ...record,
+      driverPlate: driver ? [driver.name, driver.licensePlate].filter(Boolean).join(' / ') : record.driverPlate || record.licensePlate,
+      freightPayable: Boolean(freight),
+      freightCost: freight?.freightCost,
+      freightStatus: freight?.freightStatus || 'Sem frete',
+      freightPaidAt: freight?.freightStatus === 'PAID' ? freight.freightPaidAt : undefined,
+    };
+  });
+}
+
+/** Devolve `false` quando não há registros para exportar. */
+export function exportActiveTable(activeTable: TableType, klabinSubTab: 'CARGAS' | 'DEPOSITOS', database: KlabinDatabase, computedMetrics: ReturnType<typeof computeDashboardMetrics>): boolean {
     switch (activeTable === 'Klabin' ? (klabinSubTab === 'DEPOSITOS' ? 'Depositos_Klabin' : 'Cargas') : activeTable) {
       case 'Cargas':
-        exportTableCSV('Cargas', database.Cargas, [
+        return exportTableCSV('Cargas', withFreight(database, 'CARGA', sortByDateDescending(database.Cargas || [], (c) => c.date)).map((c) => ({
+          ...c,
+          supplier: c.supplier || 'Klabin',
+          deductFromBalance: isDeductedFromBalance(c as CargaRecord),
+        })), [
           { key: 'date', label: 'Data Compra' },
+          { key: 'invoiceNumber', label: 'Nota Fiscal' },
           { key: 'supplier', label: 'Fornecedor' },
           { key: 'product', label: 'Produto' },
           { key: 'quantityTons', label: 'Quantidade (Ton)' },
@@ -16,22 +42,21 @@ export function exportActiveTable(activeTable: TableType, klabinSubTab: 'CARGAS'
           { key: 'driverPlate', label: 'Motorista / Placa' },
           { key: 'freightPayable', label: 'Frete a Pagar?' },
           { key: 'freightCost', label: 'Custo Frete (R$)' },
+          { key: 'freightStatus', label: 'Situação do Frete' },
+          { key: 'freightPaidAt', label: 'Pago em' },
           { key: 'deductFromBalance', label: 'Abater do Saldo?' },
           { key: 'notes', label: 'Observações' },
         ]);
-        break;
       case 'Depositos_Klabin':
-        exportTableCSV('Depositos_Klabin', database.Depositos_Klabin, [
+        return exportTableCSV('Depositos_Klabin', sortByDateDescending(database.Depositos_Klabin || [], (d) => d.date), [
           { key: 'date', label: 'Data Depósito' },
           { key: 'value', label: 'Valor Depósito (R$)' },
           { key: 'notes', label: 'Observações / Comprovante' },
         ]);
-        break;
       case 'MaoDeObra':
-        exportTableCSV('MaoDeObra', maoDeObraCsvRows(database.MaoDeObra_Tickets), MAO_DE_OBRA_CSV_COLUMNS);
-        break;
+        return exportTableCSV('MaoDeObra', maoDeObraCsvRows(sortByDateDescending(database.MaoDeObra_Tickets || [], (t) => t.date, (t) => t.createdAt)), MAO_DE_OBRA_CSV_COLUMNS);
       case 'Motoristas':
-        exportTableCSV('Motoristas', database.Motoristas || [], [
+        return exportTableCSV('Motoristas', database.Motoristas || [], [
           { key: 'name', label: 'Nome Motorista' },
           { key: 'licensePlate', label: 'Placa Veículo' },
           { key: 'trailerPlate', label: 'Placa Reboque' },
@@ -39,11 +64,13 @@ export function exportActiveTable(activeTable: TableType, klabinSubTab: 'CARGAS'
           { key: 'pixKey', label: 'Chave PIX' },
           { key: 'status', label: 'Status' },
         ]);
-        break;
       case 'Clientes_Produtos':
       case 'Gestao_Clientes':
       case 'Vendas':
-        exportTableCSV('Vendas', database.Vendas || [], [
+        return exportTableCSV('Vendas', withFreight(database, 'VENDA', sortByDateDescending(database.Vendas || [], (v) => v.date, (v) => v.createdAt)).map((v) => ({
+          ...v,
+          paidAt: v.status === 'PAID' ? v.paidAt : undefined,
+        })), [
           { key: 'date', label: 'Data Venda' },
           { key: 'clientName', label: 'Nome Cliente' },
           { key: 'product', label: 'Produto' },
@@ -51,16 +78,20 @@ export function exportActiveTable(activeTable: TableType, klabinSubTab: 'CARGAS'
           { key: 'unitPrice', label: 'Preço Unitário (R$)' },
           { key: 'totalValue', label: 'Valor Total (R$)' },
           { key: 'status', label: 'Status' },
+          { key: 'paidAt', label: 'Quitado em' },
+          { key: 'freightCost', label: 'Frete (R$)' },
+          { key: 'driverPlate', label: 'Motorista / Placa' },
+          { key: 'freightStatus', label: 'Situação do Frete' },
           { key: 'notes', label: 'Observações' },
         ]);
-        break;
       case 'Produtos':
-        exportTableCSV('Produtos', database.Produtos || [], [
+        return exportTableCSV('Produtos', database.Produtos || [], [
           { key: 'name', label: 'Nome Produto' },
           { key: 'unitOfMeasure', label: 'Unidade de Medida' },
           { key: 'referencePrice', label: 'Preço de Referência' },
           { key: 'status', label: 'Status' },
         ]);
-        break;
+      default:
+        return false;
     }
 }

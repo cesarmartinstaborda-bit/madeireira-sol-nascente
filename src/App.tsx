@@ -319,8 +319,8 @@ export default function App() {
   const handleExportCSV = () => {
     if (activeTable === 'Dashboard' || activeTable === 'Historico') return;
 
-    exportActiveTable(activeTable, klabinSubTab, database, computedMetrics);
-    showToast(`Arquivo CSV exportado com sucesso.`);
+    const exported = exportActiveTable(activeTable, klabinSubTab, database, computedMetrics);
+    showToast(exported ? `Arquivo CSV exportado com sucesso.` : 'Não há registros para exportar.');
   };
 
   const handleUpdateCustomLogo = (logoBase64: string | undefined) => {

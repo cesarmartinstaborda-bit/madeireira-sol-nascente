@@ -341,7 +341,7 @@ export function maoDeObraCsvRows(tickets: MaoDeObraTicketRecord[] | undefined): 
     toraPerTon: t.toraPerTon,
     pricePerTon: t.pricePerTon,
     totalValue: t.totalValue,
-    status: t.status === 'PAID' ? 'Pago' : 'Em aberto',
+    status: t.status === 'PAID' ? 'Pago' : 'Pendente',
     paidAt: t.paidAt ? timestampToLocalDate(t.paidAt) : '',
     clientName: t.clientName || '',
     notes: t.notes || '',

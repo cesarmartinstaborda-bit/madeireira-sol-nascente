@@ -27,6 +27,6 @@ it('preserva ida e volta do banco e backups sem duplicação, com limite de cinc
   expect(getAutoBackups()[0].data.Depositos_Klabin[0].value).toBe(1006);
 });
 it('preserva CSV com BOM, aspas, quebras e campos vazios', () => {
-  expect(generateCSVString([{ name: 'A,"B"\nC', value: null }], [{ key: 'name', label: 'Nome' }, { key: 'value', label: 'Valor' }])).toBe('\uFEFF"Nome","Valor"\n"A,""B""\nC",""');
+  expect(generateCSVString([{ name: 'A,"B"\nC', value: null }], [{ key: 'name', label: 'Nome' }, { key: 'value', label: 'Valor' }])).toBe('\uFEFFNome;Valor\r\n"A,""B""\nC";');
   expect(generateCSVString([], [])).toBe('');
 });

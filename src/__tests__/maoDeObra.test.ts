@@ -126,7 +126,7 @@ describe('totais e relatório', () => {
   });
   it('CSV usa tipo e situação por extenso', () => {
     const [a, b] = maoDeObraCsvRows([list[0], list[1]]);
-    expect(a).toMatchObject({ type: 'Só mão de obra', status: 'Em aberto' });
+    expect(a).toMatchObject({ type: 'Só mão de obra', status: 'Pendente' });
     expect(b).toMatchObject({ type: 'Tora', status: 'Pago' });
   });
 });

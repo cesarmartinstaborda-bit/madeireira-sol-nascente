@@ -3,7 +3,7 @@ import { initialKlabinData } from '../data/initialData';
 import { sanitizeDatabase } from './storage/sanitizeDatabase';
 import { withBackupMarker } from './backup/backupFile';
 import { clearPendingFirestoreRestore } from './firestorePendingOps';
-import { todayIsoDate } from './formatters';
+import { formatDate, timestampToLocalDate, todayIsoDate } from './formatters';
 export { sanitizeDatabase } from './storage/sanitizeDatabase';
 
 const STORAGE_KEY = 'klabin_base_app_database_v1';
@@ -272,40 +272,72 @@ export function exportDatabaseJSON(data: KlabinDatabase): void {
   URL.revokeObjectURL(url);
 }
 
+const CSV_NUMBER_KEYS = new Set([
+  'quantityTons', 'valuePerTon', 'totalValue', 'freightCost', 'value', 'quantity', 'unitPrice',
+  'referencePrice', 'weightKg', 'laborPerTon', 'toraPerTon', 'pricePerTon',
+]);
+const CSV_DATE_KEYS = new Set(['date', 'paidAt', 'freightPaidAt']);
+const CSV_LABEL_KEYS = new Set(['status', 'freightStatus', 'freightPayable', 'deductFromBalance']);
+const CSV_LABELS: Record<string, string> = {
+  YES: 'Sim',
+  NO: 'Não',
+  PENDING: 'Pendente',
+  PAID: 'Pago',
+  CANCELLED: 'Cancelada',
+  ACTIVE: 'Ativo',
+  INACTIVE: 'Inativo',
+};
+
+// 15 dígitos é a precisão do Excel: tira o ruído de ponto flutuante (0.1 + 0.2) sem arredondar o valor.
+const csvNumberFormat = new Intl.NumberFormat('pt-BR', { useGrouping: false, maximumSignificantDigits: 15 });
+
+/** Valor como o Excel em português lê. A coluna decide: NF, placa, telefone e Pix ficam como texto. */
+function csvValue(key: string, raw: unknown): string {
+  if (raw === undefined || raw === null) return '';
+  if (typeof raw === 'boolean') return raw ? 'Sim' : 'Não';
+  if (typeof raw === 'number') return Number.isFinite(raw) ? csvNumberFormat.format(raw || 0) : '';
+
+  const text = String(raw);
+  if (CSV_NUMBER_KEYS.has(key) && text.trim() && Number.isFinite(Number(text))) return csvNumberFormat.format(Number(text));
+  if (CSV_DATE_KEYS.has(key) && /^\d{4}-\d{2}-\d{2}/.test(text)) return formatDate(timestampToLocalDate(text));
+  if (CSV_LABEL_KEYS.has(key) && CSV_LABELS[text]) return CSV_LABELS[text];
+  // Texto que a planilha executaria como fórmula.
+  return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+}
+
+/** CSV no padrão brasileiro: ponto e vírgula, decimal com vírgula, CRLF e BOM. */
 export function generateCSVString<T extends Record<string, any>>(
   records: T[],
   columns: { key: keyof T; label: string }[]
 ): string {
   if (!records || records.length === 0) return '';
 
-  const headers = columns.map((col) => `"${col.label}"`).join(',');
-  const rows = records.map((record) => {
-    return columns
-      .map((col) => {
-        const rawVal = record[col.key];
-        const val = rawVal === undefined || rawVal === null ? '' : rawVal;
-        const strVal = String(val).replace(/"/g, '""');
-        return `"${strVal}"`;
-      })
-      .join(',');
-  });
+  // A vírgula também pede aspas: o LibreOffice pode vir com ela marcada como separador.
+  const quote = (text: string) => (/[;,"\r\n\t]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
+  const headers = columns.map((col) => quote(col.label)).join(';');
+  const rows = records.map((record) =>
+    columns.map((col) => quote(csvValue(String(col.key), record[col.key]))).join(';')
+  );
 
-  return '\uFEFF' + [headers, ...rows].join('\n');
+  return '\uFEFF' + [headers, ...rows].join('\r\n');
 }
 
+/** Devolve `false`, sem gerar arquivo, quando não há registros. */
 export function exportTableCSV<T extends Record<string, any>>(
   tableName: string,
   records: T[],
   columns: { key: keyof T; label: string }[]
-): void {
-  if (!records || records.length === 0) return;
+): boolean {
+  if (!records || records.length === 0) return false;
 
   const csvContent = generateCSVString(records, columns);
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Klabin_${tableName}_${todayIsoDate()}.csv`;
+  const prefix = tableName === 'Cargas' || tableName === 'Depositos_Klabin' ? 'Klabin_' : '';
+  a.download = `${prefix}${tableName}_${todayIsoDate()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
+  return true;
 }
