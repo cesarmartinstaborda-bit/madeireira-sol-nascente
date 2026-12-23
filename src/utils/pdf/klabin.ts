@@ -1,9 +1,9 @@
 import autoTable from 'jspdf-autotable';
 import { AppSettings, CargaRecord, DepositoKlabinRecord } from '../../types';
 import { sortByDateDescending } from '../dateSorting';
-import { formatBRL, formatDate, todayIsoDate } from '../formatters';
+import { formatBRL, formatDate, invoiceLabel, todayIsoDate } from '../formatters';
 import { calcKlabinBalance, isDeductedFromBalance } from '../klabinBalance';
-import { PDF_BRAND, PDF_LAYOUT, getBrandTableStyles, getPdfFontFamily } from '../pdfVisualStyle';
+import { PDF_BRAND, PDF_LAYOUT, alignToColumn, getBrandTableStyles, getPdfFontFamily } from '../pdfVisualStyle';
 
 import { createBasePdfDocument, extractCompanyInfo, finalizePdfAndDownload, renderStandardHeader } from './base';
 // ============================================================================
@@ -105,15 +105,13 @@ export function generateKlabinStatementPdf({
     date: string;
     movimento: 'Carga';
     descricao: string;
-    entrada: null;
     saida: number | null;
   }
 
   const movements: MovementItem[] = eligibleCargas.map((c) => ({
     date: c.date || '',
     movimento: 'Carga',
-    descricao: c.product?.trim() || 'Eucalipto',
-    entrada: null,
+    descricao: [c.product?.trim() || 'Eucalipto', invoiceLabel(c.invoiceNumber)].filter(Boolean).join(' - '),
     saida: Number(c.totalValue) || 0,
   }));
 
@@ -123,19 +121,18 @@ export function generateKlabinStatementPdf({
   const orderedMovements = sortByDateDescending(movements, (movement) => movement.date);
 
   const tableHead = [
-    ['Data', 'Movimento', 'Descrição', 'Entrada', 'Saída'],
+    ['Data', 'Movimento', 'Descrição', 'Saída'],
   ];
 
   const tableBody = orderedMovements.map((m) => [
     formatDate(m.date),
     m.movimento,
     m.descricao,
-    m.entrada !== null ? formatBRL(m.entrada) : '-',
     m.saida !== null ? formatBRL(m.saida) : '-',
   ]);
 
   const tableFoot = [
-    [saldoLabel, '', '', '', formatBRL(saldo)],
+    [saldoLabel, '', '', formatBRL(saldo)],
   ];
 
   autoTable(doc, {
@@ -148,18 +145,18 @@ export function generateKlabinStatementPdf({
       0: { halign: 'center', cellWidth: 26 }, // Data
       1: { halign: 'center', cellWidth: 26 }, // Movimento
       2: { halign: 'left' },                  // Descrição
-      3: { halign: 'right', cellWidth: 30 },  // Entrada
       // Carries the closing balance in the footer, so it needs the extra room.
-      4: { halign: 'right', cellWidth: 36 },  // Saída
+      3: { halign: 'right', cellWidth: 36 },  // Saída
     },
     didParseCell: (data) => {
+      alignToColumn(data);
       if (data.section === 'foot') {
         if (data.column.index === 0) {
-          data.cell.colSpan = 4;
+          data.cell.colSpan = 3;
           data.cell.styles.halign = 'right';
           data.cell.styles.fontStyle = 'bold';
         }
-        if (data.column.index === 4) {
+        if (data.column.index === 3) {
           data.cell.styles.halign = 'right';
           data.cell.styles.fontStyle = 'bold';
           data.cell.styles.textColor = saldo >= 0 ? PDF_BRAND.orangeDark : PDF_BRAND.danger;

@@ -7,7 +7,7 @@ export const DEFAULT_LABOR_RATES: MaoDeObraLaborRate[] = [
   { from: '2026-11-17', ratePerTon: 110 },
 ];
 
-export const TORA_NOT_CONFIGURED_MESSAGE = 'Defina o produto Tora e o preço dele em Configurações.';
+export const TORA_NOT_CONFIGURED_MESSAGE = 'Defina o produto Tora e o preço dele em Mão de Obra → Cadastro.';
 
 export { roundCents };
 

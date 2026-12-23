@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { KlabinDatabase, TableType } from '../types';
-import { formatBRL, formatNumber, formatDateBR, todayIsoDate } from '../utils/formatters';
+import { formatBRL, formatNumber, formatDateBR, formatMonthYearBR, invoiceLabel, todayIsoDate } from '../utils/formatters';
 import { getPendingFreightTotal, getPaidFreightTotal, getTotalFreight } from '../utils/freightUtils';
 import { clientDisplayName } from '../utils/sales/clientDisplayName';
 import { calcKlabinBalance, sumCargas } from '../utils/klabinBalance';
@@ -10,6 +10,7 @@ import { Lock, Unlock } from 'lucide-react';
 import { TopBarSlot } from './shell/TopBar';
 import { ScreenHeader } from './shell/ScreenHeader';
 import { ReportPdfButton } from './ReportPdfButton';
+import { CycleConfirmDialog } from './CycleConfirmDialog';
 
 interface DashboardOverviewProps {
   database: KlabinDatabase;
@@ -25,6 +26,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   onToggleLockMonth,
 }) => {
   const [activeViewMode, setActiveViewMode] = useState<'VISAO_GERAL' | 'FLUXO_CAIXA' | 'RESUMO_VOLUMES'>('VISAO_GERAL');
+  // Mês esperando confirmação para trancar ou destrancar.
+  const [pendingCycle, setPendingCycle] = useState<string | null>(null);
 
   // Calculations: todos os números do Painel contam todos os meses, trancados ou não.
   const totalVolumeTons = database.Cargas.reduce((acc, c) => acc + (Number(c.quantityTons) || 0), 0);
@@ -95,7 +98,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         id: c.id,
         date: c.date,
         title: `Carga: ${c.supplier || 'Fornecedor'} (${c.product || 'Madeira'})`,
-        subtitle: `${formatNumber(c.quantityTons, 2)} Ton${c.invoiceNumber ? ` - NF ${c.invoiceNumber}` : ''}`,
+        subtitle: `${formatNumber(c.quantityTons, 2)} Ton${c.invoiceNumber ? ` - ${invoiceLabel(c.invoiceNumber)}` : ''}`,
         value: Number(c.totalValue) || 0,
         type: 'CARGA',
       });
@@ -209,7 +212,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             ],
           },
         ]}
-        footnote={`${database.Depositos_Klabin.length} adiantamentos creditados`}
+        footnote={`${database.Depositos_Klabin.length} ${database.Depositos_Klabin.length === 1 ? 'adiantamento creditado' : 'adiantamentos creditados'}`}
       />
 
       {activeViewMode === 'FLUXO_CAIXA' && (
@@ -285,16 +288,11 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           <div className="max-h-60 overflow-y-auto divide-y divide-divider">
             {availableMonths.map((m) => {
               const isLocked = Array.isArray(lockedMonths) && lockedMonths.includes(m);
-              const [year, month] = m.split('-');
-              const monthName = new Date(Number(year), Number(month) - 1, 1).toLocaleDateString('pt-BR', {
-                month: 'long',
-                year: 'numeric',
-              });
 
               return (
                 <div key={m} className="flex items-center justify-between px-4 py-2.5">
-                  <span className="capitalize">{monthName}</span>
-                  <button type="button" onClick={() => onToggleLockMonth(m)} className="state-toggle">
+                  <span>{formatMonthYearBR(m)}</span>
+                  <button type="button" onClick={() => setPendingCycle(m)} className="state-toggle">
                     {isLocked ? (
                       <>
                         <Lock className="w-3.5 h-3.5 text-fg-secondary" aria-hidden="true" />
@@ -335,6 +333,18 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           </div>
         </div>
       </div>
+
+      {pendingCycle && (
+        <CycleConfirmDialog
+          mode={lockedMonths.includes(pendingCycle) ? 'UNLOCK' : 'LOCK'}
+          monthKey={pendingCycle}
+          onCancel={() => setPendingCycle(null)}
+          onConfirm={() => {
+            onToggleLockMonth(pendingCycle);
+            setPendingCycle(null);
+          }}
+        />
+      )}
     </div>
   );
 };

@@ -210,7 +210,7 @@ describe('App — contratos entre abas', () => {
     render(<App />);
     navigate(/^Klabin/); click('CSV'); click(/^Depósitos \(/); click('CSV');
     navigate(/Clientes & Produtos/); click('CSV');
-    navigate(/Gestão de Motoristas/); click('CSV');
+    navigate(/Gestão de Motoristas/); click('CSV'); click(/^Motoristas \(/); click('CSV');
     expect(exportCSV.mock.calls.map(([table, records, columns]) => ({ table, ids: records.map(record => record.id), columns }))).toMatchSnapshot();
   });
 
@@ -223,7 +223,7 @@ describe('App — contratos entre abas', () => {
     exportCSV.mockReturnValue(true); click('CSV');
     expect(screen.getByText('Cargas exportadas em CSV.')).toBeTruthy();
     navigate(/Clientes & Produtos/); click(/^Produtos \(/); click('CSV');
-    expect(screen.getByText('Vendas exportadas em CSV.')).toBeTruthy();
+    expect(screen.getByText('Produtos exportados em CSV.')).toBeTruthy();
   });
 
   it('restaura somente módulos válidos na preferência LAST_USED', () => {
@@ -242,13 +242,16 @@ describe('App — avisos (toast)', () => {
   it('um aviso novo não é apagado cedo pelo temporizador do aviso anterior', () => {
     vi.useRealTimers(); vi.useFakeTimers(); // o beforeEach só simula Date; aqui os temporizadores também
     render(<App />);
-    const toggle = () => screen.getAllByRole('button', { name: /^(Aberto|Fechado)$/ })[0];
+    const toggle = () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /^(Aberto|Trancado)$/ })[0]);
+      fireEvent.click(screen.getByRole('button', { name: /^(Fechar|Reabrir) ciclo$/ }));
+    };
     const toast = /Ciclo de .* (fechado|reaberto)\./;
 
-    fireEvent.click(toggle());                        // aviso 1 (some em 3,5 s)
+    toggle();                                         // aviso 1 (some em 3,5 s)
     expect(screen.getByText(toast)).toBeTruthy();
     act(() => { vi.advanceTimersByTime(3000); });
-    fireEvent.click(toggle());                        // aviso 2, 3 s depois (some em 6,5 s)
+    toggle();                                         // aviso 2, 3 s depois (some em 6,5 s)
     act(() => { vi.advanceTimersByTime(1000); });     // 4 s: o relógio do aviso 1 já venceu
     expect(screen.getByText(toast)).toBeTruthy();
     act(() => { vi.advanceTimersByTime(3000); });     // 7 s: o aviso 2 já expirou

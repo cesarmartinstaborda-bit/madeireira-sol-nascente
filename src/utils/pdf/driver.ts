@@ -2,7 +2,7 @@ import autoTable from 'jspdf-autotable';
 import { AppSettings, CargaRecord, MotoristaRecord, VendaRecord } from '../../types';
 import { formatBRL, formatDate, formatLicensePlate, formatNumber, todayIsoDate } from '../formatters';
 import { findFreightGroup, getFreightGroupsByDriver } from '../freightUtils';
-import { PDF_BRAND, getBrandTableStyles } from '../pdfVisualStyle';
+import { PDF_BRAND, alignToColumn, getBrandTableStyles } from '../pdfVisualStyle';
 
 import { createBasePdfDocument, extractCompanyInfo, finalizePdfAndDownload, renderStandardHeader, sanitizePdfFilename } from './base';
 // ============================================================================
@@ -98,6 +98,7 @@ export function generateDriverPendingPdf({
       3: { halign: 'right', cellWidth: 42 },  // Valor do Frete
     },
     didParseCell: (data) => {
+      alignToColumn(data);
       if (data.section === 'foot') {
         if (data.column.index === 0) {
           data.cell.colSpan = 3;

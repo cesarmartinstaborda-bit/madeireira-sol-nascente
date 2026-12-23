@@ -27,6 +27,13 @@
       var(--ds-glass-shadow);
   }
 
+  /* Campo de busca: a lupa vai por cima das duas camadas do vidro */
+  [data-glass] .search.floating-surface {
+    background-image: var(--ds-search-icon), var(--ds-glass-specular), var(--ds-glass-fill);
+    background-position: left var(--ds-space-4) center, 0 0, 0 0;
+    background-size: 16px, auto, auto;
+  }
+
   [data-glass] .capsule-primary {
     background-color: transparent;
     background-image: var(--ds-glass-primary-bg);

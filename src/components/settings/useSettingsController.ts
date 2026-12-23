@@ -1,7 +1,7 @@
 import { Building2, CalendarDays, Database, HardDrive, Smartphone, Trees, Truck } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppSettings, CompanySettings, CyclesSettings, FreightSettings, KlabinDatabase, KlabinSettings, MotoristaRecord, } from '../../types';
-import { formatBRLCurrencyInput, formatMonthYearBR, maskCNPJ, parseBRLCurrency } from '../../utils/formatters';
+import { formatBRL, formatBRLCurrencyInput, formatMonthYearBR, isValidCNPJ, maskCNPJ, parseBRLCurrency } from '../../utils/formatters';
 import type { ParsedBackup } from '../../utils/backup/backupFile';
 import type { RestoreOutcome } from '../../utils/backup/backupRestore';
 import { useBackupSettings } from './useBackupSettings';
@@ -16,6 +16,9 @@ export type SettingsSubTab =
   | 'DADOS_BACKUP'
   | 'GOOGLE_DRIVE'
   | 'APLICATIVO';
+
+/** Teto de sanidade, em reais por tonelada. */
+const MAX_FREIGHT_RATE = 1000;
 
 const BRAZILIAN_UFS = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO',
@@ -86,6 +89,7 @@ export function useSettingsController({
   const [companyCity, setCompanyCity] = useState<string>(appSettings?.company?.city || '');
   const [companyState, setCompanyState] = useState<string>(appSettings?.company?.state || 'PR');
   const [companyFeedback, setCompanyFeedback] = useState<string | null>(null);
+  const [companyError, setCompanyError] = useState<string | null>(null);
 
   // ================= KLABIN LOCAL STATE =================
   const [defaultDeductFromBalance, setDefaultDeductFromBalance] = useState<boolean>(
@@ -213,6 +217,17 @@ export function useSettingsController({
 
     const trimmedName = companyName.trim() || 'Madeireira Sol Nascente';
     const trimmedCnpj = companyCnpj.trim();
+    // CNPJ antigo e não alterado não impede salvar os outros campos.
+    if (trimmedCnpj && trimmedCnpj !== maskCNPJ(appSettings?.company?.cnpj || '') && !isValidCNPJ(trimmedCnpj)) {
+      setCompanyFeedback(null);
+      setCompanyError(
+        trimmedCnpj.length < 18
+          ? 'CNPJ incompleto: são 14 números. Complete ou deixe em branco. Nada foi salvo.'
+          : 'CNPJ inválido: os dígitos não conferem. Corrija ou deixe em branco. Nada foi salvo.'
+      );
+      return;
+    }
+    setCompanyError(null);
     const trimmedCity = companyCity.trim();
     const trimmedState = companyState.trim().toUpperCase();
 
@@ -255,7 +270,17 @@ export function useSettingsController({
     const parsedRate = parseBRLCurrency(localFreightRate);
     if (!(parsedRate > 0)) {
       setFreightFeedback(null);
-      setFreightError('Informe um valor de frete por tonelada maior que zero. Nada foi salvo.');
+      setFreightError(
+        /,\d{3,}$/.test(localFreightRate.trim())
+          ? 'Use no máximo duas casas depois da vírgula (centavos). Nada foi salvo.'
+          : 'Informe um valor de frete por tonelada maior que zero. Nada foi salvo.'
+      );
+      return;
+    }
+    // "15.555" é lido como quinze mil: nenhuma tarifa por tonelada chega perto disso.
+    if (parsedRate > MAX_FREIGHT_RATE) {
+      setFreightFeedback(null);
+      setFreightError(`A tarifa ficaria em ${formatBRL(parsedRate)} por tonelada. Use vírgula para os centavos. Nada foi salvo.`);
       return;
     }
     setFreightError(null);
@@ -373,13 +398,17 @@ export function useSettingsController({
     companyName,
     setCompanyName,
     companyCnpj,
-    setCompanyCnpj,
+    setCompanyCnpj: (value: string) => {
+      setCompanyCnpj(value);
+      setCompanyError(null);
+    },
     companyCity,
     setCompanyCity,
     companyState,
     setCompanyState,
     BRAZILIAN_UFS,
     companyFeedback,
+    companyError,
     klabinBalance,
     handleSaveKlabin,
     defaultDeductFromBalance,

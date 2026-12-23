@@ -48,7 +48,7 @@ export function useMotoristaHandlers({
     if (samePlate) return true;
     const duplicate = findDuplicate(database.Motoristas, motorista.licensePlate, (m) => m.licensePlate, motorista.id, plateKey);
     if (!duplicate) return true;
-    showToast(
+    alert(
       duplicate.status === 'INACTIVE'
         ? `A placa ${duplicate.licensePlate} já é de "${duplicate.name}", que está inativo. Edite esse cadastro para ativar de novo.`
         : `A placa ${duplicate.licensePlate} já está cadastrada para "${duplicate.name}".`

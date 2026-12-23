@@ -2,7 +2,7 @@ import { CargaRecord, VendaRecord, MotoristaRecord, AppSettings, KlabinDatabase 
 import { compareDateValuesDescending, sortByDateDescending } from './dateSorting';
 import { nameKey, plateKey } from './entryChecks';
 import { roundCents } from './formatters';
-import { matchesSearch } from './searchText';
+import { dateSearchFields, matchesSearch, plateSearchFields } from './searchText';
 
 export interface UnifiedFreightRecord {
   id: string;
@@ -344,9 +344,15 @@ export function getFreightGroupsByDriver(
     matchesSearch(searchTerm, [
       g.driverKey,
       g.motoristaObj?.name,
-      g.motoristaObj?.licensePlate,
       g.motoristaObj?.phone,
       g.motoristaObj?.pixKey,
+      // Data, nota fiscal ou placa de um frete acham a conta inteira do motorista.
+      ...g.records.flatMap((r) => [
+        ...dateSearchFields(r.date),
+        ...plateSearchFields(r.licensePlate),
+        ...plateSearchFields(r.driverPlate),
+        (r.originalRecord as CargaRecord).invoiceNumber,
+      ]),
     ])
   );
 }

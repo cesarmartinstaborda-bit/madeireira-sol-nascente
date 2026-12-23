@@ -100,7 +100,7 @@ describe('useMaoDeObraHandlers', () => {
     h.db().appSettings.maoDeObra = {};
     let msg: string | null = null;
     act(() => { msg = h.result.current.handleSaveTicket(input()); });
-    expect(msg).toBe('Defina o produto Tora e o preço dele em Configurações.');
+    expect(msg).toBe('Defina o produto Tora e o preço dele em Mão de Obra → Cadastro.');
     expect(h.db().MaoDeObra_Tickets).toBeUndefined();
   });
 

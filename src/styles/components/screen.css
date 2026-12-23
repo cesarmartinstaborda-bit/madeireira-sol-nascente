@@ -402,6 +402,36 @@
     100% { opacity: 0; }
   }
 
+  /*
+   * Janela estreita (a mínima do app é 1024px): colunas mais juntas para a
+   * coluna Ações, que é fixa, não cobrir valores nem Quitar. Os tamanhos
+   * menores estão no fim de tokens.css; aqui, o que pode quebrar em duas linhas.
+   */
+  @media (max-width: 1279px) {
+    /* Só na tabela e no cabeçalho do grupo: a margem das outras folhas não muda. */
+    .data-table,
+    .sheet-group-header {
+      --ds-cell-pad-edge: 8px;
+    }
+
+    .data-table td > .inline-flex:has(> .text-action) {
+      flex-wrap: wrap;
+      gap: 0 var(--ds-space-2);
+    }
+
+    .data-table .num .cell-truncate {
+      display: -webkit-box;
+      max-width: calc(var(--ds-cell-text-max) * 0.7);
+      white-space: normal;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    .data-table .cell-actions > .inline-flex {
+      gap: 0;
+    }
+  }
+
   /* Título interno da folha (só quando não há abas, como no Histórico) */
   .sheet-heading {
     display: flex;

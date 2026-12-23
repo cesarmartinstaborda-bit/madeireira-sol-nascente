@@ -14,6 +14,7 @@ import {
   PDF_LAYOUT,
   brandSeparator,
   drawFittedText,
+  alignToColumn,
   getBrandTableStyles,
   getPdfFontFamily,
   renderBrandFooter,
@@ -108,15 +109,9 @@ function renderSection(
     head: [head],
     body,
     foot,
-    // Totais só no fim da tabela, não em cada página.
-    showFoot: 'lastPage',
     ...getBrandTableStyles(doc, 8.5),
     columnStyles,
-    // columnStyles só vale para o corpo: título e total seguem o alinhamento da coluna.
-    didParseCell: (data) => {
-      const halign = columnStyles?.[data.column.index]?.halign;
-      if (data.section !== 'body' && halign) data.cell.styles.halign = halign;
-    },
+    didParseCell: alignToColumn,
   });
 
   return (doc as any).lastAutoTable.finalY + 10;

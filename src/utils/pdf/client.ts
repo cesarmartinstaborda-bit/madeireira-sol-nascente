@@ -2,7 +2,7 @@ import autoTable from 'jspdf-autotable';
 import { AppSettings, ClientRecord, VendaRecord } from '../../types';
 import { sortByDateDescending } from '../dateSorting';
 import { formatBRL, formatDate, formatNumber, todayIsoDate } from '../formatters';
-import { PDF_BRAND, getBrandTableStyles } from '../pdfVisualStyle';
+import { PDF_BRAND, alignToColumn, getBrandTableStyles } from '../pdfVisualStyle';
 import { saleClientKey } from '../sales/clientDisplayName';
 
 import { createBasePdfDocument, extractCompanyInfo, finalizePdfAndDownload, renderStandardHeader, sanitizePdfFilename } from './base';
@@ -97,6 +97,7 @@ export function generateClientPendingPdf({
       4: { halign: 'right', cellWidth: 38 },  // Valor Total
     },
     didParseCell: (data) => {
+      alignToColumn(data);
       if (data.section === 'foot') {
         if (data.column.index === 0) {
           data.cell.colSpan = 4;

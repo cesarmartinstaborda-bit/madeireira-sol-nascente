@@ -1,14 +1,15 @@
 import React, { useContext, useState } from 'react';
 import { CargaRecord, ProdutoRecord, MotoristaRecord } from '../types';
-import { formatCurrency, formatNumber, formatDateBR } from '../utils/formatters';
+import { formatCurrency, formatNumber, formatDateBR, invoiceLabel } from '../utils/formatters';
 import { isDeductedFromBalance } from '../utils/klabinBalance';
 import { Edit2, Trash2, Lock, Paperclip } from 'lucide-react';
 import { useAttachmentCounts } from '../hooks/useAttachmentCounts';
 import { AttachmentHandlersContext } from '../hooks/AttachmentHandlersContext';
 import { CargaAttachmentsModal } from './CargaAttachmentsModal';
+import { ConfirmModal } from './ConfirmModal';
 import { sortByDateDescending } from '../utils/dateSorting';
 import { freightCostOrRate } from '../utils/freightUtils';
-import { dateSearchFields, matchesSearch } from '../utils/searchText';
+import { dateSearchFields, matchesSearch, plateSearchFields } from '../utils/searchText';
 
 interface TableCargasProps {
   records: CargaRecord[];
@@ -40,6 +41,10 @@ export const TableCargas: React.FC<TableCargasProps> = ({
   const attachmentCounts = useAttachmentCounts();
   const attachmentHandlers = useContext(AttachmentHandlersContext);
   const [attachmentsOf, setAttachmentsOf] = useState<CargaRecord | null>(null);
+  // Carga esperando confirmação para entrar ou sair do saldo; lida da lista para valer o estado atual.
+  const [balanceChangeId, setBalanceChangeId] = useState<string | null>(null);
+  const balanceChange = records.find((r) => r.id === balanceChangeId);
+  const removesFromBalance = Boolean(balanceChange && isDeductedFromBalance(balanceChange));
 
   const linkedDriver = (r: CargaRecord) => {
     const id = r.driverId || r.motoristaId;
@@ -49,15 +54,19 @@ export const TableCargas: React.FC<TableCargasProps> = ({
   const filteredRecords = sortByDateDescending(records.filter((r) => {
     // A linha mostra o motorista do cadastro, que pode diferir do texto gravado na carga.
     const driver = linkedDriver(r);
+    // O Intl separa "R$" do número com espaço especial; o segundo formato aceita o valor sem pontos.
+    const total = formatCurrency(r.totalValue).replace(/\s/g, ' ');
     return matchesSearch(searchTerm, [
       ...dateSearchFields(r.date),
       r.invoiceNumber,
       r.supplier || 'Klabin',
       r.product,
-      r.driverPlate,
-      r.licensePlate,
+      ...plateSearchFields(r.driverPlate),
+      ...plateSearchFields(r.licensePlate),
       driver?.name,
-      driver?.licensePlate,
+      ...plateSearchFields(driver?.licensePlate),
+      total,
+      total.replace(/\./g, ''),
       r.notes,
     ]);
   }), (record) => record.date);
@@ -140,9 +149,14 @@ export const TableCargas: React.FC<TableCargasProps> = ({
                       </div>
                     </td>
                     <td><span className="cell-truncate cell-truncate-sm" title={r.supplier || 'Klabin'}>{r.supplier || 'Klabin'}</span></td>
-                    <td><span className="cell-clamp-2" title={r.product || undefined}>{r.product || '-'}</span></td>
+                    <td>
+                      <span className="cell-clamp-2" title={r.product || undefined}>{r.product || '-'}</span>
+                      {r.invoiceNumber && (
+                        <span className="cell-sub cell-clamp-2 wrap-anywhere" title={invoiceLabel(r.invoiceNumber)}>{invoiceLabel(r.invoiceNumber)}</span>
+                      )}
+                    </td>
                     <td className="num">{formatNumber(r.quantityTons, 2)}</td>
-                    <td className="num cell-secondary">{formatCurrency(r.valuePerTon)}</td>
+                    <td className="num cell-secondary">{formatNumber(r.valuePerTon, 2)}</td>
                     <td className="num">{formatCurrency(r.totalValue)}</td>
                     <td>
                       {name ? (
@@ -161,12 +175,7 @@ export const TableCargas: React.FC<TableCargasProps> = ({
                       <button
                         type="button"
                         disabled={locked}
-                        onClick={() =>
-                          onUpdateRecord({
-                            ...r,
-                            deductFromBalance: isDeducted ? 'NO' : 'YES',
-                          })
-                        }
+                        onClick={() => setBalanceChangeId(r.id)}
                         className="state-toggle"
                         title="Alternar se esta carga é abatida do saldo Klabin"
                       >
@@ -203,6 +212,25 @@ export const TableCargas: React.FC<TableCargasProps> = ({
           </tbody>
         </table>
       </div>
+
+      <ConfirmModal
+        isOpen={Boolean(balanceChange)}
+        title={removesFromBalance ? 'Deixar de abater esta carga?' : 'Abater esta carga do saldo?'}
+        message={balanceChange
+          ? `Carga de ${formatDateBR(balanceChange.date)}, ${formatCurrency(balanceChange.totalValue)}. ${
+              removesFromBalance
+                ? 'Ela deixa de ser abatida e o saldo livre aumenta'
+                : 'Ela passa a ser abatida e o saldo livre diminui'
+            } ${formatCurrency(balanceChange.totalValue)}.`
+          : ''}
+        confirmLabel={removesFromBalance ? 'Não abater' : 'Abater do saldo'}
+        tone="primary"
+        onClose={() => setBalanceChangeId(null)}
+        onConfirm={() => {
+          if (balanceChange) onUpdateRecord({ ...balanceChange, deductFromBalance: removesFromBalance ? 'NO' : 'YES' });
+          setBalanceChangeId(null);
+        }}
+      />
 
       {attachmentsOf && attachmentHandlers && (
         <CargaAttachmentsModal
