@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { TopBarSlot } from '../shell/TopBar';
 import { ScreenHeader } from '../shell/ScreenHeader';
-import { MaoDeObraSettings, MaoDeObraTicketRecord, ProdutoRecord } from '../../types';
+import { AppSettings, MaoDeObraSettings, MaoDeObraTicketRecord, ProdutoRecord } from '../../types';
 import { MaoDeObraTicketInput } from '../../hooks/useMaoDeObraHandlers';
 import { sortByDateDescending } from '../../utils/dateSorting';
-import { formatBRL, formatDateBR } from '../../utils/formatters';
+import { formatBRL } from '../../utils/formatters';
 import { buildOpenTicketsReport, filterTicketsByStatus, formatTons, sumMaoDeObra } from '../../utils/maoDeObra';
 import { downloadOpenTicketsPng } from '../../utils/maoDeObraImage';
 import { generateMaoDeObraOpenPdf } from '../../utils/pdf/maoDeObra';
+import { dateSearchFields, matchesSearch } from '../../utils/searchText';
 import { ConfirmModal } from '../ConfirmModal';
 import { CadastroPanel } from './CadastroPanel';
 import { RevertTicketModal } from './RevertTicketModal';
@@ -21,14 +22,14 @@ interface MaoDeObraDashboardProps {
   produtos: ProdutoRecord[];
   settings?: MaoDeObraSettings;
   companyName?: string;
+  /** Dados da empresa no cabeçalho do PDF. */
+  appSettings?: AppSettings;
   isDateLocked: (dateStr?: string) => boolean;
   onSaveTicket: (input: MaoDeObraTicketInput, editingId?: string) => string | null;
   onDeleteTicket: (id: string) => void;
   onSetTicketStatus: (id: string, status: 'PENDING' | 'PAID') => void;
   onUpdateSettings: (settings: MaoDeObraSettings) => void;
 }
-
-const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export const MaoDeObraDashboard: React.FC<MaoDeObraDashboardProps> = (props) => {
   const { tickets, produtos, settings, isDateLocked } = props;
@@ -48,10 +49,8 @@ export const MaoDeObraDashboard: React.FC<MaoDeObraDashboardProps> = (props) => 
 
   const visible = useMemo(() => {
     const base = view === 'PAID' ? paid : pending;
-    const term = normalize(search.trim());
-    if (!term) return base;
     return base.filter((t) =>
-      normalize([t.ticket || '', formatDateBR(t.date), t.date, t.isTora ? 'tora' : 'so mao de obra', t.notes || '', formatBRL(t.totalValue)].join(' ')).includes(term)
+      matchesSearch(search, [t.ticket, ...dateSearchFields(t.date), t.isTora ? 'Tora' : 'Só mão de obra', t.notes, formatBRL(t.totalValue)])
     );
   }, [view, paid, pending, search]);
 
@@ -65,7 +64,7 @@ export const MaoDeObraDashboard: React.FC<MaoDeObraDashboardProps> = (props) => 
   };
   const handlePdf = () => {
     try {
-      setNotice(generateMaoDeObraOpenPdf(sorted) ? 'PDF gerado.' : 'Não há lançamentos pendentes.');
+      setNotice(generateMaoDeObraOpenPdf(sorted, props.appSettings) ? 'PDF gerado.' : 'Não há lançamentos pendentes.');
     } catch {
       setNotice('Não foi possível gerar o PDF.');
     }
@@ -175,7 +174,11 @@ export const MaoDeObraDashboard: React.FC<MaoDeObraDashboardProps> = (props) => 
       <ConfirmModal
         isOpen={pendingDelete !== null}
         title="Excluir lançamento"
-        message="Tem certeza de que deseja excluir este lançamento de mão de obra? Esta ação será sincronizada."
+        message={`${
+          pendingDelete?.status === 'PAID'
+            ? `Este lançamento já foi recebido: ${formatBRL(pendingDelete.totalValue)} sairão do total Recebido. `
+            : ''
+        }Tem certeza de que deseja excluir este lançamento de mão de obra? Esta ação será sincronizada.`}
         onClose={() => setPendingDelete(null)}
         onConfirm={() => {
           const target = pendingDelete;

@@ -436,6 +436,7 @@ export default function App() {
               tickets={database.MaoDeObra_Tickets || []}
               produtos={database.Produtos || []}
               settings={database.appSettings?.maoDeObra}
+              appSettings={database.appSettings}
               companyName={database.appSettings?.company?.name || database.appSettings?.companyName}
               isDateLocked={isDateLocked}
               onSaveTicket={maoDeObraHandlers.handleSaveTicket}

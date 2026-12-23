@@ -1,5 +1,5 @@
 import { AppSettings, MaoDeObraLaborRate, MaoDeObraSettings, MaoDeObraTicketRecord, ProdutoRecord } from '../types';
-import { formatBRL, normalizeIsoDate, normalizeIsoTimestamp } from './formatters';
+import { formatBRL, normalizeIsoDate, normalizeIsoTimestamp, timestampToLocalDate } from './formatters';
 
 /** Mão de obra: R$ 100/t até 16/11/2026 e R$ 110/t a partir de 17/11/2026. */
 export const DEFAULT_LABOR_RATES: MaoDeObraLaborRate[] = [
@@ -342,7 +342,7 @@ export function maoDeObraCsvRows(tickets: MaoDeObraTicketRecord[] | undefined): 
     pricePerTon: t.pricePerTon,
     totalValue: t.totalValue,
     status: t.status === 'PAID' ? 'Pago' : 'Em aberto',
-    paidAt: t.paidAt || '',
+    paidAt: t.paidAt ? timestampToLocalDate(t.paidAt) : '',
     clientName: t.clientName || '',
     notes: t.notes || '',
   }));
