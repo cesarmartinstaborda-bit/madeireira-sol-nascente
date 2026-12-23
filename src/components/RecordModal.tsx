@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { TableType, ProdutoRecord, ClientRecord, MotoristaRecord } from '../types';
+import { TableType, CargaRecord, ProdutoRecord, ClientRecord, MotoristaRecord } from '../types';
 import { generateId } from '../utils/idGenerator';
-import { formatBRLCurrencyInput, formatCurrency, parseBRLCurrency, todayIsoDate } from '../utils/formatters';
+import { formatBRLCurrencyInput, formatCurrency, formatDateBR, formatNumber, parseBRLCurrency, todayIsoDate } from '../utils/formatters';
+import { confirmationMessage, dateWarning, findDuplicate, quantityWarning } from '../utils/entryChecks';
 import { Save, AlertCircle } from 'lucide-react';
 import { CargaAttachmentsSection } from './CargaAttachmentsSection';
+import { ConfirmModal } from './ConfirmModal';
 import { Dialog } from './shell/Dialog';
 import type { CargaAttachmentHandlers } from '../hooks/useCargaAttachmentHandlers';
 import { roundCents } from '../utils/maoDeObra';
@@ -17,12 +19,30 @@ interface RecordModalProps {
   produtos: ProdutoRecord[];
   clientes: ClientRecord[];
   motoristas: MotoristaRecord[];
+  /** Cargas já lançadas: avisam nota repetida e trazem a situação atual do frete da carga em edição. */
+  cargas?: CargaRecord[];
   freightRatePerTon: number;
   defaultDeductFromBalance?: boolean;
   /** Operações de anexo PDF (armazenamento local). Sem isto, o formulário não mostra a seção "Anexos". */
   attachmentHandlers?: CargaAttachmentHandlers;
   isDateLocked?: (dateStr?: string) => boolean;
 }
+
+const isLegacyProCabos = (carga: any) => [true, 'YES', 'SIM'].includes(carga?.proCabos);
+
+const hasNoFreight = (carga: any) =>
+  carga.freightPayable === false || carga.freightPayable === 'NO' || isLegacyProCabos(carga);
+
+const isFreightPaid = (carga: any) =>
+  carga?.freightStatus === 'PAID' && !hasNoFreight(carga) && Number(carga.freightCost) > 0;
+
+/** A placa inteira aparece no texto ("Nome / ABC-1234")? Cadastro sem placa nunca combina. */
+const hasExactPlate = (text: string | undefined, licensePlate: string | undefined) => {
+  const key = (value?: string) => (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const wanted = key(licensePlate);
+  const source = text || '';
+  return Boolean(wanted) && [...source.split('/'), ...source.split(/[\s/]+/)].some((part) => key(part) === wanted);
+};
 
 export const RecordModal: React.FC<RecordModalProps> = ({
   isOpen,
@@ -33,6 +53,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
   produtos,
   clientes,
   motoristas,
+  cargas,
   freightRatePerTon,
   defaultDeductFromBalance = true,
   attachmentHandlers,
@@ -56,24 +77,36 @@ export const RecordModal: React.FC<RecordModalProps> = ({
   const [date, setDate] = useState(() => todayIsoDate());
 
   // Carga fields
+  const [invoiceNumber, setInvoiceNumber] = useState('');
   const [selectedProductId, setSelectedProductId] = useState('');
   const [product, setProduct] = useState('');
   const [quantityTons, setQuantityTons] = useState('40');
   const [valuePerTon, setValuePerTon] = useState('');
   const [selectedDriverId, setSelectedDriverId] = useState('');
   const [driverPlate, setDriverPlate] = useState('');
+  const [driverChanged, setDriverChanged] = useState(false);
   const [freightCost, setFreightCost] = useState('');
+  // O frete só acompanha as toneladas enquanto for o sugerido pela tarifa.
+  const [freightIsSuggested, setFreightIsSuggested] = useState(true);
   const [deductFromBalance, setDeductFromBalance] = useState<'YES' | 'NO'>('YES');
 
   // Depósito fields
   const [value, setValue] = useState('10000');
   const [notes, setNotes] = useState('');
 
+  // Pergunta "salvar mesmo assim?" aberta sobre o formulário.
+  const [confirmMessage, setConfirmMessage] = useState<string | null>(null);
+
+  const suggestedFreight = (tons: number) => formatBRLCurrencyInput(roundCents(tons * freightRatePerTon));
+
   // Preenche o formulário ao abrir ou ao trocar de registro. Produtos, motoristas e tarifa ficam
   // fora das dependências de propósito: eles mudam a cada sincronização da nuvem, e refazer o
   // preenchimento nessa hora apagava o que o usuário estava digitando.
   useEffect(() => {
     if (!isOpen) return;
+    setConfirmMessage(null);
+    setDriverChanged(false);
+    setInvoiceNumber(recordToEdit?.invoiceNumber || '');
     if (recordToEdit) {
       if (recordToEdit.date) setDate(recordToEdit.date.split('T')[0]);
 
@@ -102,19 +135,25 @@ export const RecordModal: React.FC<RecordModalProps> = ({
       const dId = recordToEdit.driverId || recordToEdit.motoristaId || '';
       const matchedDriver =
         motoristas.find((m) => m.id === dId) ||
-        motoristas.find((m) => recordToEdit.licensePlate && m.licensePlate === recordToEdit.licensePlate) ||
-        motoristas.find((m) => recordToEdit.driverPlate && recordToEdit.driverPlate.includes(m.licensePlate));
+        motoristas.find((m) => hasExactPlate(recordToEdit.licensePlate, m.licensePlate)) ||
+        motoristas.find((m) => hasExactPlate(recordToEdit.driverPlate, m.licensePlate));
 
       setSelectedDriverId(matchedDriver?.id || dId || '');
       setDriverPlate(recordToEdit.driverPlate || (matchedDriver ? `${matchedDriver.name} / ${matchedDriver.licensePlate}` : ''));
 
-      // Custo zerado ou ausente (carga que estava sem frete) mostra a tarifa que será gravada se houver motorista.
-      if (Number(recordToEdit.freightCost) > 0) {
-        setFreightCost(formatBRLCurrencyInput(recordToEdit.freightCost));
-      } else {
-        const t = parseFloat(recordToEdit.quantityTons) || 0;
-        setFreightCost(formatBRLCurrencyInput(t * freightRatePerTon));
+      // Carga com motorista e sem frete continua sem frete (0). A que não tem motorista nem frete
+      // mostra a tarifa, que é a sugestão para quando um motorista for escolhido.
+      const suggested = suggestedFreight(parseFloat(recordToEdit.quantityTons) || 0);
+      const hadDriver = Boolean(matchedDriver || dId || recordToEdit.driverPlate?.trim());
+      const hadFreight = !hasNoFreight(recordToEdit) && Number(recordToEdit.freightCost ?? NaN) !== 0;
+      let initialFreight = suggested;
+      if (isLegacyProCabos(recordToEdit) || (hadDriver && !hadFreight)) {
+        initialFreight = formatBRLCurrencyInput(0);
+      } else if (hadFreight && Number(recordToEdit.freightCost) > 0) {
+        initialFreight = formatBRLCurrencyInput(recordToEdit.freightCost);
       }
+      setFreightCost(initialFreight);
+      setFreightIsSuggested(initialFreight === suggested);
       if (recordToEdit.deductFromBalance !== undefined && recordToEdit.deductFromBalance !== null) {
         const isDeduct = recordToEdit.deductFromBalance === 'YES' || recordToEdit.deductFromBalance === true;
         setDeductFromBalance(isDeduct ? 'YES' : 'NO');
@@ -144,7 +183,8 @@ export const RecordModal: React.FC<RecordModalProps> = ({
       setSelectedDriverId('');
       setDriverPlate('');
 
-      setFreightCost(formatBRLCurrencyInput(40 * freightRatePerTon));
+      setFreightCost(suggestedFreight(40));
+      setFreightIsSuggested(true);
       setDeductFromBalance(defaultDeductFromBalance ? 'YES' : 'NO');
       setValue('');
       setNotes('');
@@ -152,6 +192,11 @@ export const RecordModal: React.FC<RecordModalProps> = ({
   }, [isOpen, recordToEdit]);
 
   if (!isOpen) return null;
+
+  // Um pagamento feito com o formulário aberto (outra máquina) também trava motorista e frete.
+  const savedCarga: any = recordToEdit && (cargas?.find((c) => c.id === recordToEdit.id) || recordToEdit);
+  const freightPaid = !isDeposito && isFreightPaid(savedCarga);
+  const legacyProCabos = isLegacyProCabos(savedCarga);
 
   // Handle explicit product selection change - auto-populate suggested reference price
   const handleProductSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -171,6 +216,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
   const handleDriverSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const driverId = e.target.value;
     setSelectedDriverId(driverId);
+    setDriverChanged(true);
     const matched = motoristas.find((m) => m.id === driverId);
     if (matched) {
       setDriverPlate(`${matched.name} / ${matched.licensePlate}`);
@@ -179,11 +225,15 @@ export const RecordModal: React.FC<RecordModalProps> = ({
     }
   };
 
+  const handleDriverPlateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setDriverPlate(e.target.value);
+    setDriverChanged(true);
+  };
+
   // Recalculate freight cost suggestion on quantity change
   const handleQuantityChange = (val: string) => {
     setQuantityTons(val);
-    const tons = parseFloat(val) || 0;
-    setFreightCost(formatBRLCurrencyInput(tons * freightRatePerTon));
+    if (freightIsSuggested && !freightPaid) setFreightCost(suggestedFreight(parseFloat(val) || 0));
   };
 
   // Available products: active ones, plus the currently selected inactive product if editing
@@ -210,13 +260,24 @@ export const RecordModal: React.FC<RecordModalProps> = ({
   const hasDriver = Boolean(selectedDriverId || driverPlate.trim());
   const hasFreight = hasDriver;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  // Com `confirmed`, o usuário já respondeu "Salvar mesmo assim" aos avisos; as validações valem de novo.
+  const saveRecord = (confirmed: boolean) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      alert('Informe uma data válida.');
+      return;
+    }
+    // Na edição, só o campo que mudou gera aviso.
+    const suspiciousDate = date !== recordToEdit?.date?.split('T')[0] ? dateWarning(date) : null;
 
     if (isDeposito) {
       const depVal = parseBRLCurrency(value);
       if (isNaN(depVal) || depVal <= 0) {
         alert('Informe um valor de depósito válido.');
+        return;
+      }
+      const question = confirmed ? null : confirmationMessage([suspiciousDate]);
+      if (question) {
+        setConfirmMessage(question);
         return;
       }
       const success = onSave({
@@ -237,13 +298,14 @@ export const RecordModal: React.FC<RecordModalProps> = ({
 
       // Salvar sem frete (sem motorista) uma carga cujo frete já foi quitado
       // faria o pagamento sumir do histórico do motorista.
-      const hadPaidFreight =
-        recordToEdit?.freightStatus === 'PAID' &&
-        recordToEdit.freightPayable !== false &&
-        recordToEdit.freightPayable !== 'NO' &&
-        Number(recordToEdit.freightCost) > 0;
-      if (hadPaidFreight && !hasFreight) {
+      if (freightPaid && !hasFreight) {
         alert('O frete desta carga já foi pago ao motorista. Reverta o pagamento do frete antes de salvá-la sem motorista.');
+        return;
+      }
+      const typedFreight = parseBRLCurrency(freightCost);
+      const freightChanged = formatBRLCurrencyInput(typedFreight) !== formatBRLCurrencyInput(savedCarga?.freightCost);
+      if (freightPaid && (driverChanged || freightChanged)) {
+        alert('O frete desta carga já foi pago. Reverta o pagamento antes de mudar o motorista ou o valor do frete.');
         return;
       }
 
@@ -257,8 +319,12 @@ export const RecordModal: React.FC<RecordModalProps> = ({
         alert('Informe um valor por tonelada maior que zero.');
         return;
       }
+      if (hasFreight && !legacyProCabos && !(typedFreight >= 0)) {
+        alert('Informe um valor de frete válido. Para uma carga sem frete, digite 0.');
+        return;
+      }
       const totalVal = roundCents(tons * vPerTon);
-      const fCost = hasFreight ? parseBRLCurrency(freightCost) || (tons * freightRatePerTon) : 0;
+      const fCost = hasFreight && !legacyProCabos ? typedFreight : 0;
 
       // Extract driver info if selected
       const matchedDriver =
@@ -269,10 +335,28 @@ export const RecordModal: React.FC<RecordModalProps> = ({
         produtos.find((p) => p.id === selectedProductId) ||
         produtos.find((p) => p.name.trim().toLowerCase() === product.trim().toLowerCase());
 
+      const invoice = invoiceNumber.trim();
+      const sameInvoice =
+        invoice !== (recordToEdit?.invoiceNumber || '').trim()
+          ? findDuplicate(cargas, invoice, (c) => c.invoiceNumber, recordToEdit?.id)
+          : undefined;
+      const question = confirmed
+        ? null
+        : confirmationMessage([
+            tons !== Number(recordToEdit?.quantityTons) ? quantityWarning(tons, matchedProduct?.unitOfMeasure) : null,
+            suspiciousDate,
+            sameInvoice &&
+              `Já existe uma carga com a nota ${invoice}, de ${formatDateBR(sameInvoice.date)}, com ${formatNumber(sameInvoice.quantityTons, 2)} toneladas.`,
+          ]);
+      if (question) {
+        setConfirmMessage(question);
+        return;
+      }
+
       const success = onSave({
         id: recordToEdit?.id || draftCargaId,
         date,
-        invoiceNumber: recordToEdit?.invoiceNumber || '',
+        invoiceNumber: invoice,
         supplier: recordToEdit?.supplier || 'Klabin',
         supplierCnpj: recordToEdit?.supplierCnpj || '',
         product: (product || matchedProduct?.name || '').trim(),
@@ -285,11 +369,24 @@ export const RecordModal: React.FC<RecordModalProps> = ({
         licensePlate: matchedDriver?.licensePlate || undefined,
         driverId: matchedDriver?.id || selectedDriverId || undefined,
         motoristaId: matchedDriver?.id || selectedDriverId || undefined,
-        freightPayable: hasFreight ? 'YES' : 'NO',
+        freightPayable: fCost > 0 ? 'YES' : 'NO',
         freightCost: fCost,
-        freightStatus: recordToEdit?.freightStatus || 'PENDING',
-        freightPaidAt: recordToEdit?.freightPaidAt,
-        transactionKey: recordToEdit?.transactionKey,
+        // As chaves vazias ficam: é o que apaga na nuvem um pagamento antigo de carga sem frete pago.
+        freightStatus: 'PENDING',
+        freightPaidAt: undefined,
+        transactionKey: undefined,
+        // Frete pago: motorista, valor e dados do pagamento seguem exatamente como estão gravados.
+        ...(freightPaid && {
+          driverPlate: savedCarga.driverPlate,
+          licensePlate: savedCarga.licensePlate,
+          driverId: savedCarga.driverId,
+          motoristaId: savedCarga.motoristaId,
+          freightCost: savedCarga.freightCost,
+          freightStatus: 'PAID',
+          freightPaidAt: savedCarga.freightPaidAt,
+          transactionKey: savedCarga.transactionKey,
+        }),
+        ...(legacyProCabos && { proCabos: savedCarga.proCabos }),
         deductFromBalance,
         notes: notes.trim(),
       });
@@ -299,6 +396,11 @@ export const RecordModal: React.FC<RecordModalProps> = ({
         onClose();
       }
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveRecord(false);
   };
 
   return (
@@ -380,6 +482,18 @@ export const RecordModal: React.FC<RecordModalProps> = ({
       ) : (
         <>
           <div>
+            <label htmlFor="carga-invoice" className="field-label">Nota fiscal</label>
+            <input
+              id="carga-invoice"
+              type="text"
+              value={invoiceNumber}
+              onChange={(e) => setInvoiceNumber(e.target.value)}
+              placeholder="Opcional"
+              className="field"
+            />
+          </div>
+
+          <div>
             <label className="field-label">Produto de Madeira *</label>
             {displayProducts.length === 0 ? (
               <div className="notice notice-warning">
@@ -442,20 +556,31 @@ export const RecordModal: React.FC<RecordModalProps> = ({
             </span>
           </div>
 
+          {freightPaid && (
+            <div className="notice notice-warning">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>Frete já pago. Reverta o pagamento antes de mudar o motorista ou o valor do frete.</span>
+            </div>
+          )}
+
           <div>
-            <label className="field-label">Motorista do Transporte</label>
+            <label htmlFor="carga-driver" className="field-label">Motorista do Transporte</label>
             {displayDrivers.length === 0 ? (
               <input
+                id="carga-driver"
                 type="text"
                 value={driverPlate}
-                onChange={(e) => setDriverPlate(e.target.value)}
+                disabled={freightPaid}
+                onChange={handleDriverPlateChange}
                 placeholder="Ex: João Silva / ABC-1234"
                 className="field"
               />
             ) : (
               <div className="space-y-2">
                 <select
+                  id="carga-driver"
                   value={selectedDriverId}
+                  disabled={freightPaid}
                   onChange={handleDriverSelectChange}
                   className="field field-select"
                 >
@@ -470,7 +595,8 @@ export const RecordModal: React.FC<RecordModalProps> = ({
                   <input
                     type="text"
                     value={driverPlate}
-                    onChange={(e) => setDriverPlate(e.target.value)}
+                    disabled={freightPaid}
+                    onChange={handleDriverPlateChange}
                     placeholder="Ou digite Motorista / Placa avulsa..."
                     className="field"
                   />
@@ -481,12 +607,17 @@ export const RecordModal: React.FC<RecordModalProps> = ({
 
           {hasFreight && (
             <div>
-              <label className="field-label">Custo Frete (R$)</label>
+              <label htmlFor="carga-freight" className="field-label">Custo Frete (R$)</label>
               <input
+                id="carga-freight"
                 type="text"
                 inputMode="decimal"
                 value={freightCost}
-                onChange={(e) => setFreightCost(e.target.value)}
+                disabled={freightPaid || legacyProCabos}
+                onChange={(e) => {
+                  setFreightCost(e.target.value);
+                  setFreightIsSuggested(false);
+                }}
                 className="field"
               />
             </div>
@@ -534,6 +665,19 @@ export const RecordModal: React.FC<RecordModalProps> = ({
           )}
         </>
       )}
+
+      <ConfirmModal
+        isOpen={confirmMessage !== null}
+        title="Confira antes de salvar"
+        message={confirmMessage || ''}
+        confirmLabel="Salvar mesmo assim"
+        tone="primary"
+        onClose={() => setConfirmMessage(null)}
+        onConfirm={() => {
+          setConfirmMessage(null);
+          saveRecord(true);
+        }}
+      />
     </Dialog>
   );
 };

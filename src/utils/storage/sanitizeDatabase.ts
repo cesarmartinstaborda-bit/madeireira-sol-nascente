@@ -1,5 +1,5 @@
 import { AppSettings, KlabinDatabase } from '../../types';
-import { normalizeIsoDate, normalizeIsoTimestamp } from '../formatters';
+import { normalizeIsoDate, normalizeIsoTimestamp, timestampToLocalDate } from '../formatters';
 import { sanitizeMaoDeObraSettings, sanitizeMaoDeObraTickets } from '../maoDeObra';
 
 /**
@@ -85,8 +85,6 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
   const cleanCargas = rawCargas
     .filter((c: any) => {
       if (!c || typeof c !== 'object') return false;
-      const supplier = typeof c.supplier === 'string' ? c.supplier.trim() : '';
-      const invoiceNumber = typeof c.invoiceNumber === 'string' ? c.invoiceNumber.trim() : '';
       const product = typeof c.product === 'string' ? c.product.trim() : '';
       const quantityTons = Number(c.quantityTons);
       const valuePerTon = Number(c.valuePerTon);
@@ -95,16 +93,6 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
       if (!product) return false;
       if (isNaN(quantityTons) || quantityTons <= 0) return false;
       if (isNaN(valuePerTon) || valuePerTon <= 0) return false;
-
-      // PURGE MOCK/TEST ENTRIES (e.g., "XXX", "00000", "00", "TEST", "TESTE")
-      const supplierUpper = supplier ? supplier.toUpperCase() : '';
-      const invoiceUpper = invoiceNumber ? invoiceNumber.toUpperCase() : '';
-
-      const invalidInvoices = ['XXX', '00', '000', '0000', '00000', 'TEST', 'TESTE'];
-      const invalidSuppliers = ['00', '0', '000', 'TEST', 'TESTE'];
-
-      if (invoiceUpper && (invalidInvoices.includes(invoiceUpper) || /^0+$/.test(invoiceUpper))) return false;
-      if (supplierUpper && (invalidSuppliers.includes(supplierUpper) || /^0+$/.test(supplierUpper))) return false;
 
       return true;
     })
@@ -212,10 +200,11 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
     .filter((d: any) => {
       if (!d || typeof d !== 'object') return false;
       const val = Number(d.value);
-      return !isNaN(val) && val > 0 && Boolean(d.date);
+      return !isNaN(val) && val > 0;
     })
     .map((d: any) => {
-      const date = normalizeIsoDate(d.date);
+      // Depósito sem data é dinheiro registrado: fica com o dia da criação (ou o de hoje) em vez de sumir.
+      const date = normalizeIsoDate(d.date || (d.createdAt && timestampToLocalDate(String(d.createdAt))));
       const createdAt = normalizeIsoTimestamp(d.createdAt || date);
 
       return {

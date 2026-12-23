@@ -118,13 +118,13 @@ describe('RecordModal — carga com motorista mantém o comportamento', () => {
     expect((onSave.mock.calls[0] as any[])[0]).toMatchObject({ freightPayable: 'YES', freightCost: 800 });
   });
 
-  it('carga antiga com motorista gravada sem frete passa a gerar frete pela tarifa ao ser salva, e a tela mostra esse valor', () => {
+  it('carga antiga com motorista gravada sem frete continua sem frete ao ser salva, e a tela mostra 0', () => {
     const onSave = vi.fn(() => true);
     const recordToEdit = sanitizedCarga({ freightPayable: 'NO', freightCost: 0 });
     render(<RecordModal {...baseProps} recordToEdit={recordToEdit} onSave={onSave} />);
-    expect(screen.getByDisplayValue('600,00')).toBeTruthy();
+    expect(screen.getByDisplayValue('0,00')).toBeTruthy();
     fireEvent.submit(document.querySelector('form')!);
-    expect((onSave.mock.calls[0] as any[])[0]).toMatchObject({ driverId: 'm1', freightPayable: 'YES', freightCost: 600 });
+    expect((onSave.mock.calls[0] as any[])[0]).toMatchObject({ driverId: 'm1', freightPayable: 'NO', freightCost: 0 });
   });
 });
 
