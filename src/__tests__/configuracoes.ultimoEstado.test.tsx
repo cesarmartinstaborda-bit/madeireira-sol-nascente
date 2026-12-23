@@ -106,3 +106,12 @@ describe('Configurações > Ciclos: anos disponíveis', () => {
     expect(years({ Depositos_Klabin: [{ id: 'd1', date: '0026-08-21', value: 1 }] })).toEqual(['2026', '2027']);
   });
 });
+
+it('lançamento com a data fixa de 2000 não enche a lista de anos dos ciclos', () => {
+  const db: any = regressionDatabase();
+  delete db.Depositos_Klabin[0].date;
+  localStorage.setItem('klabin_base_app_database_v1', JSON.stringify(db));
+  openSettings();
+  const { result } = renderHook(() => useSettingsController(received.props));
+  expect(result.current.availableYears).toEqual(['2026', '2027']);
+});

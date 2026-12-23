@@ -157,11 +157,12 @@ export function clearPendingFirestoreRestore(runId?: string): void {
 
 /**
  * Banco sem nenhum registro não pode concluir uma restauração pendente: ela apagaria a nuvem inteira.
- * Descarta a marca e devolve `true` nesse caso.
+ * Descarta a marca e devolve `true` nesse caso. Restauração só de configurações não apaga nada e continua.
  */
 export function cancelRestoreOfEmptyDatabase(db: KlabinDatabase): boolean {
   const collections = [db.Cargas, db.Depositos_Klabin, db.Clientes, db.Vendas, db.Produtos, db.Motoristas, db.MaoDeObra_Tickets];
-  if (collections.some((records) => (records || []).length > 0)) return false;
+  const { scope } = readPendingFirestoreRestore();
+  if ((scope && scope.collections.length === 0) || collections.some((records) => (records || []).length > 0)) return false;
   clearPendingFirestoreRestore();
   return true;
 }

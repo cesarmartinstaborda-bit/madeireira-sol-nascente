@@ -38,6 +38,25 @@ it('banco ilegível cancela a restauração pendente, que apagaria a nuvem com o
   expect(hasPendingFirestoreRestore()).toBe(false);
 });
 
+it('banco sumido com cópia automática guardada volta da cópia, com o mesmo aviso', () => {
+  createAutoBackup(regressionDatabase(), { force: true });
+  markPendingFirestoreRestore();
+  expect(loadDatabase().Cargas.map((c) => c.id)).toEqual(['c1']);
+  expect(getDatabaseLoadIssue()).toMatch(/recuperado o backup automático/);
+  expect(localStorage.getItem(COPY)).toBeNull();
+  expect(hasPendingFirestoreRestore()).toBe(false);
+});
+
+it('banco vazio só mantém a restauração pendente quando ela é apenas de configurações', () => {
+  localStorage.setItem(KEY, '{}');
+  markPendingFirestoreRestore({ collections: [], settingsFields: ['customLogo'] });
+  loadDatabase();
+  expect(hasPendingFirestoreRestore()).toBe(true);
+  markPendingFirestoreRestore({ collections: ['cargas'], settingsFields: [] });
+  loadDatabase();
+  expect(hasPendingFirestoreRestore()).toBe(false);
+});
+
 it('abertura normal não mostra aviso', () => {
   localStorage.setItem(KEY, JSON.stringify(regressionDatabase()));
   loadDatabase();

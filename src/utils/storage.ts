@@ -181,8 +181,9 @@ export function getDatabaseLoadIssue(): string | null {
 }
 
 /**
- * Banco local ilegível (ou sumido, `raw` nulo, com cópias automáticas ainda guardadas): guarda o conteúdo original, volta para o backup automático mais recente
- * e, sem backup, abre vazio. Os dados de demonstração nunca entram no lugar de dados reais.
+ * Banco local ilegível, ou sumido (`raw` nulo) com cópias automáticas ainda guardadas: guarda o
+ * conteúdo original, volta para o backup automático mais recente e, sem backup, abre vazio. Os
+ * dados de demonstração nunca entram no lugar de dados reais.
  */
 function recoverUnreadableDatabase(raw: string | null): KlabinDatabase {
   try {

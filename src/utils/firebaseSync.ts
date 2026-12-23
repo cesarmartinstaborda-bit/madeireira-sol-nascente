@@ -827,30 +827,30 @@ async function runFirestoreRestore(
   setFirestoreSyncSuspended(true);
 
   try {
-  // Orphans are read from the server only: the local cache may be incomplete, and offline this
-  // fails at once instead of queueing writes computed from stale data.
-  const remoteSnaps = new Map<string, Awaited<ReturnType<typeof getDocsFromServer>>>();
-  for (const key of FIRESTORE_COLLECTION_KEYS.filter(inScope)) {
-    remoteSnaps.set(key, await getDocsFromServer(collection(firestore, key)));
-  }
-  // Lido só depois da espera acima: daqui até o primeiro commit nada mais espera, então uma mudança
-  // feita durante a leitura entra na restauração em vez de ser sobrescrita por ela.
-  const database = getDatabase();
-  // Operations already queued are part of `database` and are written by this restore;
-  // only those may be dropped on success. Newer ones made meanwhile stay queued, and so
-  // do queued operations of collections outside the scope, which this restore never writes.
-  const upsertsAtStart = new Set(
-    readPendingFirestoreUpserts().filter((item) => inScope(item.collection)).map((item) => JSON.stringify(item))
-  );
-  const deletesAtStart = readPendingFirestoreDeletes().filter((item) => inScope(item.collection));
-  // A restauração grava settingsData (abaixo) como retrato autoritativo dos campos que ela
-  // mesma toca. Uma mudança pendente de antes da restauração (ex.: trava de mês feita
-  // offline) fica obsoleta só nesses campos: o flush reenviaria o valor velho por cima do
-  // que a restauração acabou de gravar. Campo pendente fora do escopo (backup parcial que
-  // não o traz) continua na fila. Só é seguro descartar se nada mais novo chegou à fila
-  // enquanto a restauração corria — ver `writtenSettingsFields` abaixo.
-  const settingsPendingAtStart = readPendingFirestoreSettings();
-  let writtenSettingsFields: string[] | undefined;
+    // Orphans are read from the server only: the local cache may be incomplete, and offline this
+    // fails at once instead of queueing writes computed from stale data.
+    const remoteSnaps = new Map<string, Awaited<ReturnType<typeof getDocsFromServer>>>();
+    for (const key of FIRESTORE_COLLECTION_KEYS.filter(inScope)) {
+      remoteSnaps.set(key, await getDocsFromServer(collection(firestore, key)));
+    }
+    // Lido só depois da espera acima: daqui até o primeiro commit nada mais espera, então uma mudança
+    // feita durante a leitura entra na restauração em vez de ser sobrescrita por ela.
+    const database = getDatabase();
+    // Operations already queued are part of `database` and are written by this restore;
+    // only those may be dropped on success. Newer ones made meanwhile stay queued, and so
+    // do queued operations of collections outside the scope, which this restore never writes.
+    const upsertsAtStart = new Set(
+      readPendingFirestoreUpserts().filter((item) => inScope(item.collection)).map((item) => JSON.stringify(item))
+    );
+    const deletesAtStart = readPendingFirestoreDeletes().filter((item) => inScope(item.collection));
+    // A restauração grava settingsData (abaixo) como retrato autoritativo dos campos que ela
+    // mesma toca. Uma mudança pendente de antes da restauração (ex.: trava de mês feita
+    // offline) fica obsoleta só nesses campos: o flush reenviaria o valor velho por cima do
+    // que a restauração acabou de gravar. Campo pendente fora do escopo (backup parcial que
+    // não o traz) continua na fila. Só é seguro descartar se nada mais novo chegou à fila
+    // enquanto a restauração corria — ver `writtenSettingsFields` abaixo.
+    const settingsPendingAtStart = readPendingFirestoreSettings();
+    let writtenSettingsFields: string[] | undefined;
 
     const collectionsToSync = ([
       { key: 'cargas', records: database.Cargas || [] },
@@ -951,14 +951,14 @@ async function runFirestoreRestore(
     for (const item of deletesAtStart) clearPendingFirestoreDelete(item.collection, item.id);
     if (settingsPendingAtStart) acknowledgeFirestoreSettings(settingsPendingAtStart, writtenSettingsFields);
     clearPendingFirestoreRestore(runId);
-    setFirestoreSyncSuspended(false);
     reportWriteResult(true);
     return { success: true };
   } catch (error) {
-    setFirestoreSyncSuspended(false);
     reportWriteResult(false);
     console.error('[Firestore Error] Falha durante restauração autoritativa:', error);
     return { success: false, error };
+  } finally {
+    setFirestoreSyncSuspended(false);
   }
 }
 

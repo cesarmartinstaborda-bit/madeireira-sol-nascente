@@ -14,6 +14,7 @@ vi.mock('firebase/firestore', () => ({
 
 import {
   flushPendingFirestoreUpserts,
+  isFirestoreSyncSuspended,
   restoreFirestoreAuthoritatively,
   retryPendingFirestoreRestore,
   syncFirestoreSettings,
@@ -184,3 +185,34 @@ it('uma rodada por vez; a confirmação atrasada só apaga a própria marca e a 
   expect(hasPendingFirestoreRestore()).toBe(false);
 });
 
+
+it('mudança feita enquanto a restauração lê a nuvem entra na restauração', async () => {
+  let latest = sanitizeDatabase(regressionDatabase());
+  sdk.getDocs.mockImplementation(async () => {
+    latest = { ...latest, appSettings: { ...latest.appSettings!, freightRatePerTon: 21 } };
+    return { empty: true, docs: [] };
+  });
+  expect((await restoreFirestoreAuthoritatively(() => latest)).success).toBe(true);
+  expect(sdk.sets.mock.calls.find(([ref]) => ref === 'settings/global')![1].appSettings.freightRatePerTon).toBe(21);
+});
+
+it('configurações vão no primeiro lote, antes de qualquer mudança feita entre dois lotes', async () => {
+  const db = sanitizeDatabase(regressionDatabase());
+  db.Depositos_Klabin = Array.from({ length: 450 }, (_, i) => ({ id: `d${i}`, date: '2026-09-01', value: 1 }));
+  let inFirstBatch = false;
+  sdk.commit.mockImplementationOnce(async () => { inFirstBatch = sdk.sets.mock.calls.some(([ref]) => ref === 'settings/global'); });
+  await restoreFirestoreAuthoritatively(db);
+  expect(sdk.commit).toHaveBeenCalledTimes(2);
+  expect(inFirstBatch).toBe(true);
+});
+
+it('a sincronização volta a funcionar depois da restauração, com ou sem falha', async () => {
+  const db = sanitizeDatabase(regressionDatabase());
+  sdk.getDocs.mockImplementationOnce(async () => { expect(isFirestoreSyncSuspended()).toBe(true); throw new Error('offline'); });
+  expect((await restoreFirestoreAuthoritatively(db)).success).toBe(false);
+  expect(isFirestoreSyncSuspended()).toBe(false);
+  expect((await restoreFirestoreAuthoritatively(() => { throw new Error('falha'); })).success).toBe(false);
+  expect(isFirestoreSyncSuspended()).toBe(false);
+  expect((await restoreFirestoreAuthoritatively(db)).success).toBe(true);
+  expect(isFirestoreSyncSuspended()).toBe(false);
+});
