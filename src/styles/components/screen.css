@@ -408,6 +408,12 @@
    * menores estão no fim de tokens.css; aqui, o que pode quebrar em duas linhas.
    */
   @media (max-width: 1279px) {
+    /* Só na tabela e no cabeçalho do grupo: a margem das outras folhas não muda. */
+    .data-table,
+    .sheet-group-header {
+      --ds-cell-pad-edge: 8px;
+    }
+
     .data-table td > .inline-flex:has(> .text-action) {
       flex-wrap: wrap;
       gap: 0 var(--ds-space-2);
