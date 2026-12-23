@@ -8,6 +8,7 @@ import { amountTone, amountToneClass, type AmountKind } from '../utils/amountCol
 import { Lock, Unlock } from 'lucide-react';
 import { TopBarSlot } from './shell/TopBar';
 import { ScreenHeader } from './shell/ScreenHeader';
+import { ReportPdfButton } from './ReportPdfButton';
 
 interface DashboardOverviewProps {
   database: KlabinDatabase;
@@ -166,6 +167,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       </TopBarSlot>
 
       <TopBarSlot side="end">
+        <ReportPdfButton database={database} />
         <button type="button" onClick={() => onNavigate('Clientes_Produtos')} className="capsule floating-surface">
           Clientes & Produtos
         </button>
