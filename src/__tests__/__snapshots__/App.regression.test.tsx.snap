@@ -9,6 +9,10 @@ exports[`App — contratos entre abas > exportação CSV segue a aba selecionada
         "label": "Data Compra",
       },
       {
+        "key": "invoiceNumber",
+        "label": "Nota Fiscal",
+      },
+      {
         "key": "supplier",
         "label": "Fornecedor",
       },
@@ -39,6 +43,14 @@ exports[`App — contratos entre abas > exportação CSV segue a aba selecionada
       {
         "key": "freightCost",
         "label": "Custo Frete (R$)",
+      },
+      {
+        "key": "freightStatus",
+        "label": "Situação do Frete",
+      },
+      {
+        "key": "freightPaidAt",
+        "label": "Pago em",
       },
       {
         "key": "deductFromBalance",
@@ -103,6 +115,22 @@ exports[`App — contratos entre abas > exportação CSV segue a aba selecionada
       {
         "key": "status",
         "label": "Status",
+      },
+      {
+        "key": "paidAt",
+        "label": "Quitado em",
+      },
+      {
+        "key": "freightCost",
+        "label": "Frete (R$)",
+      },
+      {
+        "key": "driverPlate",
+        "label": "Motorista / Placa",
+      },
+      {
+        "key": "freightStatus",
+        "label": "Situação do Frete",
       },
       {
         "key": "notes",

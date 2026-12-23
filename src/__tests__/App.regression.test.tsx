@@ -189,12 +189,22 @@ describe('App — contratos entre abas', () => {
   });
 
   it('exportação CSV segue a aba selecionada e conserva as colunas locais', () => {
-    const exportCSV = vi.spyOn(storage, 'exportTableCSV').mockImplementation(() => {});
+    const exportCSV = vi.spyOn(storage, 'exportTableCSV').mockReturnValue(true);
     render(<App />);
     navigate(/^Klabin/); click('CSV'); click(/^Depósitos \(/); click('CSV');
     navigate(/Clientes & Produtos/); click('CSV');
     navigate(/Gestão de Motoristas/); click('CSV');
     expect(exportCSV.mock.calls.map(([table, records, columns]) => ({ table, ids: records.map(record => record.id), columns }))).toMatchSnapshot();
+  });
+
+  it('exportação CSV sem registros avisa em vez de anunciar sucesso', () => {
+    const exportCSV = vi.spyOn(storage, 'exportTableCSV').mockReturnValue(false);
+    render(<App />);
+    navigate(/^Klabin/); click('CSV');
+    expect(screen.getByText('Não há registros para exportar.')).toBeTruthy();
+    expect(screen.queryByText('Arquivo CSV exportado com sucesso.')).toBeNull();
+    exportCSV.mockReturnValue(true); click('CSV');
+    expect(screen.getByText('Arquivo CSV exportado com sucesso.')).toBeTruthy();
   });
 
   it('restaura somente módulos válidos na preferência LAST_USED', () => {
