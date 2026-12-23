@@ -1,5 +1,6 @@
 import { AppSettings, KlabinDatabase } from '../../types';
 import { normalizeIsoDate, normalizeIsoTimestamp, timestampToLocalDate } from '../formatters';
+import { findDriverByPlateOrName } from '../freightUtils';
 import { sanitizeMaoDeObraSettings, sanitizeMaoDeObraTickets } from '../maoDeObra';
 
 /**
@@ -70,15 +71,6 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
       status: m.status === 'INACTIVE' ? ('INACTIVE' as const) : ('ACTIVE' as const),
       createdAt: normalizeIsoTimestamp(m.createdAt || new Date().toISOString()),
     }));
-
-  // Map motorista plates and names to IDs
-  const motoristaMap = new Map<string, string>();
-  cleanMotoristas.forEach((m: any) => {
-    if (m.id) {
-      if (m.licensePlate) motoristaMap.set(m.licensePlate.toLowerCase(), m.id);
-      if (m.name) motoristaMap.set(m.name.toLowerCase(), m.id);
-    }
-  });
 
   // 3. Sanitize & Normalize Cargas
   const rawCargas = Array.isArray(rawDb.Cargas) ? rawDb.Cargas : [];
@@ -151,21 +143,11 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
 
       // Relational driverId resolution
       let driverId = typeof c.driverId === 'string' ? c.driverId.trim() : (typeof c.motoristaId === 'string' ? c.motoristaId.trim() : '');
-      if (!driverId && (c.driverPlate || c.licensePlate)) {
-        const plateNorm = (c.licensePlate || '').trim().toLowerCase();
-        const driverNorm = (c.driverPlate || '').trim().toLowerCase();
-        if (plateNorm && motoristaMap.has(plateNorm)) {
-          driverId = motoristaMap.get(plateNorm)!;
-        } else if (driverNorm && motoristaMap.has(driverNorm)) {
-          driverId = motoristaMap.get(driverNorm)!;
-        } else if (driverNorm) {
-          cleanMotoristas.forEach((m: any) => {
-            if (!driverId && m.id) {
-              if (m.licensePlate && driverNorm.includes(m.licensePlate.toLowerCase())) driverId = m.id;
-              if (!driverId && m.name && driverNorm.includes(m.name.toLowerCase())) driverId = m.id;
-            }
-          });
-        }
+      if (!driverId) {
+        driverId = findDriverByPlateOrName(cleanMotoristas, {
+          licensePlate: String(c.licensePlate || ''),
+          driverPlate: String(c.driverPlate || ''),
+        })?.id || '';
       }
 
       // Normalize ISO dates
