@@ -36,7 +36,7 @@ Esse comando usa o mesmo caminho do CI:
 1. Imagem de build Fedora 44, FPM 1.18.0 e instalação por `npm ci`.
 2. Verificação de versão, TypeScript (`lint`), todos os testes de regressão e
    testes do processo de release.
-3. Vite e electron-builder com Electron **44.2.0**, RPM x86_64 e publicação
+3. Vite e electron-builder com Electron **44.13.3**, RPM x86_64 e publicação
    desabilitada. Não depende do número de execução do CI para o RPM Release.
 4. Conferência da versão dentro do ASAR e no RPM; geração de `SHA256SUMS` e
    `release.json`.
@@ -176,5 +176,5 @@ não participa da publicação oficial nem do fluxo de atualização RPM.
 
 O electron-builder está fixado em 26.15.3 para corrigir os avisos de segurança
 do builder-util-runtime, AppImage e tar encontrados na cadeia 25.1.8. Electron
-permanece em 44.2.0 e as dependências de produção mantêm suas versões.
+permanece fixado em 44.13.3 e as dependências de produção mantêm suas versões.
 A instalação oficial continua usando `npm ci` e `package-lock.json`.

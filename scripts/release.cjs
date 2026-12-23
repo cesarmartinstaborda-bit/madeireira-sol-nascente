@@ -11,7 +11,7 @@ function releaseInfo(pkg, lock, tag) {
   // Stable SemVer lane: no ambiguous prerelease/build-metadata to RPM EVR mapping.
   assert(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(pkg.version), 'Use SemVer estável MAJOR.MINOR.PATCH, sem zeros iniciais, pré-release ou +metadata.');
   assert(lock.version === pkg.version && lock.packages[''].version === pkg.version, 'package-lock.json diverge da versão do package.json.');
-  assert(pkg.devDependencies.electron === '44.2.0' && lock.packages['node_modules/electron'].version === '44.2.0', 'Electron deve permanecer em 44.2.0.');
+  assert(pkg.devDependencies.electron === '44.13.3' && lock.packages['node_modules/electron'].version === '44.13.3', 'Electron deve permanecer em 44.13.3.');
   assert(!tag || tag === `v${pkg.version}`, 'Tag deve corresponder exatamente a v + package.json.version.');
   return { version: pkg.version, tag: `v${pkg.version}`, name: pkg.name, electron: pkg.devDependencies.electron,
     arch: 'x86_64', artifact: `Madeireira-Sol-Nascente-${pkg.version}-x86_64.rpm` };

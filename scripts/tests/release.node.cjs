@@ -4,8 +4,8 @@ const { mkdtempSync, writeFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { releaseInfo, validateRpm, validateSource, verifyAssets, sha256 } = require('../release.cjs');
-const pkg = { name: 'madeireira-sol-nascente', version: '1.2.3', devDependencies: { electron: '44.2.0' } };
-const lock = { version: pkg.version, packages: { '': { version: pkg.version }, 'node_modules/electron': { version: '44.2.0' } } };
+const pkg = { name: 'madeireira-sol-nascente', version: '1.2.3', devDependencies: { electron: '44.13.3' } };
+const lock = { version: pkg.version, packages: { '': { version: pkg.version }, 'node_modules/electron': { version: '44.13.3' } } };
 test('stable SemVer synchronizes tag, artifact and runtime; rejects unsupported versions', () => {
   const info = releaseInfo(pkg, lock, 'v1.2.3');
   assert.equal(info.artifact, 'Madeireira-Sol-Nascente-1.2.3-x86_64.rpm');
@@ -17,8 +17,8 @@ test('rejects mismatched tag, either lockfile version and Electron drift', () =>
   assert.throws(() => releaseInfo(pkg, lock, 'v1.2.4'));
   assert.throws(() => releaseInfo(pkg, { ...lock, version: '1.2.4' }));
   assert.throws(() => releaseInfo(pkg, { ...lock, packages: { ...lock.packages, '': { version: '1.2.4' } } }));
-  assert.throws(() => releaseInfo({ ...pkg, devDependencies: { electron: '^44.2.0' } }, lock));
-  assert.throws(() => releaseInfo(pkg, { ...lock, packages: { ...lock.packages, 'node_modules/electron': { version: '44.3.0' } } }));
+  assert.throws(() => releaseInfo({ ...pkg, devDependencies: { electron: '^44.13.3' } }, lock));
+  assert.throws(() => releaseInfo(pkg, { ...lock, packages: { ...lock.packages, 'node_modules/electron': { version: '44.14.0' } } }));
 });
 test('rejects wrong RPM identity, architecture, version or release', () => {
   const info = releaseInfo(pkg, lock);

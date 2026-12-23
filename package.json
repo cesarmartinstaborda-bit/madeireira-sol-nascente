@@ -43,13 +43,13 @@
     "@types/react-dom": "^19.2.5",
     "@vitejs/plugin-react": "^5.0.4",
     "concurrently": "^9.1.2",
-    "electron": "44.2.0",
+    "electron": "44.13.3",
     "electron-builder": "26.15.3",
-    "jsdom": "^26.1.0",
+    "jsdom": "^27.4.0",
     "tailwindcss": "^4.1.14",
     "typescript": "~5.8.2",
     "vite": "^6.2.3",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
   },
   "build": {
     "appId": "com.madeireirasolnascente.app",
@@ -112,7 +112,7 @@
     "@firebase/util@1.15.3": true,
     "core-js@3.50.0": true,
     "esbuild@0.25.12": true,
-    "protobufjs@7.6.5": true
+    "protobufjs@7.6.6": true
   },
   "homepage": "https://github.com/cesarmartinstaborda-bit/madeireira-sol-nascente",
   "author": "Madeireira Sol Nascente"

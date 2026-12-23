@@ -84,7 +84,7 @@ parte desse teste de inicialização.
 
 ## Electron 44
 
-Electron atualizado de 33.4.11 para 44.2.0, fixado no `package.json` e no
+Electron atualizado de 33.4.11 para 44.13.3, fixado no `package.json` e no
 `package-lock.json`. Use npm para instalar e compilar; `bun.lock` é legado e
 não é usado pelo build ou CI.
 
