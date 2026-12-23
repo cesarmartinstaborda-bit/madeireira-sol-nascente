@@ -170,7 +170,7 @@ export const HistoricoDashboard: React.FC<HistoricoDashboardProps> = ({
                         e.stopPropagation();
                         setSelectedMonth(c.monthKey);
                       }}
-                      className="text-action text-fg capitalize"
+                      className="text-action text-fg"
                     >
                       {formatMonthYearBR(c.monthKey)}
                     </button>

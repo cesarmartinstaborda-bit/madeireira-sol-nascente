@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ClientRecord, VendaRecord, ProdutoRecord, MotoristaRecord, AppSettings } from '../types';
 import { GestaoClientesDashboard } from './GestaoClientesDashboard';
 import { TableProdutos } from './TableProdutos';
@@ -31,6 +31,8 @@ interface ClientesProdutosDashboardProps {
   appSettings?: AppSettings;
   customLogo?: string;
   onSearchChange?: (term: string) => void;
+  /** Diz qual aba está aberta (o botão CSV exporta o que ela mostra). */
+  onTabShown?: (tab: 'Vendas' | 'Clientes' | 'Produtos') => void;
 }
 
 export const ClientesProdutosDashboard: React.FC<ClientesProdutosDashboardProps> = ({
@@ -56,8 +58,12 @@ export const ClientesProdutosDashboard: React.FC<ClientesProdutosDashboardProps>
   appSettings,
   customLogo,
   onSearchChange,
+  onTabShown,
 }) => {
   const [mainTab, setMainTab] = useState<MainTab>(initialSubTab === 'PRODUTOS' ? 'PRODUTOS' : 'VENDAS');
+  useEffect(() => {
+    onTabShown?.(mainTab === 'PRODUTOS' ? 'Produtos' : mainTab === 'CLIENTES' ? 'Clientes' : 'Vendas');
+  }, [mainTab]);
 
   const tabButton = (tab: MainTab, label: string) => (
     <button

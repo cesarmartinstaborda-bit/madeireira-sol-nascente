@@ -145,6 +145,51 @@ exports[`App — contratos entre abas > exportação CSV segue a aba selecionada
   {
     "columns": [
       {
+        "key": "date",
+        "label": "Data",
+      },
+      {
+        "key": "driverKey",
+        "label": "Motorista / Placa",
+      },
+      {
+        "key": "kind",
+        "label": "Tipo",
+      },
+      {
+        "key": "invoiceNumber",
+        "label": "Nota Fiscal",
+      },
+      {
+        "key": "product",
+        "label": "Produto",
+      },
+      {
+        "key": "quantityTons",
+        "label": "Quantidade (Ton)",
+      },
+      {
+        "key": "freightCost",
+        "label": "Frete (R$)",
+      },
+      {
+        "key": "freightStatus",
+        "label": "Situação do Frete",
+      },
+      {
+        "key": "freightPaidAt",
+        "label": "Pago em",
+      },
+    ],
+    "ids": [
+      "v1",
+      "c1",
+    ],
+    "table": "Fretes_a_Pagar",
+  },
+  {
+    "columns": [
+      {
         "key": "name",
         "label": "Nome Motorista",
       },
@@ -189,8 +234,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "d7c6de174c640b8813df9c29a57bde088a437b652e79b5deac8ba62e7f546dbb",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesCargas (1)Depósitos (1)Gerar Extrato PDFAdicionar CargaCSVKlabinSaldo livreR$ 800,00Cargas abatidasR$ 200,00Fretes a pagarR$ 75,00DataFornecedorProdutoTonR$/tonTotalMotoristaFreteAbater saldoAções20/08/2026KlabinPinus Teste2,00R$ 100,00R$ 200,00Motorista TesteABC-1234R$ 30,00Sim",
+  "html": "fb6f018fd0a78ecabd80375be6f6e218035fd4eb7a221b932a96c2044b00b590",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesCargas (1)Depósitos (1)Gerar Extrato PDFAdicionar CargaCSVKlabinSaldo livreR$ 800,00Cargas abatidasR$ 200,00Fretes a pagarR$ 75,00DataFornecedorProdutoTonR$/tonTotalMotoristaFreteAbater saldoAções20/08/2026KlabinPinus Teste2,00100,00R$ 200,00Motorista TesteABC-1234R$ 30,00Sim",
 }
 `;
 
@@ -296,8 +341,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "b08c08dfb35d8b02ebb2a2745eccc9f3627e2659fd6a42366404221c146e9870",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVisão integradaDemonstrativo de caixaVolumes por madeiraRelatório PDFClientes & ProdutosKlabinPainel ConsolidadoSaldo livreR$ 800,00KlabinDepósitosR$ 1.000,00Total de cargasR$ 200,00AbatidoR$ 200,00FretesFretes a pagarR$ 75,00Fretes quitadosR$ 0,00VolumeVolume florestal2,00 TonCargas lançadas11 adiantamentos creditadosFechamento de competênciasTranque meses encerrados para proteger cargas, depósitos, vendas e fretes contra alterações. O saldo do mês, positivo ou negativo, passa para o mês seguinte.setembro de 2026Abertoagosto de 2026AbertoÚltimas movimentações operacionaisVenda Direta: Cliente TestePinus Teste (3,00 ton)R$ 300,0022/08/2026Depósito / Adiantamento KlabinDepósito de testeR$ 1.000,0021/08/2026Carga: Klabin (Pinus Teste)2,00 TonR$ 200,0020/08/2026",
+  "html": "77e096a002a4ec8063547dda90e9c849909a644a8a531d5f088a954f76901f2f",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVisão integradaDemonstrativo de caixaVolumes por madeiraRelatório PDFClientes & ProdutosKlabinPainel ConsolidadoSaldo livreR$ 800,00KlabinDepósitosR$ 1.000,00Total de cargasR$ 200,00AbatidoR$ 200,00FretesFretes a pagarR$ 75,00Fretes quitadosR$ 0,00VolumeVolume florestal2,00 TonCargas lançadas11 adiantamento creditadoFechamento de competênciasTranque meses encerrados para proteger cargas, depósitos, vendas e fretes contra alterações. O saldo do mês, positivo ou negativo, passa para o mês seguinte.Setembro de 2026AbertoAgosto de 2026AbertoÚltimas movimentações operacionaisVenda Direta: Cliente TestePinus Teste (3,00 ton)R$ 300,0022/08/2026Depósito / Adiantamento KlabinDepósito de testeR$ 1.000,0021/08/2026Carga: Klabin (Pinus Teste)2,00 TonR$ 200,0020/08/2026",
 }
 `;
 

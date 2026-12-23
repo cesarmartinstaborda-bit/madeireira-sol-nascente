@@ -24,7 +24,7 @@ import { useMotoristaHandlers } from './hooks/useMotoristaHandlers';
 import { useProdutoHandlers } from './hooks/useProdutoHandlers';
 import { AppSettings, TableType } from './types';
 import { computeDashboardMetrics } from './utils/dashboard/computedMetrics';
-import { exportActiveTable } from './utils/exports/exportActiveTable';
+import { exportActiveTable, type ExportTable } from './utils/exports/exportActiveTable';
 import { restoreFirestoreAuthoritatively, syncFirestoreSettings, } from './utils/firebaseSync';
 import { withClearedCompanyFields } from './utils/firestoreClearedFields';
 import { formatMonthYearBR, isMonthLocked } from './utils/formatters';
@@ -63,6 +63,8 @@ export default function App() {
   const [klabinSubTab, setKlabinSubTab] = useState<'CARGAS' | 'DEPOSITOS'>('CARGAS');
   const [modalTableType, setModalTableType] = useState<TableType>('Cargas');
   const [searchTerm, setSearchTerm] = useState<string>('');
+  // Aba aberta em Clientes & Produtos ou em Gestão de Motoristas, para o botão CSV.
+  const exportTabRef = useRef<ExportTable>('Vendas');
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [recordToEdit, setRecordToEdit] = useState<any | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -322,13 +324,16 @@ export default function App() {
   const handleExportCSV = () => {
     if (activeTable === 'Dashboard' || activeTable === 'Historico') return;
 
-    const exported = exportActiveTable(activeTable, klabinSubTab, database, computedMetrics);
-    // Diz o que saiu: em Clientes & Produtos o arquivo é sempre o de vendas, qualquer que seja a aba.
+    const table = activeTable === 'Klabin' || activeTable === 'MaoDeObra' ? activeTable : exportTabRef.current;
+    const exported = exportActiveTable(table, klabinSubTab, database, computedMetrics);
     const exportedName =
-      activeTable === 'Klabin' ? (klabinSubTab === 'DEPOSITOS' ? 'Depósitos exportados' : 'Cargas exportadas')
-      : activeTable === 'MaoDeObra' ? 'Lançamentos de mão de obra exportados'
-      : activeTable === 'Motoristas' ? 'Motoristas exportados'
-      : activeTable === 'Produtos' ? 'Produtos exportados'
+      table === 'Klabin' ? (klabinSubTab === 'DEPOSITOS' ? 'Depósitos exportados' : 'Cargas exportadas')
+      : table === 'MaoDeObra' ? 'Lançamentos de mão de obra exportados'
+      : table === 'Motoristas' ? 'Motoristas exportados'
+      : table === 'Fretes_a_Pagar' ? 'Fretes a pagar exportados'
+      : table === 'Fretes_Pagos' ? 'Fretes pagos exportados'
+      : table === 'Clientes' ? 'Clientes exportados'
+      : table === 'Produtos' ? 'Produtos exportados'
       : 'Vendas exportadas';
     showToast(exported ? `${exportedName} em CSV.` : 'Não há registros para exportar.');
   };
@@ -483,6 +488,7 @@ export default function App() {
               onDeleteProduto={(id) => requestCadastroDelete('produto', id)}
               lockedMonths={lockedMonths}
               initialSubTab={activeTable === 'Produtos' ? 'PRODUTOS' : 'CLIENTES_VENDAS'}
+              onTabShown={(tab) => { exportTabRef.current = tab; }}
               appSettings={database.appSettings}
               customLogo={database.customLogo}
               onSearchChange={setSearchTerm}
@@ -502,6 +508,7 @@ export default function App() {
               onAddMotorista={handleAddMotorista}
               onUpdateMotorista={handleUpdateMotorista}
               onDeleteMotorista={(id) => requestCadastroDelete('motorista', id)}
+              onTabShown={(tab) => { exportTabRef.current = tab; }}
               lockedMonths={lockedMonths}
               appSettings={database.appSettings}
               customLogo={database.customLogo}

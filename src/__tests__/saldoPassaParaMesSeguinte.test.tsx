@@ -177,8 +177,9 @@ describe('a sobra do mês trancado passa para o mês seguinte', () => {
     expect(header()).toContain('R$ 20.000,00');
 
     navigate(/^Painel/);
-    const month = screen.getByText('novembro de 2026').parentElement!;
+    const month = screen.getByText('Novembro de 2026').parentElement!;
     fireEvent.click(within(month).getByRole('button', { name: 'Aberto' }));
+    click('Fechar ciclo');
     expect(within(month).getByRole('button', { name: 'Trancado' })).toBeTruthy();
     expect(stat('Saldo livre')).toBe('R$ 20.000,00');
     expect(header()).toContain('R$ 20.000,00');
@@ -201,7 +202,7 @@ describe('a sobra do mês trancado passa para o mês seguinte', () => {
     render(<App />); // sem banco gravado, como numa instalação nova
     for (const locked of [false, true]) {
       navigate(/^Painel/);
-      if (locked) click('Aberto');
+      if (locked) { click('Aberto'); click('Fechar ciclo'); }
       expect([stat('Saldo livre'), stat('Depósitos'), stat('Abatido')]).toEqual([zero, zero, zero]);
       expect(document.body.textContent).not.toMatch(broken);
       pdfTexts.length = 0;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CargaRecord, VendaRecord, MotoristaRecord, AppSettings } from '../types';
 import { formatCurrency, formatNumber, formatDateBR, isMonthLocked, timestampToLocalDate } from '../utils/formatters';
 import { Edit2, Trash2, AlertCircle, Lock, X } from 'lucide-react';
@@ -28,6 +28,8 @@ interface TableMotoristasProps {
   appSettings?: AppSettings;
   customLogo?: string;
   onSearchChange?: (term: string) => void;
+  /** Diz qual aba está aberta (o botão CSV exporta o que ela mostra). */
+  onTabShown?: (tab: 'Fretes_a_Pagar' | 'Fretes_Pagos' | 'Motoristas') => void;
 }
 
 export const TableMotoristas: React.FC<TableMotoristasProps> = ({
@@ -46,8 +48,12 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
   appSettings,
   customLogo,
   onSearchChange,
+  onTabShown,
 }) => {
   const [activeTab, setActiveTab] = useState<'FREIGHTS' | 'PAID_FREIGHTS' | 'DRIVERS'>('FREIGHTS');
+  useEffect(() => {
+    onTabShown?.(activeTab === 'DRIVERS' ? 'Motoristas' : activeTab === 'PAID_FREIGHTS' ? 'Fretes_Pagos' : 'Fretes_a_Pagar');
+  }, [activeTab]);
   const [showDriverModal, setShowDriverModal] = useState(false);
   const [editingDriver, setEditingDriver] = useState<MotoristaRecord | null>(null);
   const [pdfNotification, setPdfNotification] = useState<string | null>(null);

@@ -24,9 +24,13 @@ export function withFreight<T extends CargaRecord | VendaRecord>(database: Klabi
   });
 }
 
+/** O que o botão CSV exporta: a aba aberta, que nem sempre tem uma tela só dela. */
+export type ExportTable = TableType | 'Clientes' | 'Fretes_a_Pagar' | 'Fretes_Pagos';
+
 /** Devolve `false` quando não há registros para exportar. */
-export function exportActiveTable(activeTable: TableType, klabinSubTab: 'CARGAS' | 'DEPOSITOS', database: KlabinDatabase, computedMetrics: ReturnType<typeof computeDashboardMetrics>): boolean {
-    switch (activeTable === 'Klabin' ? (klabinSubTab === 'DEPOSITOS' ? 'Depositos_Klabin' : 'Cargas') : activeTable) {
+export function exportActiveTable(activeTable: ExportTable, klabinSubTab: 'CARGAS' | 'DEPOSITOS', database: KlabinDatabase, computedMetrics: ReturnType<typeof computeDashboardMetrics>): boolean {
+    const table = activeTable === 'Klabin' ? (klabinSubTab === 'DEPOSITOS' ? 'Depositos_Klabin' : 'Cargas') : activeTable;
+    switch (table) {
       case 'Cargas':
         return exportTableCSV('Cargas', withFreight(database, 'CARGA', sortByDateDescending(database.Cargas || [], (c) => c.date)).map((c) => ({
           ...c,
@@ -64,6 +68,34 @@ export function exportActiveTable(activeTable: TableType, klabinSubTab: 'CARGAS'
           { key: 'phone', label: 'Telefone' },
           { key: 'pixKey', label: 'Chave PIX' },
           { key: 'status', label: 'Status' },
+        ]);
+      case 'Fretes_a_Pagar':
+      case 'Fretes_Pagos': {
+        const status = table === 'Fretes_Pagos' ? 'PAID' : 'PENDING';
+        const freights = getFreightRecords(database).filter((f) => f.freightStatus === status);
+        return exportTableCSV(table, sortByDateDescending(freights, (f) => f.date).map((f) => ({
+          ...f,
+          kind: f.type === 'CARGA' ? 'Carga' : 'Venda',
+          invoiceNumber: (f.originalRecord as CargaRecord).invoiceNumber,
+          quantityTons: f.tons,
+          freightPaidAt: status === 'PAID' ? f.freightPaidAt : undefined,
+        })), [
+          { key: 'date', label: 'Data' },
+          { key: 'driverKey', label: 'Motorista / Placa' },
+          { key: 'kind', label: 'Tipo' },
+          { key: 'invoiceNumber', label: 'Nota Fiscal' },
+          { key: 'product', label: 'Produto' },
+          { key: 'quantityTons', label: 'Quantidade (Ton)' },
+          { key: 'freightCost', label: 'Frete (R$)' },
+          { key: 'freightStatus', label: 'Situação do Frete' },
+          { key: 'freightPaidAt', label: 'Pago em' },
+        ]);
+      }
+      case 'Clientes':
+        return exportTableCSV('Clientes', database.Clientes || [], [
+          { key: 'name', label: 'Nome' },
+          { key: 'contact', label: 'Contato' },
+          { key: 'notes', label: 'Observações' },
         ]);
       case 'Clientes_Produtos':
       case 'Gestao_Clientes':
