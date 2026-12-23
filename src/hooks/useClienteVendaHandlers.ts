@@ -3,6 +3,7 @@ import { upsertFirestoreRecord, deleteFirestoreRecord } from '../utils/firebaseS
 import { generateId } from '../utils/idGenerator';
 import { normalizeIsoDate } from '../utils/formatters';
 import { roundCents } from '../utils/maoDeObra';
+import { duplicateClientMessage, findSaleClient } from '../utils/sales/clientDisplayName';
 
 interface UseClienteVendaHandlersParams {
   database: KlabinDatabase;
@@ -29,12 +30,18 @@ export function useClienteVendaHandlers({
   isDateLocked,
 }: UseClienteVendaHandlersParams) {
   // CLIENT & VENDA HANDLERS
-  const handleAddClient = (clientData: Partial<ClientRecord>) => {
+  // Cadastro e edição devolvem `false` quando recusados, para o formulário continuar aberto.
+  const isClientNameValid = (name: string, id?: string) => {
+    const error = name
+      ? duplicateClientMessage(database.Clientes, name, id)
+      : 'Erro de validação: O nome do cliente não pode ser vazio.';
+    if (error) showToast(error);
+    return !error;
+  };
+
+  const handleAddClient = (clientData: Partial<ClientRecord>): boolean => {
     const trimmedName = (clientData.name || '').trim();
-    if (!trimmedName) {
-      showToast('Erro de validação: O nome do cliente não pode ser vazio.');
-      return;
-    }
+    if (!isClientNameValid(trimmedName)) return false;
 
     const newClient: ClientRecord = {
       id: generateId('cli'),
@@ -49,22 +56,24 @@ export function useClienteVendaHandlers({
     }));
     upsertFirestoreRecord('clientes', newClient);
     showToast(`Cliente ${newClient.name} cadastrado com sucesso.`);
+    return true;
   };
 
-  const handleUpdateClient = (updatedClient: ClientRecord) => {
+  const handleUpdateClient = (updatedClient: ClientRecord): boolean => {
+    if (!isClientNameValid((updatedClient.name || '').trim(), updatedClient.id)) return false;
     mutateDatabase((prev) => ({
       ...prev,
       Clientes: (prev.Clientes || []).map((c) => (c.id === updatedClient.id ? updatedClient : c)),
     }));
     upsertFirestoreRecord('clientes', updatedClient);
     showToast(`Cliente ${updatedClient.name} atualizado.`);
+    return true;
   };
 
   const handleDeleteClient = (clientId: string) => {
     // Mesma regra do MCP: cliente com vendas não é excluído, senão elas ficam sem cadastro.
-    const nameKey = (database.Clientes || []).find((c) => c.id === clientId)?.name.trim().toLowerCase();
     const linkedCount = (database.Vendas || []).filter(
-      (v) => v.clientId === clientId || (nameKey && (v.clientName || '').trim().toLowerCase() === nameKey)
+      (v) => v.clientId === clientId || findSaleClient(v, database.Clientes)?.id === clientId
     ).length;
     if (linkedCount > 0) {
       showToast(`Este cliente tem ${linkedCount} venda(s) lançada(s) e não pode ser excluído.`);

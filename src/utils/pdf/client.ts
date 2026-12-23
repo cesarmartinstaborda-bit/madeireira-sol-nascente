@@ -1,8 +1,9 @@
 import autoTable from 'jspdf-autotable';
-import { AppSettings, VendaRecord } from '../../types';
+import { AppSettings, ClientRecord, VendaRecord } from '../../types';
 import { sortByDateDescending } from '../dateSorting';
 import { formatBRL, formatDate, formatNumber, todayIsoDate } from '../formatters';
 import { PDF_BRAND, getBrandTableStyles } from '../pdfVisualStyle';
+import { saleClientKey } from '../sales/clientDisplayName';
 
 import { createBasePdfDocument, extractCompanyInfo, finalizePdfAndDownload, renderStandardHeader, sanitizePdfFilename } from './base';
 // ============================================================================
@@ -11,6 +12,8 @@ import { createBasePdfDocument, extractCompanyInfo, finalizePdfAndDownload, rend
 export interface GenerateClientPendingPdfParams {
   client: { id?: string; name: string };
   vendas: VendaRecord[];
+  /** Cadastro de clientes, para achar o dono das vendas gravadas só com o nome. */
+  clientes?: ClientRecord[];
   appSettings?: AppSettings;
   customLogo?: string;
 }
@@ -18,21 +21,17 @@ export interface GenerateClientPendingPdfParams {
 export function generateClientPendingPdf({
   client,
   vendas,
+  clientes,
   appSettings,
   customLogo,
 }: GenerateClientPendingPdfParams): boolean {
   const clientName = (client.name || '').trim() || 'Cliente';
-  const clientId = client.id;
+  const clientKey = saleClientKey({ clientId: client.id || '', clientName }, clientes);
 
-  // Filter strictly PENDING sales for this client
-  const clientPendingVendas = (vendas || []).filter((v) => {
-    if (v.status !== 'PENDING') return false;
-    if (clientId && v.clientId) {
-      return v.clientId === clientId;
-    }
-    // Fallback by exact normalized client name
-    return (v.clientName || '').trim().toLowerCase() === clientName.toLowerCase();
-  });
+  // Filter strictly PENDING sales for this client, with the same key that groups them on screen
+  const clientPendingVendas = (vendas || []).filter(
+    (v) => v.status === 'PENDING' && saleClientKey(v, clientes) === clientKey
+  );
 
   if (clientPendingVendas.length === 0) {
     return false; // Indicating no pending sales found

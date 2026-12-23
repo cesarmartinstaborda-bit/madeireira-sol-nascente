@@ -1,5 +1,6 @@
 import { Dialog } from '../shell/Dialog';
-import { formatBRLCurrencyInput, formatCurrency, parseBRLCurrency } from '../../utils/formatters';
+import { ConfirmModal } from '../ConfirmModal';
+import { formatCurrency, parseBRLCurrency } from '../../utils/formatters';
 import type { useSalesController } from './useSalesController';
 
 type Props = {
@@ -22,7 +23,11 @@ type Props = {
     | 'vendaFreightPayable'
     | 'setVendaFreightPayable'
     | 'setVendaFreightCost'
-    | 'freightRatePerTon'
+    | 'vendaFreightPaid'
+    | 'vendaDriverLocked'
+    | 'vendaSaveWarning'
+    | 'setVendaSaveWarning'
+    | 'handleConfirmVendaWarning'
     | 'motoristas'
     | 'vendaDriverId'
     | 'vendaDriverPlate'
@@ -55,7 +60,11 @@ export function SaleModal({ model }: Props) {
     vendaFreightPayable,
     setVendaFreightPayable,
     setVendaFreightCost,
-    freightRatePerTon,
+    vendaFreightPaid,
+    vendaDriverLocked,
+    vendaSaveWarning,
+    setVendaSaveWarning,
+    handleConfirmVendaWarning,
     motoristas,
     vendaDriverId,
     vendaDriverPlate,
@@ -68,6 +77,7 @@ export function SaleModal({ model }: Props) {
   } = model;
   if (!showVendaModal) return null;
   return (
+    <>
     <Dialog
       title={editingVenda ? 'Editar lançamento de venda' : 'Lançar nova venda'}
       onCancel={() => setShowVendaModal(false)}
@@ -105,6 +115,7 @@ export function SaleModal({ model }: Props) {
       <div>
         <label className="field-label">Cliente *</label>
         <select
+          required={!editingVenda && clientes.length > 0}
           value={vendaClientId}
           onChange={(e) => setVendaClientId(e.target.value)}
           className="field field-select"
@@ -113,6 +124,7 @@ export function SaleModal({ model }: Props) {
             <option value={vendaClientId}>{editingVenda.clientName} (sem cadastro)</option>
           )}
           {!editingVenda && clientes.length === 0 && <option value="">Nenhum cliente cadastrado</option>}
+          {!editingVenda && clientes.length > 0 && !vendaClientId && <option value="">Selecione um cliente...</option>}
           {clientes.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -201,14 +213,7 @@ export function SaleModal({ model }: Props) {
           </label>
           <select
             value={vendaFreightPayable}
-            onChange={(e) => {
-              const val = e.target.value as 'YES' | 'NO';
-              setVendaFreightPayable(val);
-              if (val === 'YES') {
-                const qtyNum = parseFloat(vendaQuantity) || 0;
-                setVendaFreightCost(formatBRLCurrencyInput(qtyNum * freightRatePerTon));
-              }
-            }}
+            onChange={(e) => setVendaFreightPayable(e.target.value as 'YES' | 'NO')}
             className="field field-select w-auto"
           >
             <option value="NO">Não (sem frete)</option>
@@ -218,8 +223,13 @@ export function SaleModal({ model }: Props) {
 
         {vendaFreightPayable === 'YES' && (
           <div className="space-y-3">
+            {vendaFreightPaid && (
+              <div className="notice notice-warning">
+                Este frete já foi pago. Reverta o pagamento em Motoristas para trocar o motorista ou o valor.
+              </div>
+            )}
             <div>
-              <label className="field-label">Motorista do Transporte</label>
+              <label className="field-label">Motorista do Transporte *</label>
               {(() => {
                 const activeDrivers = motoristas.filter((m) => m.status === 'ACTIVE' || !m.status);
                 const displayDrivers = [...activeDrivers];
@@ -234,6 +244,8 @@ export function SaleModal({ model }: Props) {
                   return (
                     <input
                       type="text"
+                      required
+                      disabled={vendaDriverLocked}
                       value={vendaDriverPlate}
                       onChange={(e) => setVendaDriverPlate(e.target.value)}
                       placeholder="Ex: João Silva / ABC-1234"
@@ -245,11 +257,15 @@ export function SaleModal({ model }: Props) {
                 return (
                   <div className="space-y-2">
                     <select
+                      disabled={vendaDriverLocked}
                       value={vendaDriverId}
                       onChange={handleVendaDriverSelectChange}
                       className="field field-select"
                     >
                       <option value="">Selecione um motorista...</option>
+                      {vendaDriverId && !displayDrivers.some((d) => d.id === vendaDriverId) && (
+                        <option value={vendaDriverId}>{vendaDriverPlate} (sem cadastro)</option>
+                      )}
                       {displayDrivers.map((d) => (
                         <option key={d.id} value={d.id}>
                           {d.name}, placa: {d.licensePlate} {d.status === 'INACTIVE' ? '(inativo)' : ''}
@@ -259,6 +275,8 @@ export function SaleModal({ model }: Props) {
                     {!vendaDriverId && (
                       <input
                         type="text"
+                        required
+                        disabled={vendaDriverLocked}
                         value={vendaDriverPlate}
                         onChange={(e) => setVendaDriverPlate(e.target.value)}
                         placeholder="Ou digite Motorista / Placa avulsa..."
@@ -271,10 +289,12 @@ export function SaleModal({ model }: Props) {
             </div>
 
             <div>
-              <label className="field-label">Custo Frete a Pagar (R$)</label>
+              <label className="field-label">Custo Frete a Pagar (R$) *</label>
               <input
                 type="text"
                 inputMode="decimal"
+                required
+                disabled={vendaFreightPaid}
                 value={vendaFreightCost}
                 onChange={(e) => setVendaFreightCost(e.target.value)}
                 className="field"
@@ -295,5 +315,15 @@ export function SaleModal({ model }: Props) {
         />
       </div>
     </Dialog>
+    <ConfirmModal
+      isOpen={vendaSaveWarning !== null}
+      title="Confira antes de salvar"
+      message={vendaSaveWarning || ''}
+      confirmLabel="Salvar mesmo assim"
+      tone="primary"
+      onClose={() => setVendaSaveWarning(null)}
+      onConfirm={handleConfirmVendaWarning}
+    />
+    </>
   );
 }

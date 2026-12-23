@@ -1,18 +1,20 @@
 import { AlertCircle, RotateCcw } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters';
+import { clientDisplayName } from '../../utils/sales/clientDisplayName';
 import { Dialog } from '../shell/Dialog';
 import type { useSalesController } from './useSalesController';
 
 type Props = {
   model: Pick<ReturnType<typeof useSalesController>,
     'vendaToRevert'
+    | 'clientes'
     | 'setVendaToRevert'
     | 'handleConfirmRevert'
   >;
 };
 
 export function RevertSaleModal({ model }: Props) {
-  const { vendaToRevert, setVendaToRevert, handleConfirmRevert } = model;
+  const { vendaToRevert, clientes, setVendaToRevert, handleConfirmRevert } = model;
   if (!vendaToRevert) return null;
   return (
     <Dialog
@@ -43,7 +45,7 @@ export function RevertSaleModal({ model }: Props) {
       <div className="notice flex-col items-stretch gap-1">
         <div className="flex justify-between">
           <span>Cliente:</span>
-          <span className="font-medium text-fg">{vendaToRevert.clientName}</span>
+          <span className="font-medium text-fg">{clientDisplayName(vendaToRevert, clientes)}</span>
         </div>
         <div className="flex justify-between">
           <span>Produto:</span>

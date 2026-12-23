@@ -7,7 +7,7 @@ import type { useSalesController } from './useSalesController';
 
 type Props = {
   model: Pick<ReturnType<typeof useSalesController>,
-    'vendas'
+    'clientes'
     | 'appSettings'
     | 'customLogo'
     | 'activeSubTab'
@@ -29,7 +29,7 @@ type Props = {
 
 export function SalesPanel({ model }: Props) {
   const {
-    vendas,
+    clientes,
     appSettings,
     customLogo,
     activeSubTab,
@@ -133,7 +133,9 @@ export function SalesPanel({ model }: Props) {
                           e.stopPropagation();
                           const success = generateClientPendingPdf({
                             client: { id: group.clientId, name: group.clientName },
-                            vendas,
+                            // Só as vendas listadas: o total do PDF é o que está na tela.
+                            vendas: group.sales,
+                            clientes,
                             appSettings,
                             customLogo,
                           });
@@ -143,7 +145,7 @@ export function SalesPanel({ model }: Props) {
                           }
                         }}
                         className="btn-secondary"
-                        title="Gerar demonstrativo em PDF para este cliente"
+                        title={vendaSearchTerm ? 'Gerar demonstrativo em PDF só com as vendas desta pesquisa' : 'Gerar demonstrativo em PDF para este cliente'}
                       >
                         Gerar PDF
                       </button>
