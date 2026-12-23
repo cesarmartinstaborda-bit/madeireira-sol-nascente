@@ -1,5 +1,6 @@
 import { CargaRecord, VendaRecord, MotoristaRecord, AppSettings, KlabinDatabase } from '../types';
 import { compareDateValuesDescending, sortByDateDescending } from './dateSorting';
+import { plateKey } from './entryChecks';
 import { matchesSearch } from './searchText';
 
 export interface UnifiedFreightRecord {
@@ -46,6 +47,12 @@ export function getFreightRate(databaseOrSettings?: { appSettings?: AppSettings 
   return typeof rate === 'number' && !isNaN(rate) && rate > 0 ? rate : 15;
 }
 
+/** Valor do frete: o gravado ou, quando falta no registro, toneladas x tarifa. */
+export function freightCostOrRate(stored: unknown, tons: number, ratePerTon: number): number {
+  const cost = stored !== undefined && stored !== null ? Number(stored) : tons * ratePerTon;
+  return isNaN(cost) ? 0 : cost;
+}
+
 interface DriverReference {
   driverId?: string;
   motoristaId?: string;
@@ -54,8 +61,6 @@ interface DriverReference {
 }
 
 const textKey = (value?: string) => (value || '').trim().replace(/\s+/g, ' ').toUpperCase();
-/** "abc-1234" e "ABC1234" são a mesma placa. */
-const plateKey = (value?: string) => (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 /** Texto exato "Nome / Placa" (ou o antigo "Nome - Placa") deste motorista. */
 const isNameAndPlateText = (text: string, driver: MotoristaRecord) => {
@@ -149,10 +154,7 @@ export function getFreightRecords(database: {
 
     const matched = findMatchedDriver(motoristas, c);
     const tons = Number(c.quantityTons) || 0;
-    const freightCost =
-      c.freightCost !== undefined && c.freightCost !== null
-        ? Number(c.freightCost)
-        : tons * freightRate;
+    const freightCost = freightCostOrRate(c.freightCost, tons, freightRate);
 
     const driverKey = matched
       ? `${matched.name} / ${matched.licensePlate}`
@@ -171,7 +173,7 @@ export function getFreightRecords(database: {
       matchedDriver: matched,
       product: c.product || 'Madeira Carga',
       tons,
-      freightCost: isNaN(freightCost) ? 0 : freightCost,
+      freightCost,
       freightStatus: c.freightStatus === 'PAID' ? 'PAID' : 'PENDING',
       freightPaidAt: c.freightPaidAt,
       transactionKey: c.transactionKey,
@@ -187,10 +189,7 @@ export function getFreightRecords(database: {
 
     const matched = findMatchedDriver(motoristas, v);
     const tons = Number(v.quantity) || 0;
-    const freightCost =
-      v.freightCost !== undefined && v.freightCost !== null
-        ? Number(v.freightCost)
-        : tons * freightRate;
+    const freightCost = freightCostOrRate(v.freightCost, tons, freightRate);
 
     const driverKey = matched
       ? `${matched.name} / ${matched.licensePlate}`
@@ -209,7 +208,7 @@ export function getFreightRecords(database: {
       matchedDriver: matched,
       product: v.product || 'Madeira Venda',
       tons,
-      freightCost: isNaN(freightCost) ? 0 : freightCost,
+      freightCost,
       freightStatus: v.freightStatus === 'PAID' ? 'PAID' : 'PENDING',
       freightPaidAt: v.freightPaidAt,
       transactionKey: v.transactionKey,

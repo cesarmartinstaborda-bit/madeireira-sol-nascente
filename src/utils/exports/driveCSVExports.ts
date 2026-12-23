@@ -1,5 +1,6 @@
 import { KlabinDatabase } from '../../types';
 import { MAO_DE_OBRA_CSV_COLUMNS, maoDeObraCsvRows } from '../maoDeObra';
+import { clientDisplayName } from '../sales/clientDisplayName';
 import { generateCSVString } from '../storage';
 
 /** Drive exports intentionally retain their own columns and filenames. */
@@ -27,7 +28,7 @@ export function buildDriveCSVExports(database: KlabinDatabase, now: string): { n
         },
         {
           name: `Vendas_Clientes_${now}.csv`,
-          csv: generateCSVString(database.Vendas || [], [
+          csv: generateCSVString((database.Vendas || []).map((v) => ({ ...v, clientName: clientDisplayName(v, database.Clientes) })), [
             { key: 'date', label: 'Data' },
             { key: 'clientName', label: 'Cliente' },
             { key: 'product', label: 'Produto' },

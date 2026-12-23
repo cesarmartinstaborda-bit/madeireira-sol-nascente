@@ -1,6 +1,6 @@
 import { CargaRecord, KlabinDatabase, MotoristaRecord, VendaRecord } from '../types';
 import { upsertFirestoreRecord, deleteFirestoreRecord } from '../utils/firebaseSync';
-import { findDuplicate } from '../utils/entryChecks';
+import { findDuplicate, plateKey } from '../utils/entryChecks';
 import { normalizeSearchText } from '../utils/searchText';
 
 interface UseMotoristaHandlersParams {
@@ -9,7 +9,7 @@ interface UseMotoristaHandlersParams {
   showToast: (msg: string) => void;
 }
 
-/** Nome ou placa sem acento, maiúscula, espaço ou pontuação: "ABC-1234" e "abc1234" são iguais. */
+/** Nome sem acento, maiúscula, espaço ou pontuação. */
 const compactText = (text?: string) => normalizeSearchText(text).replace(/[^a-z0-9]/g, '');
 
 /**
@@ -32,8 +32,8 @@ export function useMotoristaHandlers({
   const validateMotorista = (motorista: MotoristaRecord): boolean => {
     // Quem já tem placas repetidas ainda pode editar os outros campos: só uma placa nova é conferida.
     const saved = (database.Motoristas || []).find((m) => m.id === motorista.id);
-    if (saved && compactText(saved.licensePlate) === compactText(motorista.licensePlate)) return true;
-    const duplicate = findDuplicate(database.Motoristas, motorista.licensePlate, (m) => m.licensePlate, motorista.id);
+    if (saved && plateKey(saved.licensePlate) === plateKey(motorista.licensePlate)) return true;
+    const duplicate = findDuplicate(database.Motoristas, motorista.licensePlate, (m) => m.licensePlate, motorista.id, plateKey);
     if (!duplicate) return true;
     showToast(
       duplicate.status === 'INACTIVE'
@@ -69,8 +69,9 @@ export function useMotoristaHandlers({
     const driver = (database.Motoristas || []).find((m) => m.id === id);
     if (!driver) return;
 
-    // Frete já lançado para o motorista: o cadastro é inativado, nunca apagado.
-    const plate = compactText(driver.licensePlate);
+    // Frete já lançado para o motorista: o cadastro é inativado, nunca apagado. O vínculo aqui é mais
+    // amplo que o de freightUtils de propósito: na dúvida, inativar preserva o histórico.
+    const plate = plateKey(driver.licensePlate);
     const name = compactText(driver.name);
     const isLinked = (record: CargaRecord | VendaRecord): boolean => {
       if ([record.motoristaId, record.driverId, record.driverPlate].includes(driver.id)) return true;
@@ -78,7 +79,7 @@ export function useMotoristaHandlers({
       if ((database.Motoristas || []).some((m) => m.id === record.driverId || m.id === record.motoristaId)) return false;
       const text = record.driverPlate || '';
       return (
-        (plate !== '' && (compactText(record.licensePlate) === plate || compactText(text).includes(plate))) ||
+        (plate !== '' && (plateKey(record.licensePlate) === plate || plateKey(text).includes(plate))) ||
         // driverPlate guarda "Nome / Placa" (antigos: "Nome - Placa") ou só o nome.
         (name !== '' && (compactText(text) === name || compactText(text.split(/ [/-] /)[0]) === name))
       );

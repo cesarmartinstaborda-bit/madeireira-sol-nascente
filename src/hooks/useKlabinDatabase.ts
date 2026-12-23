@@ -87,7 +87,8 @@ export function useKlabinDatabase() {
           if (collectionKey === 'Settings') {
             const updated = {
               ...prev,
-              appSettings: data.appSettings !== undefined ? data.appSettings : prev.appSettings,
+              // Uma seção que a nuvem ainda não tem continua com o valor local.
+              appSettings: { ...prev.appSettings, ...data.appSettings },
               customLogo: data.customLogo !== undefined ? data.customLogo : prev.customLogo,
             };
             return sanitizeDatabase(updated);

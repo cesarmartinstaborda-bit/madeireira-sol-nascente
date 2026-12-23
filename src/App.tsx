@@ -323,7 +323,14 @@ export default function App() {
     if (activeTable === 'Dashboard' || activeTable === 'Historico') return;
 
     const exported = exportActiveTable(activeTable, klabinSubTab, database, computedMetrics);
-    showToast(exported ? `Arquivo CSV exportado com sucesso.` : 'Não há registros para exportar.');
+    // Diz o que saiu: em Clientes & Produtos o arquivo é sempre o de vendas, qualquer que seja a aba.
+    const exportedName =
+      activeTable === 'Klabin' ? (klabinSubTab === 'DEPOSITOS' ? 'Depósitos exportados' : 'Cargas exportadas')
+      : activeTable === 'MaoDeObra' ? 'Lançamentos de mão de obra exportados'
+      : activeTable === 'Motoristas' ? 'Motoristas exportados'
+      : activeTable === 'Produtos' ? 'Produtos exportados'
+      : 'Vendas exportadas';
+    showToast(exported ? `${exportedName} em CSV.` : 'Não há registros para exportar.');
   };
 
   const handleUpdateCustomLogo = (logoBase64: string | undefined) => {
@@ -346,8 +353,13 @@ export default function App() {
     const updatedAppSettings = mergeAppSettings(previous, newSettingsPartial);
     mutateDatabase((prev) => ({ ...prev, appSettings: updatedAppSettings }));
 
+    // Para a nuvem vão só as seções alteradas: mandar tudo reabriria um mês trancado em outro
+    // computador que esta máquina ainda não recebeu.
+    const cloudSettings = withClearedCompanyFields(updatedAppSettings, previous);
+    const changed = Object.keys(newSettingsPartial) as (keyof AppSettings)[];
+    if (newSettingsPartial.company) changed.push('companyName');
     syncFirestoreSettings({
-      appSettings: withClearedCompanyFields(updatedAppSettings, previous),
+      appSettings: Object.fromEntries(changed.map((section) => [section, cloudSettings[section]])),
     });
   };
 

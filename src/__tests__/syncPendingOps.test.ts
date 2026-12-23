@@ -125,6 +125,16 @@ it('trancar um mês sem login fica pendente, ignora o retrato velho do servidor 
   expect(readPendingFirestoreSettings()).toBeNull();
 });
 
+it('trava de mês e outra configuração feitas sem login sobem juntas, sem mandar seção que não mudou', async () => {
+  sdk.setDoc.mockImplementation(denied);
+  await syncFirestoreSettings({ appSettings: { cycles: { lockedMonths: ['2026-11'] } } });
+  await syncFirestoreSettings({ appSettings: { freightRatePerTon: 20 } });
+  sdk.setDoc.mockReset().mockResolvedValue(undefined);
+  await flushPendingFirestoreUpserts();
+  expect(sdk.setDoc).toHaveBeenLastCalledWith('settings/global', { appSettings: { cycles: { lockedMonths: ['2026-11'] }, freightRatePerTon: 20 } }, { merge: true });
+  expect(readPendingFirestoreSettings()).toBeNull();
+});
+
 it('mudança de logo chegada durante uma restauração sem escopo não trava o descarte da trava de mês já superada', async () => {
   sdk.setDoc.mockImplementationOnce(denied);
   await syncFirestoreSettings({ appSettings: { cycles: { lockedMonths: ['2026-11'] } } });

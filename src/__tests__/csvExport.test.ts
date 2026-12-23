@@ -134,6 +134,14 @@ describe('exportação da tela', () => {
     expect(b).toMatchObject({ Status: 'Cancelada', 'Quitado em': '', 'Frete (R$)': '', 'Motorista / Placa': '', 'Situação do Frete': 'Sem frete' });
   });
 
+  it('vendas saem com o nome atual do cliente, aqui e no Drive', async () => {
+    const db = regressionDatabase();
+    db.Clientes![0].name = 'Cliente Renomeado';
+    run('Vendas', db);
+    expect(asObjects(await readBlob(files[0].blob))[0]['Nome Cliente']).toBe('Cliente Renomeado');
+    expect(asObjects(buildDriveCSVExports(db, 'x').find((f) => f.name.startsWith('Vendas'))!.csv)[0].Cliente).toBe('Cliente Renomeado');
+  });
+
   it('tabela vazia devolve false e não gera arquivo', () => {
     const db = { ...regressionDatabase(), Cargas: [], Vendas: undefined };
     expect(exportTableCSV('Vendas', [], [])).toBe(false);

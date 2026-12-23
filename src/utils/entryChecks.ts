@@ -32,14 +32,25 @@ export function confirmationMessage(warnings: (string | null | undefined)[]): st
   return found.length > 0 ? `${found.join(' ')} Deseja salvar mesmo assim?` : null;
 }
 
-/** Outro cadastro com o mesmo texto (sem diferenciar acento, maiúscula, espaço ou pontuação). */
+const compact = (text?: string) => normalizeSearchText(text).replace(/[^a-z0-9]/g, '');
+
+/** Nome sem acento, maiúscula ou espaço repetido. A pontuação conta: "Pinus 1.5" não é "Pinus 15". */
+const nameKey = (text?: string) => normalizeSearchText(text).replace(/\s+/g, ' ');
+
+/** "ABC-1234" e "abc1234" são a mesma placa. Sem nenhum número ("SEM PLACA", "S/N", "XXX-0000") não é placa. */
+export const plateKey = (text?: string) => (/[1-9]/.test(text || '') ? compact(text) : '');
+
+/** Nota fiscal sem pontuação nem zeros à esquerda: "000.123" e "123" são a mesma nota. */
+export const invoiceKey = (text?: string) => compact(text).replace(/^0+/, '');
+
+/** Outro cadastro com o mesmo valor. Sem `key`, compara como nome. */
 export function findDuplicate<T extends { id: string }>(
   list: T[] | undefined,
   value: string | undefined,
   read: (item: T) => string | undefined,
-  ignoreId?: string
+  ignoreId?: string,
+  key: (text?: string) => string = nameKey
 ): T | undefined {
-  const key = (text?: string) => normalizeSearchText(text).replace(/[^a-z0-9]/g, '');
   const wanted = key(value);
   return wanted ? (list ?? []).find((item) => item.id !== ignoreId && key(read(item)) === wanted) : undefined;
 }

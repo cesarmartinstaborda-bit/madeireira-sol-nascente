@@ -19,6 +19,7 @@ vi.mock('jspdf-autotable', () => ({
 
 const { generateClientPendingPdf, generateDriverPendingPdf, generateKlabinStatementPdf } =
   await import('../utils/pdfGenerator');
+const { getFreightGroupsByDriver } = await import('../utils/freightUtils');
 const { generateConsolidatedReportPdf } = await import('../utils/consolidatedReportPdf');
 
 const appSettings = { company: { name: 'Madeireira Sol Nascente' }, freightRatePerTon: 15 };
@@ -118,6 +119,30 @@ describe('ordenação por data nos PDFs', () => {
     expect(gerado).toBe(true);
     expect(datasDaTabela(0)).toEqual(['2026-08-15', '2026-06-20', '2026-04-02']);
   });
+
+  it('o PDF do motorista traz as mesmas linhas do bloco da tela, inclusive de motorista excluído', () => {
+    const motoristas: MotoristaRecord[] = [{ id: 'm1', name: 'João Silva', licensePlate: 'ABC-1234' }];
+    const frete = { quantityTons: 10, totalValue: 1000, freightPayable: true, freightStatus: 'PENDING' };
+    const cargas = [
+      // Mesmo bloco: parte das linhas ainda aponta para o cadastro excluído, parte só tem o texto.
+      { ...frete, id: 'c1', date: '2026-04-02', driverId: 'excluido', driverPlate: 'QRS-3344', freightCost: 1 },
+      { ...frete, id: 'c2', date: '2026-04-03', driverPlate: 'QRS-3344', freightCost: 2 },
+      { ...frete, id: 'c3', date: '2026-04-04', driverId: 'outro-excluido', driverPlate: 'QRS-3344', freightCost: 4 },
+      { ...frete, id: 'c4', date: '2026-04-05', driverId: 'm1', freightCost: 8 },
+      { ...frete, id: 'c5', date: '2026-04-06', driverPlate: 'João Silva', freightCost: 16 },
+      { ...frete, id: 'c6', date: '2026-04-07', freightCost: 32 },
+      { ...frete, id: 'c7', date: '2026-04-08', driverId: 'm1', freightCost: 64, freightStatus: 'PAID' },
+    ] as unknown as CargaRecord[];
+    const groups = getFreightGroupsByDriver({ Cargas: cargas, Motoristas: motoristas }, undefined, 'PENDING');
+    expect(groups).toHaveLength(3);
+    for (const group of groups) {
+      autoTableCalls.length = 0;
+      const driver = { id: group.driverId, name: group.motoristaObj?.name || group.driverKey, licensePlate: group.motoristaObj?.licensePlate, driverKey: group.driverKey };
+      expect(generateDriverPendingPdf({ driver, cargas, motoristas, appSettings })).toBe(true);
+      expect(datasDaTabela(0)).toEqual(group.records.map((r) => r.date));
+      expect((autoTableCalls[0] as any).foot[0][3].replace(/\s/g, ' ')).toBe(`R$ ${group.pendingFreightCost},00`);
+    }
+  }, 20_000);
 
   it('ordena todas as seções datadas do relatório consolidado', () => {
     generateConsolidatedReportPdf({

@@ -73,6 +73,18 @@ describe('App — contratos entre abas', () => {
     expect(screen.getByDisplayValue('Empresa remota')).toBeTruthy();
   });
 
+  it('configuração parcial vinda da nuvem não zera a tarifa nem os meses trancados daqui', () => {
+    const db = regressionDatabase();
+    db.appSettings = { ...db.appSettings!, freightRatePerTon: 22, cycles: { lockedMonths: ['2026-08'] } };
+    localStorage.setItem('klabin_base_app_database_v1', JSON.stringify(db));
+    render(<App />);
+    act(() => cloud.listener!('Settings', { appSettings: { company: { name: 'Empresa remota' } } }));
+    const saved = () => JSON.parse(localStorage.getItem('klabin_base_app_database_v1')!).appSettings;
+    expect(saved()).toMatchObject({ company: { name: 'Empresa remota' }, freightRatePerTon: 22, cycles: { lockedMonths: ['2026-08'] } });
+    act(() => cloud.listener!('Settings', { appSettings: { cycles: { lockedMonths: [] } } }));
+    expect(saved().cycles.lockedMonths).toEqual([]);
+  });
+
   it('preserva seleção Klabin ao sair e voltar, mas reinicia Clientes/Produtos após desmontagem', () => {
     render(<App />);
     navigate(/^Klabin/); click(/^Depósitos \(/);
@@ -175,7 +187,7 @@ describe('App — contratos entre abas', () => {
     expect(screen.queryByText('Backup restaurado com sucesso.')).toBeNull();
   });
 
-  it('salva configurações preservando demais seções e sincroniza o mesmo contrato', () => {
+  it('salva configurações preservando demais seções e manda à nuvem só a seção alterada', () => {
     render(<App />); navigate(/Configurações e Ajustes/);
     const name = screen.getByDisplayValue('Madeireira Sol Nascente');
     fireEvent.change(name, { target: { value: 'Empresa Alterada' } });
@@ -184,7 +196,7 @@ describe('App — contratos entre abas', () => {
     expect(settings.company.name).toBe('Empresa Alterada');
     expect(settings.freightRatePerTon).toBe(15);
     expect(settings.cycles.lockedMonths).toEqual([]);
-    expect(cloud.settings).toHaveBeenCalledWith({ appSettings: settings });
+    expect(cloud.settings).toHaveBeenCalledWith({ appSettings: { company: settings.company, companyName: 'Empresa Alterada' } });
     navigate(/^Klabin/);
     expect(screen.getAllByText('Empresa Alterada').length).toBeGreaterThan(0);
   });
@@ -203,9 +215,11 @@ describe('App — contratos entre abas', () => {
     render(<App />);
     navigate(/^Klabin/); click('CSV');
     expect(screen.getByText('Não há registros para exportar.')).toBeTruthy();
-    expect(screen.queryByText('Arquivo CSV exportado com sucesso.')).toBeNull();
+    expect(screen.queryByText('Cargas exportadas em CSV.')).toBeNull();
     exportCSV.mockReturnValue(true); click('CSV');
-    expect(screen.getByText('Arquivo CSV exportado com sucesso.')).toBeTruthy();
+    expect(screen.getByText('Cargas exportadas em CSV.')).toBeTruthy();
+    navigate(/Clientes & Produtos/); click(/^Produtos \(/); click('CSV');
+    expect(screen.getByText('Vendas exportadas em CSV.')).toBeTruthy();
   });
 
   it('restaura somente módulos válidos na preferência LAST_USED', () => {

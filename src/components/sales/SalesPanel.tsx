@@ -3,11 +3,14 @@ import { AlertCircle, ChevronDown, ChevronRight, Edit2, Lock, Trash2, X } from '
 import { ConfirmModal } from '../ConfirmModal';
 import { formatCurrency, formatDateBR, formatNumber, timestampToLocalDate } from '../../utils/formatters';
 import { generateClientPendingPdf } from '../../utils/pdfGenerator';
+import { isFreightPayable, storedFreightCost } from '../../utils/sales/saleFreight';
 import type { useSalesController } from './useSalesController';
 
 type Props = {
   model: Pick<ReturnType<typeof useSalesController>,
     'clientes'
+    | 'vendas'
+    | 'freightRatePerTon'
     | 'appSettings'
     | 'customLogo'
     | 'activeSubTab'
@@ -30,6 +33,8 @@ type Props = {
 export function SalesPanel({ model }: Props) {
   const {
     clientes,
+    vendas,
+    freightRatePerTon,
     appSettings,
     customLogo,
     activeSubTab,
@@ -133,8 +138,8 @@ export function SalesPanel({ model }: Props) {
                           e.stopPropagation();
                           const success = generateClientPendingPdf({
                             client: { id: group.clientId, name: group.clientName },
-                            // Só as vendas listadas: o total do PDF é o que está na tela.
-                            vendas: group.sales,
+                            // Todas as pendentes do cliente, mesmo com busca ativa: cobrança parcial cobra a menos.
+                            vendas,
                             clientes,
                             appSettings,
                             customLogo,
@@ -145,7 +150,7 @@ export function SalesPanel({ model }: Props) {
                           }
                         }}
                         className="btn-secondary"
-                        title={vendaSearchTerm ? 'Gerar demonstrativo em PDF só com as vendas desta pesquisa' : 'Gerar demonstrativo em PDF para este cliente'}
+                        title={vendaSearchTerm ? 'Gerar demonstrativo em PDF com todas as vendas pendentes deste cliente, não só as desta pesquisa' : 'Gerar demonstrativo em PDF para este cliente'}
                       >
                         Gerar PDF
                       </button>
@@ -172,7 +177,7 @@ export function SalesPanel({ model }: Props) {
                       <tbody>
                         {group.sales.map((v) => {
                           const locked = isLocked(v.date);
-                          const hasFreight = v.freightPayable === 'YES' || (v.freightPayable as any) === true;
+                          const hasFreight = isFreightPayable(v);
                           const freightPaid = v.freightStatus === 'PAID';
                           return (
                             <tr key={v.id} className="table-row">
@@ -189,7 +194,7 @@ export function SalesPanel({ model }: Props) {
                               <td className={hasFreight ? 'num' : 'num cell-secondary'}>
                                 {hasFreight ? (
                                   <>
-                                    {formatCurrency(v.freightCost || 0)}
+                                    {formatCurrency(storedFreightCost(v, freightRatePerTon))}
                                     <span className="cell-sub cell-truncate" title={v.driverPlate || undefined}>
                                       {!freightPaid && <span className="status-dot-warning inline-block mr-1.5 align-middle" aria-hidden="true" />}
                                       {freightPaid ? 'Pago' : 'Pendente'}

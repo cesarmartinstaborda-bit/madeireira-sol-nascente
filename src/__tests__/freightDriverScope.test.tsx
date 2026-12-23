@@ -171,6 +171,12 @@ describe('vínculo do motorista por placa e nome', () => {
     expect(vincular({ driverPlate: 'Ana /' }, [semPlaca])).toBe('m9');
   });
 
+  it('"SEM PLACA" não liga o frete de um avulso ao motorista cadastrado sem placa', () => {
+    const semPlaca = { id: 'm9', name: 'Ana', licensePlate: 'SEM PLACA' };
+    expect(vincular({ driverPlate: 'Bia / SEM PLACA', licensePlate: 'SEM PLACA' }, [semPlaca])).toBeUndefined();
+    expect(vincular({ driverPlate: 'Ana / SEM PLACA', licensePlate: 'SEM PLACA' }, [semPlaca])).toBe('m9');
+  });
+
   it('placa contida em outra não casa; placa inteira no meio do texto casa', () => {
     const curta = { id: 'm8', name: 'Rui', licensePlate: 'BB-2222' };
     expect(findMatchedDriver([curta] as any, { driverPlate: 'Outro / BBB-2222' })).toBeUndefined();

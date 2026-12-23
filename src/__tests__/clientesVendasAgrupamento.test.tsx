@@ -12,7 +12,8 @@ import { regressionDatabase } from './fixtures/regressionDatabase';
 const cloud = vi.hoisted(() => ({ upsert: vi.fn(), remove: vi.fn() }));
 const pdf = vi.hoisted(() => ({ bodies: [] as string[][][] }));
 vi.mock('../utils/firebaseSync', () => ({ upsertFirestoreRecord: cloud.upsert, deleteFirestoreRecord: cloud.remove }));
-vi.mock('../utils/pdf/base', async (original) => ({ ...(await original<object>()), finalizePdfAndDownload: vi.fn() }));
+// O cabeçalho com o logotipo leva mais de um segundo por PDF e não interessa aqui.
+vi.mock('../utils/pdf/base', async (original) => ({ ...(await original<object>()), renderStandardHeader: () => 40, finalizePdfAndDownload: vi.fn() }));
 vi.mock('jspdf-autotable', () => ({
   default: (doc: any, options: { body: string[][] }) => { pdf.bodies.push(options.body); doc.lastAutoTable = { finalY: 40 }; },
 }));
@@ -51,7 +52,7 @@ describe('agrupamento de vendas por cliente', () => {
     }
   });
 
-  it('sem busca ou com busca ativa, o botão gera o PDF das vendas listadas', () => {
+  it('com busca ativa, o PDF de cobrança ainda traz todas as vendas pendentes do cliente, e só dele', () => {
     const vendas = [venda('1', 'cli-general', 'Ana', { notes: 'entrega cedo' }), venda('2', 'cli-general', 'Ana'), venda('3', 'cli-general', 'Bia')];
     render(
       <TopBarProvider>
@@ -61,8 +62,16 @@ describe('agrupamento de vendas por cliente', () => {
     );
     fireEvent.click(screen.getAllByRole('button', { name: 'Gerar PDF' })[0]);
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'cedo' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Gerar PDF' }));
-    expect(pdf.bodies.map((rows) => rows.map((row) => row[1]))).toEqual([['Produto 1', 'Produto 2'], ['Produto 1']]);
+    const botao = screen.getByRole('button', { name: 'Gerar PDF' });
+    expect(botao.title).toMatch(/todas as vendas pendentes/);
+    fireEvent.click(botao);
+    expect(pdf.bodies.map((rows) => rows.map((row) => row[1]))).toEqual([['Produto 1', 'Produto 2'], ['Produto 1', 'Produto 2']]);
+  });
+
+  it('venda com frete e sem valor gravado mostra quantidade x tarifa, não R$ 0,00', () => {
+    const vendas = [venda('1', 'cli-general', 'Ana', { quantity: 10, freightPayable: 'YES', driverPlate: 'João / ABC-1234' })];
+    render(<GestaoClientesDashboard {...({ clientes: [], vendas, produtos: [], motoristas: [], freightRatePerTon: 22 } as any)} />);
+    expect(screen.getByText(/220,00/)).toBeTruthy();
   });
 
   it('busca aceita data brasileira, nome sem acento e o nome atual do cliente', () => {

@@ -117,6 +117,12 @@ describe('cadastros repetidos', () => {
     expect(result.current.database.Motoristas!.map((m) => m.licensePlate)).toEqual(['ABC-1234', 'XYZ-9999']);
   });
 
+  it('dois motoristas "SEM PLACA" são aceitos', () => {
+    const { result } = setup({ Motoristas: [motorista('m1', 'João', 'SEM PLACA')] });
+    expect(run(() => result.current.handleAddMotorista(motorista('m2', 'Pedro', 'SEM PLACA')))).toBe(true);
+    expect(result.current.database.Motoristas).toHaveLength(2);
+  });
+
   it('motoristas que já têm a placa repetida ainda aceitam mudar o telefone', () => {
     const { result } = setup({ Motoristas: [motorista('m1', 'João', 'ABC-1234'), motorista('m2', 'Pedro', 'ABC-1234')] });
     expect(run(() => result.current.handleUpdateMotorista(motorista('m2', 'Pedro', 'ABC-1234', { phone: '42 9999' })))).toBe(true);

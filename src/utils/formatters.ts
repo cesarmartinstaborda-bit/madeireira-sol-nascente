@@ -177,15 +177,6 @@ export function normalizeIsoTimestamp(dateVal?: string | Date | null): string {
   return `${normalizedDate}T00:00:00.000Z`;
 }
 
-/**
- * Checks if notes field contains keywords suggesting payment
- */
-export function hasPaymentKeywordsInNotes(notes?: string): boolean {
-  if (!notes || typeof notes !== 'string') return false;
-  const paymentRegex = /\b(pago|quitado|pix|comprovante|paga|liquidado|recibo|transferido)\b/i;
-  return paymentRegex.test(notes);
-}
-
 export function maskCNPJ(value: string): string {
   if (!value) return '';
   const digits = value.replace(/\D/g, '').slice(0, 14);

@@ -1,8 +1,7 @@
 import autoTable from 'jspdf-autotable';
 import { AppSettings, CargaRecord, MotoristaRecord, VendaRecord } from '../../types';
-import { sortByDateDescending } from '../dateSorting';
 import { formatBRL, formatDate, formatLicensePlate, formatNumber, todayIsoDate } from '../formatters';
-import { getFreightRecords } from '../freightUtils';
+import { findFreightGroup, getFreightGroupsByDriver } from '../freightUtils';
 import { PDF_BRAND, getBrandTableStyles } from '../pdfVisualStyle';
 
 import { createBasePdfDocument, extractCompanyInfo, finalizePdfAndDownload, renderStandardHeader, sanitizePdfFilename } from './base';
@@ -31,49 +30,16 @@ export function generateDriverPendingPdf({
   appSettings,
   customLogo,
 }: GenerateDriverPendingPdfParams): boolean {
-  const allFreight = getFreightRecords({
-    Cargas: cargas,
-    Vendas: vendas,
-    Motoristas: motoristas,
-    appSettings,
-  });
-
-  const driverId = driver.id;
   const driverName = (driver.name || driver.driverKey || 'Motorista').trim();
   const driverPlate = (driver.licensePlate || '').trim();
 
-  // Filter strictly pending freights for this driver
-  const pendingFreights = allFreight.filter((f) => {
-    if (f.freightStatus !== 'PENDING') return false;
-
-    if (driverId && f.driverId) {
-      return f.driverId === driverId;
-    }
-
-    if (driver.driverKey && f.driverKey === driver.driverKey) {
-      return true;
-    }
-
-    if (driverPlate && f.licensePlate) {
-      return f.licensePlate.toUpperCase() === driverPlate.toUpperCase();
-    }
-
-    if (driverName && f.driverName) {
-      return f.driverName.toLowerCase() === driverName.toLowerCase();
-    }
-
-    return false;
-  });
+  // As mesmas linhas, na mesma ordem, do bloco de fretes pendentes da tela.
+  const groups = getFreightGroupsByDriver({ Cargas: cargas, Vendas: vendas, Motoristas: motoristas, appSettings }, undefined, 'PENDING');
+  const pendingFreights = findFreightGroup(groups, driver.driverKey || driver.id || driverPlate || driverName)?.records || [];
 
   if (pendingFreights.length === 0) {
     return false; // Indicating no pending freights
   }
-
-  // getFreightRecords returns every Carga followed by every Venda, so without
-  // this the rows arrive interleaved by source instead of by date. No secondary
-  // key, matching the on-screen list in getFreightGroupsByDriver: `createdAt` is
-  // synthesised at midnight for Cargas and would split same-day rows by type.
-  const orderedFreights = sortByDateDescending(pendingFreights, (freight) => freight.date);
 
   const companyInfo = extractCompanyInfo(appSettings, customLogo);
   const doc = createBasePdfDocument();
@@ -93,7 +59,7 @@ export function generateDriverPendingPdf({
     detailsBox
   );
 
-  const totalDevido = orderedFreights.reduce(
+  const totalDevido = pendingFreights.reduce(
     (acc, f) => acc + (Number(f.freightCost) || 0),
     0
   );
@@ -103,7 +69,7 @@ export function generateDriverPendingPdf({
     ['Data', 'Referência', 'Quantidade', 'Valor do Frete'],
   ];
 
-  const tableBody = orderedFreights.map((f) => {
+  const tableBody = pendingFreights.map((f) => {
     const ref = f.type === 'CARGA' ? 'Carga' : 'Venda';
     const qtdFormatted = `${formatNumber(f.tons, 2)} ton`;
     return [

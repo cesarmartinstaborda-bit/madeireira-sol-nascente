@@ -48,7 +48,7 @@ describe('App: configurações partem sempre do estado mais recente', () => {
     expect(cloud.settings.mock.lastCall![0].appSettings.cycles.lockedMonths).toEqual(['2026-08', '2026-07']);
   });
 
-  it('salvar outra configuração logo depois não manda a lista antiga de meses nem perde campo apagado', () => {
+  it('salvar outra configuração não manda a lista de meses, nem perde campo apagado', () => {
     openSettings();
     const { onToggleLockMonth, onUpdateAppSettings } = received.props;
     act(() => {
@@ -56,7 +56,8 @@ describe('App: configurações partem sempre do estado mais recente', () => {
       onUpdateAppSettings({ company: { name: 'Empresa', city: undefined, state: 'PR' } });
     });
     const sent = cloud.settings.mock.lastCall![0].appSettings;
-    expect(sent.cycles.lockedMonths).toEqual(['2026-08']);
+    // Outro computador pode ter trancado um mês que ainda não chegou aqui.
+    expect(Object.keys(sent).sort()).toEqual(['company', 'companyName']);
     expect(sent.company).toMatchObject({ name: 'Empresa', city: null, state: 'PR' });
     expect(stored().cycles.lockedMonths).toEqual(['2026-08']);
   });

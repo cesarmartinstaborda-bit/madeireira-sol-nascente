@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { TableType, CargaRecord, ProdutoRecord, ClientRecord, MotoristaRecord } from '../types';
 import { generateId } from '../utils/idGenerator';
 import { formatBRLCurrencyInput, formatCurrency, formatDateBR, formatNumber, parseBRLCurrency, todayIsoDate } from '../utils/formatters';
-import { confirmationMessage, dateWarning, findDuplicate, quantityWarning } from '../utils/entryChecks';
+import { confirmationMessage, dateWarning, findDuplicate, invoiceKey, quantityWarning } from '../utils/entryChecks';
+import { findDriverByPlateOrName, findMatchedDriver } from '../utils/freightUtils';
 import { Save, AlertCircle } from 'lucide-react';
 import { CargaAttachmentsSection } from './CargaAttachmentsSection';
 import { ConfirmModal } from './ConfirmModal';
@@ -35,14 +36,6 @@ const hasNoFreight = (carga: any) =>
 
 const isFreightPaid = (carga: any) =>
   carga?.freightStatus === 'PAID' && !hasNoFreight(carga) && Number(carga.freightCost) > 0;
-
-/** A placa inteira aparece no texto ("Nome / ABC-1234")? Cadastro sem placa nunca combina. */
-const hasExactPlate = (text: string | undefined, licensePlate: string | undefined) => {
-  const key = (value?: string) => (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const wanted = key(licensePlate);
-  const source = text || '';
-  return Boolean(wanted) && [...source.split('/'), ...source.split(/[\s/]+/)].some((part) => key(part) === wanted);
-};
 
 export const RecordModal: React.FC<RecordModalProps> = ({
   isOpen,
@@ -133,10 +126,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
 
       // Resolve driver
       const dId = recordToEdit.driverId || recordToEdit.motoristaId || '';
-      const matchedDriver =
-        motoristas.find((m) => m.id === dId) ||
-        motoristas.find((m) => hasExactPlate(recordToEdit.licensePlate, m.licensePlate)) ||
-        motoristas.find((m) => hasExactPlate(recordToEdit.driverPlate, m.licensePlate));
+      const matchedDriver = findMatchedDriver(motoristas, recordToEdit);
 
       setSelectedDriverId(matchedDriver?.id || dId || '');
       setDriverPlate(recordToEdit.driverPlate || (matchedDriver ? `${matchedDriver.name} / ${matchedDriver.licensePlate}` : ''));
@@ -329,7 +319,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
       // Extract driver info if selected
       const matchedDriver =
         motoristas.find((m) => m.id === selectedDriverId) ||
-        motoristas.find((m) => `${m.name} / ${m.licensePlate}` === driverPlate);
+        findDriverByPlateOrName(motoristas, { driverPlate });
 
       const matchedProduct =
         produtos.find((p) => p.id === selectedProductId) ||
@@ -338,7 +328,7 @@ export const RecordModal: React.FC<RecordModalProps> = ({
       const invoice = invoiceNumber.trim();
       const sameInvoice =
         invoice !== (recordToEdit?.invoiceNumber || '').trim()
-          ? findDuplicate(cargas, invoice, (c) => c.invoiceNumber, recordToEdit?.id)
+          ? findDuplicate(cargas, invoice, (c) => c.invoiceNumber, recordToEdit?.id, invoiceKey)
           : undefined;
       const question = confirmed
         ? null

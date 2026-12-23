@@ -168,7 +168,12 @@ export function hasPendingFirestoreRestore(): boolean {
  * sequer ter sido enviado.
  */
 export function markPendingFirestoreSettings(partial: Record<string, any>): Record<string, any> {
-  const merged = { ...readPendingFirestoreSettings(), ...partial };
+  const pending = readPendingFirestoreSettings();
+  const merged = { ...pending, ...partial };
+  // Cada envio traz só as seções alteradas: as que ainda esperam na fila (ex.: trava de mês) ficam.
+  if (pending?.appSettings && partial.appSettings) {
+    merged.appSettings = { ...pending.appSettings, ...partial.appSettings };
+  }
   try {
     localStorage.setItem(PENDING_SETTINGS_KEY, JSON.stringify(merged));
   } catch (error) {

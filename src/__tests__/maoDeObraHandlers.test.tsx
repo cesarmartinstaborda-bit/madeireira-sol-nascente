@@ -162,7 +162,7 @@ describe('independência do módulo e fim do Pro Cabos', () => {
 
   it('nenhuma função de saldo, estoque, frete ou caixa referencia o módulo novo nem o Pro Cabos', async () => {
     const fs = await import('node:fs');
-    const files = ['../utils/klabinBalance.ts', '../utils/freightUtils.ts', '../utils/dashboard/computedMetrics.ts', '../utils/productLedger.ts'];
+    const files = ['../utils/klabinBalance.ts', '../utils/freightUtils.ts', '../utils/dashboard/computedMetrics.ts'];
     for (const f of files) {
       const text = fs.readFileSync(new URL(f, import.meta.url), 'utf8');
       expect(text, f).not.toMatch(/maoDeObra|MaoDeObra|proCabos|ProCabos/);

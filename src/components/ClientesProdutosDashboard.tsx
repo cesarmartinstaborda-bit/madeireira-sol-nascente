@@ -15,15 +15,16 @@ interface ClientesProdutosDashboardProps {
   freightRatePerTon?: number;
   defaultSaleFreightPayable?: boolean;
   searchTerm: string;
-  onAddClient: (client: Partial<ClientRecord>) => void;
-  onUpdateClient: (client: ClientRecord) => void;
+  /** Cadastro e edição: `false` = recusado, o formulário continua aberto. */
+  onAddClient: (client: Partial<ClientRecord>) => boolean | void;
+  onUpdateClient: (client: ClientRecord) => boolean | void;
   onDeleteClient: (id: string) => void;
   onAddVenda: (venda: Partial<VendaRecord>) => void;
   onUpdateVenda: (venda: VendaRecord) => void;
   onDeleteVenda: (id: string) => void;
   onToggleVendaStatus: (id: string) => void;
-  onAddProduto: (prod: Partial<ProdutoRecord>) => void;
-  onUpdateProduto: (prod: ProdutoRecord) => void;
+  onAddProduto: (prod: Partial<ProdutoRecord>) => boolean | void;
+  onUpdateProduto: (prod: ProdutoRecord) => boolean | void;
   onDeleteProduto: (id: string) => void;
   lockedMonths?: string[];
   initialSubTab?: 'CLIENTES_VENDAS' | 'PRODUTOS';

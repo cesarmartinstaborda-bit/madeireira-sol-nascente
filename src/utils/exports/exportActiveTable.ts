@@ -4,6 +4,7 @@ import { sortByDateDescending } from '../dateSorting';
 import { findMatchedDriver, getFreightRecords } from '../freightUtils';
 import { isDeductedFromBalance } from '../klabinBalance';
 import { MAO_DE_OBRA_CSV_COLUMNS, maoDeObraCsvRows } from '../maoDeObra';
+import { clientDisplayName } from '../sales/clientDisplayName';
 import { exportTableCSV } from '../storage';
 
 /** Frete e motorista como a tela mostra: valor calculado quando falta no registro e nome atual do cadastro. */
@@ -69,6 +70,7 @@ export function exportActiveTable(activeTable: TableType, klabinSubTab: 'CARGAS'
       case 'Vendas':
         return exportTableCSV('Vendas', withFreight(database, 'VENDA', sortByDateDescending(database.Vendas || [], (v) => v.date, (v) => v.createdAt)).map((v) => ({
           ...v,
+          clientName: clientDisplayName(v as VendaRecord, database.Clientes),
           paidAt: v.status === 'PAID' ? v.paidAt : undefined,
         })), [
           { key: 'date', label: 'Data Venda' },

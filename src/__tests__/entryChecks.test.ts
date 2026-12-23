@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { confirmationMessage, dateWarning, findDuplicate, quantityWarning } from '../utils/entryChecks';
+import { confirmationMessage, dateWarning, findDuplicate, invoiceKey, plateKey, quantityWarning } from '../utils/entryChecks';
 import { dateSearchFields, matchesSearch } from '../utils/searchText';
 
 describe('avisos de digitação', () => {
@@ -24,9 +24,21 @@ describe('avisos de digitação', () => {
 
 describe('cadastro repetido', () => {
   const list = [{ id: '1', name: 'José Carlos', plate: 'ABC-1234' }];
-  it('ignora acento, maiúscula, espaço e pontuação', () => {
+  it('nome ignora acento, maiúscula e espaço; placa ignora também a pontuação', () => {
     expect(findDuplicate(list, ' jose  carlos ', (i) => i.name)?.id).toBe('1');
-    expect(findDuplicate(list, 'abc1234', (i) => i.plate)?.id).toBe('1');
+    expect(findDuplicate(list, 'abc1234', (i) => i.plate, undefined, plateKey)?.id).toBe('1');
+  });
+  it('no nome a pontuação conta: "Pinus 1.5" e "Pinus 15" são produtos diferentes', () => {
+    expect(findDuplicate([{ id: '1', name: 'Pinus 1.5' }], 'Pinus 15', (i) => i.name)).toBeUndefined();
+    expect(findDuplicate([{ id: '1', name: 'Pinus 1.5' }], 'PÍNUS  1.5', (i) => i.name)?.id).toBe('1');
+  });
+  it.each(['SEM PLACA', 'S/N', 'não tem', '-', 'XXX-0000', ''])('"%s" não é placa e nunca é repetida', (plate) => {
+    expect(findDuplicate([{ id: '1', plate }], plate, (i) => i.plate, undefined, plateKey)).toBeUndefined();
+  });
+  it('nota fiscal ignora pontuação e zeros à esquerda', () => {
+    const notas = [{ id: '1', nf: '000.123' }, { id: '2', nf: '000' }];
+    const achar = (nf: string) => findDuplicate(notas, nf, (i) => i.nf, undefined, invoiceKey)?.id;
+    expect(['123', '00123', '1230', '0'].map(achar)).toEqual(['1', '1', undefined, undefined]);
   });
   it('não confunde nome parecido, vazio nem o próprio registro', () => {
     expect(findDuplicate(list, 'José', (i) => i.name)).toBeUndefined();

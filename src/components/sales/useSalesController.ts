@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AppSettings, ClientRecord, MotoristaRecord, ProdutoRecord, VendaRecord } from '../../types';
 import { formatBRLCurrencyInput, isMonthLocked, parseBRLCurrency, todayIsoDate } from '../../utils/formatters';
 import { groupClientSales } from '../../utils/sales/groupClientSales';
+import { findDriverByPlateOrName } from '../../utils/freightUtils';
 import { roundCents } from '../../utils/maoDeObra';
 import { confirmationMessage, dateWarning, quantityWarning } from '../../utils/entryChecks';
 import { duplicateClientMessage } from '../../utils/sales/clientDisplayName';
@@ -310,7 +311,7 @@ export function useSalesController({
 
     const matchedDriver =
       motoristas.find((m) => m.id === vendaDriverId) ||
-      motoristas.find((m) => m.licensePlate && `${m.name} / ${m.licensePlate}` === vendaDriverPlate);
+      findDriverByPlateOrName(motoristas, { driverPlate: vendaDriverPlate });
 
     const unitOfMeasure = matchedProduct?.unitOfMeasure || editingVenda?.unitOfMeasure || 'ton';
     // Na edição, só avisa sobre o que foi alterado.
@@ -423,6 +424,7 @@ export function useSalesController({
     setActiveSubTab,
     activeSubTab,
     vendas,
+    freightRatePerTon,
     clientes,
     setVendaStatusFilter,
     vendaStatusFilter,
