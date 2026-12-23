@@ -21,6 +21,7 @@ import {
 import { sortByDateDescending } from './dateSorting';
 import { calcKlabinBalance } from './klabinBalance';
 import { getFreightRecords, getPendingFreightTotal, getPaidFreightTotal } from './freightUtils';
+import { clientDisplayName } from './sales/clientDisplayName';
 import { filterTicketsByStatus, formatTons, sumMaoDeObra } from './maoDeObra';
 
 const SECTION_TITLE_COLOR = PDF_BRAND.brown;
@@ -231,17 +232,15 @@ function buildConsolidatedReport(database: KlabinDatabase): {
   // ==========================================================================
   // TABELAS OPERACIONAIS
   // ==========================================================================
-  // Só entram aqui as cargas que têm frete; o valor é o mesmo da tela de Fretes.
-  const freteDaCarga = new Map(
-    getFreightRecords(database).filter((f) => f.type === 'CARGA').map((f) => [f.id, f])
-  );
+  // Só entram aqui as cargas e vendas que têm frete; o valor é o mesmo da tela de Fretes.
+  const fretes = new Map(getFreightRecords(database).map((f) => [`${f.type}-${f.id}`, f]));
   y = renderSection(
     doc,
     y,
     'CARGAS (KLABIN)',
     ['Data', 'Fornecedor', 'Produto', 'Qtd (Ton)', 'Valor Total', 'Frete', 'Situação'],
     cargasOrdenadas.map((c) => {
-      const frete = freteDaCarga.get(c.id);
+      const frete = fretes.get(`CARGA-${c.id}`);
       return [
         formatDate(c.date),
         c.supplier || emptyMark,
@@ -294,16 +293,20 @@ function buildConsolidatedReport(database: KlabinDatabase): {
     doc,
     y,
     'VENDAS',
-    ['Data', 'Cliente', 'Produto', 'Qtd', 'Valor Total', 'Status'],
-    vendasOrdenadas.map((v) => [
-      formatDate(v.date),
-      v.clientName || emptyMark,
-      v.product || emptyMark,
-      `${formatNumber(v.quantity, 2)} ${v.unitOfMeasure || ''}`.trim(),
-      formatBRL(v.totalValue),
-      v.status === 'PAID' ? 'Pago' : v.status === 'CANCELLED' ? 'Cancelado' : 'Pendente',
-    ]),
-    { 4: { halign: 'right' } }
+    ['Data', 'Cliente', 'Produto', 'Qtd', 'Valor Total', 'Frete', 'Status'],
+    vendasOrdenadas.map((v) => {
+      const frete = fretes.get(`VENDA-${v.id}`);
+      return [
+        formatDate(v.date),
+        clientDisplayName(v, clientes),
+        v.product || emptyMark,
+        `${formatNumber(v.quantity, 2)} ${v.unitOfMeasure || ''}`.trim(),
+        formatBRL(v.totalValue),
+        frete ? formatBRL(frete.freightCost) : 'Sem frete',
+        v.status === 'PAID' ? 'Pago' : v.status === 'CANCELLED' ? 'Cancelado' : 'Pendente',
+      ];
+    }),
+    { 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { cellWidth: 22 } }
   );
 
   const totalMaoDeObra = (label: string, filter: 'OPEN' | 'PAID' | 'ALL') => {

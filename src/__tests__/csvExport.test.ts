@@ -167,7 +167,7 @@ describe('exportação da tela', () => {
     expect(cargas.name).toBe('Cargas_Klabin_2026-09-01.csv');
     expect(parseCSV(cargas.csv)).toEqual([
       ['Data', 'NF', 'Motorista', 'Quantidade (Ton)', 'Valor Madeira (R$)', 'Valor Frete (R$)', 'Status'],
-      ['20/08/2026', '', 'Motorista Teste - ABC-1234', '2', '200', '30', 'Pendente'],
+      ['20/08/2026', '', 'Motorista Teste / ABC-1234', '2', '200', '30', 'Pendente'],
     ]);
   });
 });

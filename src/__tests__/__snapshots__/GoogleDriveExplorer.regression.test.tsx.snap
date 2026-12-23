@@ -4,7 +4,7 @@ exports[`Google Drive — operações da tela com fronteiras simuladas > exporta
 [
   {
     "content": "﻿Data;NF;Motorista;Quantidade (Ton);Valor Madeira (R$);Valor Frete (R$);Status
-20/08/2026;;Motorista Teste - ABC-1234;2;200;30;Pendente",
+20/08/2026;;Motorista Teste / ABC-1234;2;200;30;Pendente",
     "description": "Planilha CSV gerada pelo sistema em DATE",
     "folderId": "1vb-iYAB_zBL2Fq4bmvjNUGeNouxXPUJy",
     "mimeType": "text/csv; charset=UTF-8",

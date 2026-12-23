@@ -163,6 +163,68 @@ describe('a sobra do mês trancado passa para o mês seguinte', () => {
     expect(pdfValue('Movimento do mês')).toBe('R$ 1.000,00');
     expect(pdfValue('SALDO ACUMULADO ATÉ DEZEMBRO DE 2026')).toBe('R$ 21.000,00');
   }, 30000);
+
+  it('de ponta a ponta: trancar novembro pela tela mantém o cabeçalho, e o depósito de dezembro soma à sobra', () => {
+    const db = database([]);
+    db.Depositos_Klabin = db.Depositos_Klabin.filter((d) => d.id === 'd-nov');
+    localStorage.setItem('klabin_base_app_database_v1', JSON.stringify(db));
+    render(<App />);
+    // O cabeçalho com o saldo aparece em Configurações.
+    const header = () => {
+      navigate(/Configurações e Ajustes/);
+      return plain(document.querySelector('header')!.textContent);
+    };
+    expect(header()).toContain('R$ 20.000,00');
+
+    navigate(/^Painel/);
+    const month = screen.getByText('novembro de 2026').parentElement!;
+    fireEvent.click(within(month).getByRole('button', { name: 'Aberto' }));
+    expect(within(month).getByRole('button', { name: 'Trancado' })).toBeTruthy();
+    expect(stat('Saldo livre')).toBe('R$ 20.000,00');
+    expect(header()).toContain('R$ 20.000,00');
+
+    navigate(/^Klabin/);
+    click(/^Depósitos \(/);
+    click('Novo Depósito');
+    fireEvent.change(document.querySelector('#deposit-value')!, { target: { value: '1.000,00' } });
+    click('Salvar Depósito');
+    expect(stat('Saldo livre')).toBe('R$ 21.000,00');
+    expect(stat('Saldo anterior')).toBe('R$ 20.000,00');
+    expect(header()).toContain('R$ 21.000,00');
+    const saved = JSON.parse(localStorage.getItem('klabin_base_app_database_v1')!);
+    expect(saved.Depositos_Klabin.find((d: any) => d.id !== 'd-nov')).toMatchObject({ date: '2026-12-10', value: 1000 });
+  }, 30000);
+
+  it('banco vazio: Painel, Klabin, Histórico e PDFs zerados e sem NaN, com e sem mês trancado', () => {
+    const broken = /NaN|undefined|null|Infinity|Invalid/;
+    const zero = 'R$ 0,00';
+    render(<App />); // sem banco gravado, como numa instalação nova
+    for (const locked of [false, true]) {
+      navigate(/^Painel/);
+      if (locked) click('Aberto');
+      expect([stat('Saldo livre'), stat('Depósitos'), stat('Abatido')]).toEqual([zero, zero, zero]);
+      expect(document.body.textContent).not.toMatch(broken);
+      pdfTexts.length = 0;
+      click('Relatório PDF');
+      expect([pdfValue('SALDO LIVRE KLABIN'), pdfValue('TOTAL DEPOSITADO'), pdfValue('VENDAS PENDENTES')]).toEqual([zero, zero, zero]);
+      expect(pdfTexts.filter((t) => t === 'Nenhum registro cadastrado.')).toHaveLength(7);
+
+      navigate(/^Klabin/);
+      expect(stat('Saldo livre')).toBe(zero);
+      expect(stat('Saldo anterior')).toBe(locked ? zero : undefined);
+      click('Gerar Extrato PDF');
+      expect(pdfValue('Cargas abatidas')).toBe(zero);
+      expect(document.body.textContent).not.toMatch(broken);
+      expect(pdfTexts.join('\n')).not.toMatch(broken);
+    }
+    navigate(/^Histórico/);
+    fireEvent.click(screen.getByText('Dezembro de 2026').closest('tr')!);
+    expect([stat('Saldo do mês'), stat('Saldo anterior'), stat('Saldo acumulado')]).toEqual([zero, zero, zero]);
+    click('Gerar PDF da Competência');
+    expect(pdfValue('SALDO ACUMULADO ATÉ DEZEMBRO DE 2026')).toBe(zero);
+    expect(document.body.textContent).not.toMatch(broken);
+    expect(pdfTexts.join('\n')).not.toMatch(broken);
+  }, 30000);
 });
 
 describe('cálculo do saldo Klabin', () => {

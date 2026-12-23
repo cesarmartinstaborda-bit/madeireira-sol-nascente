@@ -7,6 +7,7 @@ import { useAttachmentCounts } from '../hooks/useAttachmentCounts';
 import { AttachmentHandlersContext } from '../hooks/AttachmentHandlersContext';
 import { CargaAttachmentsModal } from './CargaAttachmentsModal';
 import { sortByDateDescending } from '../utils/dateSorting';
+import { freightCostOrRate } from '../utils/freightUtils';
 import { dateSearchFields, matchesSearch } from '../utils/searchText';
 
 interface TableCargasProps {
@@ -154,7 +155,7 @@ export const TableCargas: React.FC<TableCargasProps> = ({
                       )}
                     </td>
                     <td className={hasFreight ? 'num' : 'num cell-secondary'}>
-                      {hasFreight ? formatCurrency(r.freightCost !== undefined && r.freightCost !== null ? Number(r.freightCost) : (Number(r.quantityTons) || 0) * freightRatePerTon) : 'Sem frete'}
+                      {hasFreight ? formatCurrency(freightCostOrRate(r.freightCost, Number(r.quantityTons) || 0, freightRatePerTon)) : 'Sem frete'}
                     </td>
                     <td className="num">
                       <button

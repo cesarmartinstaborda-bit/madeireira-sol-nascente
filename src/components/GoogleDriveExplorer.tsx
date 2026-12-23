@@ -314,7 +314,7 @@ export const GoogleDriveExplorer: React.FC<GoogleDriveExplorerProps> = (props) =
                             {formatDriveFileSize(file.size)}
                           </td>
                           <td className="py-3 px-4 text-slate-400 text-[11px]">
-                            {file.modifiedTime ? formatDateTimeBR(file.modifiedTime) : '—'}
+                            {file.modifiedTime ? formatDateTimeBR(file.modifiedTime) : '-'}
                           </td>
                           <td className="py-3 px-4 text-right">
                             <div className="flex items-center justify-end space-x-1.5">

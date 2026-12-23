@@ -4,8 +4,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { jsPDF } from 'jspdf';
 import { DashboardOverview } from '../components/DashboardOverview';
+import { GestaoClientesDashboard } from '../components/GestaoClientesDashboard';
+import { TableCargas } from '../components/TableCargas';
 import { TopBarProvider, TopBarTarget } from '../components/shell/TopBar';
-import type { CargaRecord, KlabinDatabase, MaoDeObraTicketRecord } from '../types';
+import type { CargaRecord, KlabinDatabase, MaoDeObraTicketRecord, VendaRecord } from '../types';
+import { computeDashboardMetrics } from '../utils/dashboard/computedMetrics';
+import { buildDriveCSVExports } from '../utils/exports/driveCSVExports';
+import { exportActiveTable } from '../utils/exports/exportActiveTable';
+import * as storage from '../utils/storage';
 import { regressionDatabase } from './fixtures/regressionDatabase';
 
 // O autoTable de verdade desenha o PDF; aqui só se guarda o que cada tabela recebeu.
@@ -59,6 +65,58 @@ describe('relatório consolidado', () => {
       ['-', 'Sem frete'],
       ['R$ 30,00', 'Pendente'],
     ]);
+  });
+
+  it('frete ausente e "Sem frete" saem iguais na tela, no CSV e no relatório, em cargas e vendas', () => {
+    const db = regressionDatabase();
+    db.appSettings!.freightRatePerTon = 22;
+    const carga = { ...db.Cargas[0], quantityTons: 10, driverId: undefined, driverPlate: '', freightStatus: 'PENDING' };
+    const venda = { ...db.Vendas![0], quantity: 10, driverId: undefined, driverPlate: '', status: 'PENDING', freightStatus: 'PENDING' };
+    const casos = [
+      { id: 'a', date: '2026-08-04', freightPayable: 'YES', freightCost: 30 },
+      { id: 'b', date: '2026-08-03', freightPayable: 'YES', freightCost: undefined },
+      { id: 'c', date: '2026-08-02', freightPayable: 'NO', freightCost: 0 },
+    ];
+    db.Cargas = casos.map((c) => ({ ...carga, ...c })) as CargaRecord[];
+    db.Vendas = casos.map((c) => ({ ...venda, ...c })) as VendaRecord[];
+    const esperado = ['R$ 30,00', 'R$ 220,00', 'Sem frete'];
+    const plain = (text: string | null) => (text || '').replace(/\s/g, ' ');
+
+    // Telas.
+    const coluna = () => {
+      const index = [...document.querySelectorAll('thead th')].findIndex((th) => th.textContent === 'Frete');
+      return [...document.querySelectorAll('tbody tr')].map((tr) => plain(tr.children[index].textContent).replace(/Pendente$/, ''));
+    };
+    render(<TableCargas {...({ records: db.Cargas, searchTerm: '', freightRatePerTon: 22 } as any)} />);
+    expect(coluna()).toEqual(esperado);
+    cleanup();
+    render(<GestaoClientesDashboard {...({ clientes: db.Clientes, vendas: db.Vendas, produtos: [], motoristas: [], freightRatePerTon: 22 } as any)} />);
+    expect(coluna()).toEqual(esperado);
+
+    // CSV das telas e do Drive.
+    const csv = vi.spyOn(storage, 'exportTableCSV').mockReturnValue(true);
+    for (const table of ['Klabin', 'Vendas'] as const) {
+      exportActiveTable(table, 'CARGAS', db, computeDashboardMetrics(db));
+      const rows = csv.mock.calls.at(-1)![1] as any[];
+      expect(rows.map((r) => [r.freightCost, r.freightStatus])).toEqual([[30, 'PENDING'], [220, 'PENDING'], [undefined, 'Sem frete']]);
+    }
+    const drive = buildDriveCSVExports(db, 'x')[0].csv.split('\r\n').slice(1);
+    expect(drive.map((line) => line.split(';').slice(-2))).toEqual([['30', 'Pendente'], ['220', 'Pendente'], ['', 'Sem frete']]);
+
+    // Relatório.
+    generateConsolidatedReportPdf(db);
+    const cargas = tableWith('Fornecedor').body.map((row) => row.slice(-2).map(plain));
+    expect(cargas).toEqual([['R$ 30,00', 'Pendente'], ['R$ 220,00', 'Pendente'], ['-', 'Sem frete']]);
+    expect(tableWith('Cliente').body.map((row) => plain(row[5]))).toEqual(esperado);
+  });
+
+  it('usa o nome atual do cliente no relatório e no Painel', () => {
+    const db = regressionDatabase();
+    db.Clientes![0].name = 'Cliente Renomeado';
+    generateConsolidatedReportPdf(db);
+    expect(tableWith('Cliente').body[0][1]).toBe('Cliente Renomeado');
+    render(<DashboardOverview database={db} onNavigate={vi.fn()} onToggleLockMonth={vi.fn()} />);
+    expect(screen.getByText('Venda Direta: Cliente Renomeado')).toBeTruthy();
   });
 
   it('traz a mão de obra do mais novo para o mais antigo, com os totais a receber, recebido e geral', () => {

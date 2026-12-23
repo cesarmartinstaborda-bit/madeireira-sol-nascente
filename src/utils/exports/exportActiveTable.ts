@@ -8,7 +8,7 @@ import { clientDisplayName } from '../sales/clientDisplayName';
 import { exportTableCSV } from '../storage';
 
 /** Frete e motorista como a tela mostra: valor calculado quando falta no registro e nome atual do cadastro. */
-function withFreight<T extends CargaRecord | VendaRecord>(database: KlabinDatabase, type: 'CARGA' | 'VENDA', records: T[]) {
+export function withFreight<T extends CargaRecord | VendaRecord>(database: KlabinDatabase, type: 'CARGA' | 'VENDA', records: T[]) {
   const freights = new Map(getFreightRecords(database).filter((f) => f.type === type).map((f) => [f.id, f]));
   return records.map((record) => {
     const freight = freights.get(record.id);

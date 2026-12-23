@@ -58,11 +58,6 @@ export function brandSeparator(doc: jsPDF): string {
   return fallbackDocuments.has(doc) ? '-' : '•';
 }
 
-/** Placeholder for empty table cells; em dash only when the embedded font is live. */
-export function emptyCellMark(doc: jsPDF): string {
-  return fallbackDocuments.has(doc) ? '-' : '—';
-}
-
 export const PDF_BRAND = {
   orange: '#E98A15',
   orangeDark: '#A94F0B',

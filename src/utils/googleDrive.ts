@@ -334,7 +334,7 @@ export async function deleteDriveFile(fileId: string): Promise<void> {
  * Formats file size in bytes to human readable format
  */
 export function formatDriveFileSize(bytesStr?: string | number): string {
-  if (!bytesStr) return '—';
+  if (!bytesStr) return '-';
   const bytes = Number(bytesStr);
   if (isNaN(bytes) || bytes === 0) return '0 B';
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { KlabinDatabase, TableType } from '../types';
 import { formatBRL, formatNumber, formatDateBR, todayIsoDate } from '../utils/formatters';
 import { getPendingFreightTotal, getPaidFreightTotal, getTotalFreight } from '../utils/freightUtils';
+import { clientDisplayName } from '../utils/sales/clientDisplayName';
 import { calcKlabinBalance, sumCargas } from '../utils/klabinBalance';
 import { sortByDateDescending } from '../utils/dateSorting';
 import { amountTone, amountToneClass, type AmountKind } from '../utils/amountColor';
@@ -116,7 +117,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       list.push({
         id: v.id,
         date: v.date,
-        title: `Venda Direta: ${v.clientName}`,
+        title: `Venda Direta: ${clientDisplayName(v, database.Clientes)}`,
         subtitle: `${v.product} (${formatNumber(v.quantity, 2)} ${v.unitOfMeasure || 'ton'})`,
         value: Number(v.totalValue) || 0,
         type: 'VENDA',

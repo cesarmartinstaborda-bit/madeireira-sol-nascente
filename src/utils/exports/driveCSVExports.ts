@@ -2,13 +2,14 @@ import { KlabinDatabase } from '../../types';
 import { MAO_DE_OBRA_CSV_COLUMNS, maoDeObraCsvRows } from '../maoDeObra';
 import { clientDisplayName } from '../sales/clientDisplayName';
 import { generateCSVString } from '../storage';
+import { withFreight } from './exportActiveTable';
 
 /** Drive exports intentionally retain their own columns and filenames. */
 export function buildDriveCSVExports(database: KlabinDatabase, now: string): { name: string; csv: string }[] {
   return [
         {
           name: `Cargas_Klabin_${now}.csv`,
-          csv: generateCSVString(database.Cargas || [], [
+          csv: generateCSVString(withFreight(database, 'CARGA', database.Cargas || []), [
             { key: 'date', label: 'Data' },
             { key: 'invoiceNumber', label: 'NF' },
             { key: 'driverPlate', label: 'Motorista' },
