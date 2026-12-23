@@ -45,7 +45,7 @@ import { regressionDatabase } from '../__tests__/fixtures/regressionDatabase';
 import type { KlabinDatabase } from '../types';
 import {
   flushPendingFirestoreUpserts, getFirestoreDb, restoreFirestoreAuthoritatively, retryPendingFirestoreRestore,
-  subscribeToFirestore,
+  subscribeToFirestore, syncFirestoreSettings,
 } from '../utils/firebaseSync';
 import {
   hasPendingFirestoreRestore, markPendingFirestoreSettings, readPendingFirestoreRestore, readPendingFirestoreSettings,
@@ -294,5 +294,33 @@ describe('restauração contra o emulador do Firestore', () => {
     await flushPendingFirestoreUpserts();
     const settingsAfterFlush = (await getDoc(doc(firestore, 'settings', 'global'))).data()!;
     expect(settingsAfterFlush.appSettings.cycles.lockedMonths).toEqual(['2026-05']);
+  });
+
+  it('mudança feita durante a restauração chega à nuvem sem levar junto a trava antiga da fila', async () => {
+    markPendingFirestoreSettings({ appSettings: { cycles: { lockedMonths: ['2026-11'] } } });
+    let change: Promise<void> | undefined;
+    testHooks.afterServerRead = async () => {
+      testHooks.afterServerRead = undefined;
+      appState = { ...appState, appSettings: { ...appState.appSettings!, freightRatePerTon: 21 } };
+      change = syncFirestoreSettings({ appSettings: { freightRatePerTon: 21 } });
+    };
+    const outcome = await restoreLikeApp({
+      Cargas: regressionDatabase().Cargas,
+      appSettings: { freightRatePerTon: 18, cycles: { lockedMonths: ['2026-05'] } },
+    });
+    expect(outcome.status).toBe('success');
+    await change;
+    const settings = (await getDocsFromServer(collection(firestore, 'settings'))).docs[0].data();
+    expect(settings.appSettings.freightRatePerTon).toBe(21);
+    expect(settings.appSettings.cycles.lockedMonths).toEqual(['2026-05']);
+    expect(readPendingFirestoreSettings()).toBeNull();
+  });
+
+  it('CNPJ apagado sem conexão some da nuvem mesmo se a empresa for salva de novo antes do envio', async () => {
+    markPendingFirestoreSettings({ appSettings: { company: { name: 'Empresa da Nuvem', cnpj: null } } });
+    await syncFirestoreSettings({ appSettings: { company: { name: 'Empresa Nova' } } });
+    const settings = (await getDocsFromServer(collection(firestore, 'settings'))).docs[0].data();
+    expect(settings.appSettings.company).toEqual({ name: 'Empresa Nova' });
+    expect(settings.appSettings.cycles.lockedMonths).toEqual(['2026-01']);
   });
 });

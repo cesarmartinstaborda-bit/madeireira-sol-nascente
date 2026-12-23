@@ -6,6 +6,9 @@
  * confirmação do servidor. Sem isso, uma exclusão feita sem login voltava no próximo
  * snapshot, e uma restauração sem login perdia a fila antes de chegar à nuvem.
  */
+import type { KlabinDatabase } from '../types';
+import { COMPANY_FIELDS } from './firestoreClearedFields';
+
 const PENDING_DELETES_KEY = 'klabin_firestore_pending_deletes_v1';
 const PENDING_RESTORE_KEY = 'klabin_firestore_pending_restore_v1';
 const PENDING_SETTINGS_KEY = 'klabin_firestore_pending_settings_v1';
@@ -152,6 +155,18 @@ export function clearPendingFirestoreRestore(runId?: string): void {
   }
 }
 
+/**
+ * Banco sem nenhum registro não pode concluir uma restauração pendente: ela apagaria a nuvem inteira.
+ * Descarta a marca e devolve `true` nesse caso. Restauração só de configurações não apaga nada e continua.
+ */
+export function cancelRestoreOfEmptyDatabase(db: KlabinDatabase): boolean {
+  const collections = [db.Cargas, db.Depositos_Klabin, db.Clientes, db.Vendas, db.Produtos, db.Motoristas, db.MaoDeObra_Tickets];
+  const { scope } = readPendingFirestoreRestore();
+  if ((scope && scope.collections.length === 0) || collections.some((records) => (records || []).length > 0)) return false;
+  clearPendingFirestoreRestore();
+  return true;
+}
+
 export function hasPendingFirestoreRestore(): boolean {
   try {
     return Boolean(localStorage.getItem(PENDING_RESTORE_KEY));
@@ -173,6 +188,11 @@ export function markPendingFirestoreSettings(partial: Record<string, any>): Reco
   // Cada envio traz só as seções alteradas: as que ainda esperam na fila (ex.: trava de mês) ficam.
   if (pending?.appSettings && partial.appSettings) {
     merged.appSettings = { ...pending.appSettings, ...partial.appSettings };
+    // Campo da empresa apagado (null) e ainda não confirmado continua marcado, a não ser que tenha sido preenchido de novo.
+    if (pending.appSettings.company && partial.appSettings.company) {
+      const cleared = COMPANY_FIELDS.filter((key) => pending.appSettings.company[key] === null);
+      merged.appSettings.company = { ...Object.fromEntries(cleared.map((key) => [key, null])), ...partial.appSettings.company };
+    }
   }
   try {
     localStorage.setItem(PENDING_SETTINGS_KEY, JSON.stringify(merged));

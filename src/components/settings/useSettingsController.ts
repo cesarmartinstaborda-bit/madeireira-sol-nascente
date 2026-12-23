@@ -352,8 +352,8 @@ export function useSettingsController({
       ...(database?.MaoDeObra_Tickets || []),
     ].reduce((first, record) => {
       const year = Number(String(record.date || '').slice(0, 4));
-      // Antes de 2000 só pode ser ano digitado errado (ex.: 0026).
-      return year >= 2000 && year < first ? year : first;
+      // Antes de 2000 só pode ser ano digitado errado (ex.: 0026); 2000-01-01 é a marca de lançamento sem data.
+      return year > 2000 && year < first ? year : first;
     }, currentYear);
     const years = new Set((appSettings?.cycles?.lockedMonths || []).map((month) => month.slice(0, 4)));
     years.add(selectedCycleYear);

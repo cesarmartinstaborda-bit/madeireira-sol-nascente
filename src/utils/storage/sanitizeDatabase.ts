@@ -1,7 +1,23 @@
 import { AppSettings, KlabinDatabase } from '../../types';
+import { dateValueToEpoch } from '../dateSorting';
 import { normalizeIsoDate, normalizeIsoTimestamp, timestampToLocalDate } from '../formatters';
 import { findDriverByPlateOrName } from '../freightUtils';
 import { sanitizeMaoDeObraSettings, sanitizeMaoDeObraTickets } from '../maoDeObra';
+
+/** Data fixa e visivelmente errada para lançamento sem nenhuma data: conta no saldo e pede correção. */
+const MISSING_DATE = '2000-01-01';
+
+/**
+ * Data do lançamento ou, sem ela, o dia da criação ou da última alteração. Nunca o dia da leitura:
+ * um documento da nuvem sem data trocaria de mês sozinho, até para fora de um mês trancado.
+ */
+function recordDate(record: { date?: unknown; createdAt?: unknown; updatedAt?: unknown }): string {
+  const isDate = (value: unknown): value is string =>
+    typeof value === 'string' && (/^\s*\d{4}-\d{2}-\d{2}/.test(value) || dateValueToEpoch(value) !== null);
+  if (isDate(record.date)) return normalizeIsoDate(record.date);
+  const timestamp = [record.createdAt, record.updatedAt].find(isDate);
+  return timestamp ? normalizeIsoDate(timestampToLocalDate(timestamp.trim())) : MISSING_DATE;
+}
 
 /**
  * Sanitizes the database object by removing corrupt/phantom entries from Cargas, Depositos, Clientes, Vendas, Produtos
@@ -151,7 +167,7 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
       }
 
       // Normalize ISO dates
-      const date = normalizeIsoDate(c.date);
+      const date = recordDate(c);
       const createdAt = normalizeIsoTimestamp(c.createdAt || date);
       const freightPaidAt = c.freightPaidAt ? normalizeIsoTimestamp(c.freightPaidAt) : undefined;
 
@@ -185,8 +201,8 @@ export function sanitizeDatabase(rawDb: any): KlabinDatabase {
       return !isNaN(val) && val > 0;
     })
     .map((d: any) => {
-      // Depósito sem data é dinheiro registrado: fica com o dia da criação (ou o de hoje) em vez de sumir.
-      const date = normalizeIsoDate(d.date || (d.createdAt && timestampToLocalDate(String(d.createdAt))));
+      // Depósito sem data é dinheiro registrado: continua contando em vez de sumir.
+      const date = recordDate(d);
       const createdAt = normalizeIsoTimestamp(d.createdAt || date);
 
       return {
