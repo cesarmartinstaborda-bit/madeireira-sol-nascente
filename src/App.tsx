@@ -71,7 +71,7 @@ export default function App() {
   const lockedMonths = database.appSettings?.cycles?.lockedMonths || [];
 
   const handleToggleLockMonth = (monthKey: string) => {
-    const currentList = database.appSettings?.cycles?.lockedMonths || [];
+    const currentList = getLatestDatabase().appSettings?.cycles?.lockedMonths || [];
     const isAlreadyLocked = currentList.includes(monthKey);
     const updatedLockedMonths = isAlreadyLocked
       ? currentList.filter((m) => m !== monthKey)
@@ -337,18 +337,14 @@ export default function App() {
   };
 
   const handleUpdateAppSettings = (newSettingsPartial: Partial<AppSettings>) => {
-    mutateDatabase((prev) => {
-      const merged = mergeAppSettings(prev.appSettings, newSettingsPartial);
-      return {
-        ...prev,
-        appSettings: merged,
-      };
-    });
-
-    const updatedAppSettings = mergeAppSettings(database.appSettings, newSettingsPartial);
+    // O mesmo estado mais recente vale para o banco local e para a nuvem: com o da última
+    // renderização, a nuvem podia receber uma lista antiga de meses trancados.
+    const previous = getLatestDatabase().appSettings;
+    const updatedAppSettings = mergeAppSettings(previous, newSettingsPartial);
+    mutateDatabase((prev) => ({ ...prev, appSettings: updatedAppSettings }));
 
     syncFirestoreSettings({
-      appSettings: withClearedCompanyFields(updatedAppSettings, database.appSettings),
+      appSettings: withClearedCompanyFields(updatedAppSettings, previous),
     });
   };
 

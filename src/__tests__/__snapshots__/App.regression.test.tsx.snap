@@ -208,8 +208,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "2026",
     },
   ],
-  "html": "2434de8723e02feed36aa53e56cca8cc8ae0fd36ae005055576784aa9d91e5d2",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesFechamento de cicloSelecionar períodoEscolha o mês e ano para consultar o estado ou alterar o fechamentoAbertoMêsJaneiroFevereiroMarçoAbrilMaioJunhoJulhoAgostoSetembroOutubroNovembroDezembroAno2024202520262027202820292030Fechar cicloPeríodos fechados (0)Nenhum ciclo fechado no momento. Todos os períodos estão abertos para lançamento.O que acontece ao fechar um ciclo mensal?O fechamento bloqueia a criação, edição e exclusão de Cargas, Depósitos Klabin, Vendas e quitação de Fretes pertencentes àquele mês. Cadastros de Clientes, Produtos e Motoristas continuam disponíveis. O estado de fechamento é sincronizado para todos os dispositivos.",
+  "html": "508dc365759c399b6c212c09a978b20796d08bf27def78f26069a5a39e19cb81",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesFechamento de cicloSelecionar períodoEscolha o mês e ano para consultar o estado ou alterar o fechamentoAbertoMêsJaneiroFevereiroMarçoAbrilMaioJunhoJulhoAgostoSetembroOutubroNovembroDezembroAno20262027Fechar cicloPeríodos fechados (0)Nenhum ciclo fechado no momento. Todos os períodos estão abertos para lançamento.O que acontece ao fechar um ciclo mensal?O fechamento bloqueia a criação, edição e exclusão de Cargas, Depósitos Klabin, Vendas e quitação de Fretes pertencentes àquele mês. Cadastros de Clientes, Produtos e Motoristas continuam disponíveis. O estado de fechamento é sincronizado para todos os dispositivos.",
 }
 `;
 

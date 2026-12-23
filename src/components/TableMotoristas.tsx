@@ -19,8 +19,9 @@ interface TableMotoristasProps {
   onPayFreight: (driverKeyOrId: string, transactionKey?: string) => void;
   onRevertFreight: (driverKeyOrId: string) => void;
   onToggleSingleFreight: (type: 'CARGA' | 'VENDA', recordId: string, transactionKey?: string) => void;
-  onAddMotorista: (motorista: MotoristaRecord) => void;
-  onUpdateMotorista: (motorista: MotoristaRecord) => void;
+  /** `false` = recusado: o formulário continua aberto. */
+  onAddMotorista: (motorista: MotoristaRecord) => boolean | void;
+  onUpdateMotorista: (motorista: MotoristaRecord) => boolean | void;
   onDeleteMotorista: (id: string) => void;
   lockedMonths?: string[];
   appSettings?: AppSettings;
@@ -55,6 +56,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
   const [driverPlate, setDriverPlate] = useState('');
   const [driverPhone, setDriverPhone] = useState('');
   const [driverPixKey, setDriverPixKey] = useState('');
+  const [driverStatus, setDriverStatus] = useState<'ACTIVE' | 'INACTIVE'>('ACTIVE');
 
   const isLocked = (dateStr?: string) => {
     if (!dateStr || dateStr.length < 7 || !Array.isArray(lockedMonths)) return false;
@@ -68,6 +70,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
       setDriverPlate(driver.licensePlate);
       setDriverPhone(driver.phone || '');
       setDriverPixKey(driver.pixKey || '');
+      setDriverStatus(driver.status || 'ACTIVE');
     } else {
       setEditingDriver(null);
       setDriverName('');
@@ -80,18 +83,23 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
 
   const handleSaveDriverModal = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!driverName.trim()) return;
+    if (!driverName.trim()) {
+      alert('Informe o nome do motorista.');
+      return;
+    }
 
+    let saved: boolean | void;
     if (editingDriver) {
-      onUpdateMotorista({
+      saved = onUpdateMotorista({
         ...editingDriver,
         name: driverName.trim(),
         licensePlate: driverPlate.trim(),
         phone: driverPhone.trim(),
         pixKey: driverPixKey.trim(),
+        status: driverStatus,
       });
     } else {
-      onAddMotorista({
+      saved = onAddMotorista({
         id: generateId('drv'),
         name: driverName.trim(),
         licensePlate: driverPlate.trim(),
@@ -101,7 +109,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
         createdAt: new Date().toISOString(),
       });
     }
-    setShowDriverModal(false);
+    if (saved !== false) setShowDriverModal(false);
   };
 
   // Group freights by unique driver using centralized freightUtils. The list is
@@ -476,6 +484,21 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
               className="field"
             />
           </div>
+
+          {/* Sem este campo, um motorista inativado não teria como voltar (a placa repetida é bloqueada). */}
+          {editingDriver && (
+            <div>
+              <label className="field-label">Status do Motorista *</label>
+              <select
+                value={driverStatus}
+                onChange={(e) => setDriverStatus(e.target.value as 'ACTIVE' | 'INACTIVE')}
+                className="field field-select"
+              >
+                <option value="ACTIVE">Ativo</option>
+                <option value="INACTIVE">Inativo</option>
+              </select>
+            </div>
+          )}
         </Dialog>
       )}
     </div>

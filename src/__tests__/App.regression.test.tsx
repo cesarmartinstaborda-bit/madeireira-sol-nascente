@@ -100,6 +100,7 @@ describe('App — contratos entre abas', () => {
     render(<App />);
     navigate(/Clientes & Produtos/); click(/^Produtos \(/); click('Novo Produto');
     fireEvent.change(screen.getByPlaceholderText('Ex: Eucalipto Tora'), { target: { value: 'Produto Novo' } });
+    fireEvent.change(screen.getByPlaceholderText('0,00'), { target: { value: '250' } });
     click('Salvar Produto');
     expect(JSON.parse(localStorage.getItem('klabin_base_app_database_v1')!).Produtos).toHaveLength(2);
     click(/^Vendas \(/); click(/^Clientes \(/); click('Cadastrar Cliente');
