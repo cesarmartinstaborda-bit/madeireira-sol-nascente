@@ -6,6 +6,10 @@ interface ConfirmModalProps {
   isOpen: boolean;
   title: string;
   message: string;
+  /** Texto do botão de confirmação. */
+  confirmLabel?: string;
+  /** `primary` para ações que não apagam nada (quitar, salvar mesmo assim). */
+  tone?: 'danger' | 'primary';
   onClose: () => void;
   onConfirm: () => void;
 }
@@ -14,6 +18,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   isOpen,
   title,
   message,
+  confirmLabel = 'Confirmar exclusão',
+  tone = 'danger',
   onClose,
   onConfirm,
 }) => {
@@ -22,22 +28,24 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   return (
     <Dialog
       title={title}
-      icon={<AlertTriangle className="w-5 h-5 shrink-0 mt-1 text-danger" />}
+      icon={<AlertTriangle className={`w-5 h-5 shrink-0 mt-1 ${tone === 'danger' ? 'text-danger' : 'text-fg-secondary'}`} />}
       onCancel={onClose}
       size="sm"
       footer={
         <>
           <button
+            type="button"
             onClick={onClose}
             className="btn-secondary"
           >
             Cancelar
           </button>
           <button
+            type="button"
             onClick={onConfirm}
-            className="btn-danger"
+            className={tone === 'danger' ? 'btn-danger' : 'btn-primary'}
           >
-            Confirmar exclusão
+            {confirmLabel}
           </button>
         </>
       }
