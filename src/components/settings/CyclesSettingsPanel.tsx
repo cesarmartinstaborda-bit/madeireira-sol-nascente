@@ -160,7 +160,7 @@ export function CyclesSettingsPanel({ model }: Props) {
               <div className="notice flex-col gap-1">
                 <p className="text-fg">O que acontece ao fechar um ciclo mensal?</p>
                 <p className="text-small">
-                  O fechamento bloqueia a criação, edição e exclusão de Cargas, Depósitos Klabin, Vendas e quitação de Fretes pertencentes àquele mês. Cadastros de Clientes, Produtos e Motoristas continuam disponíveis. O estado de fechamento é sincronizado para todos os dispositivos.
+                  O fechamento bloqueia a criação, edição e exclusão de Cargas, Depósitos Klabin, Vendas e quitação de Fretes pertencentes àquele mês. O saldo Klabin do mês, positivo ou negativo, passa para o mês seguinte. Cadastros de Clientes, Produtos e Motoristas continuam disponíveis. O estado de fechamento é sincronizado para todos os dispositivos.
                 </p>
               </div>
               <SettingFeedback message={cycleFeedback} />

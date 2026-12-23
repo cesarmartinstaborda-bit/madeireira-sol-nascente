@@ -15,37 +15,61 @@ export function isDeductedFromBalance(carga: CargaRecord): boolean {
   return carga.deductFromBalance === 'YES' || (carga.deductFromBalance as any) === true;
 }
 
+// Cada lançamento entra na soma já em centavos, como aparece na tela. Assim o saldo fecha
+// igual em qualquer divisão por mês. O `|| 0` evita o "-R$ 0,00".
+const toCents = (value: number): number =>
+  Math.round(parseFloat((value * 100).toPrecision(12))) / 100 || 0;
+
+const sumCents = (values: unknown[]): number =>
+  toCents(values.reduce<number>((acc, v) => acc + toCents(Number(v) || 0), 0));
+
+/** Sum of `totalValue` over all given cargas, deducted from the balance or not. */
+export function sumCargas(cargas: CargaRecord[]): number {
+  return sumCents((cargas || []).map((c) => c.totalValue));
+}
+
 /** Sum of `totalValue` over the cargas that are deducted from the Klabin balance. */
 export function sumDeductedFromBalance(cargas: CargaRecord[]): number {
-  return (cargas || [])
-    .filter(isDeductedFromBalance)
-    .reduce((acc, c) => acc + (Number(c.totalValue) || 0), 0);
+  return sumCargas((cargas || []).filter(isDeductedFromBalance));
 }
 
 /** Sum of `value` over deposit records. */
 export function sumDepositos(depositos: DepositoKlabinRecord[]): number {
-  return (depositos || []).reduce((acc, d) => acc + (Number(d.value) || 0), 0);
+  return sumCents((depositos || []).map((d) => d.value));
 }
 
 export interface KlabinBalance {
+  /** Saldo que veio de antes dos registros informados (0 quando não há). */
+  saldoAnterior: number;
   totalDepositos: number;
   totalAbatido: number;
+  /** Depósitos menos abatido, sem o saldo anterior. */
+  movimento: number;
+  /** Saldo anterior mais o movimento. */
   saldo: number;
 }
 
 /**
- * Full balance. Values are returned unrounded — callers round only for display.
+ * Fórmula única do saldo: saldo anterior + depósitos - cargas abatidas.
+ *
+ * Com o banco inteiro e sem `saldoAnterior`, o resultado é o "Saldo Livre Klabin"
+ * (Painel, cabeçalho, Configurações e relatório consolidado).
  */
 export function calcKlabinBalance(input: {
   cargas: CargaRecord[];
   depositos: DepositoKlabinRecord[];
+  saldoAnterior?: number;
 }): KlabinBalance {
+  const saldoAnterior = toCents(input.saldoAnterior || 0);
   const totalDepositos = sumDepositos(input.depositos);
   const totalAbatido = sumDeductedFromBalance(input.cargas);
+  const movimento = toCents(totalDepositos - totalAbatido);
   return {
+    saldoAnterior,
     totalDepositos,
     totalAbatido,
-    saldo: totalDepositos - totalAbatido,
+    movimento,
+    saldo: toCents(saldoAnterior + movimento),
   };
 }
 
@@ -58,10 +82,9 @@ export interface OpenClosedKlabinRecords {
 
 /**
  * Single source of truth for which Klabin records belong to an open
- * competency vs. a closed one (`appSettings.cycles.lockedMonths`). "Saldo
- * Livre Klabin" is defined over open competencies only — closed competencies
- * belong to Histórico. Every consumer of that balance must derive its input
- * records from this split rather than re-filtering independently.
+ * competency vs. a closed one (`appSettings.cycles.lockedMonths`). It only
+ * decides on which screen a record is listed (Klabin or Histórico): the
+ * "Saldo Livre Klabin" counts both sides.
  */
 export function splitKlabinRecordsByCompetency(
   cargas: CargaRecord[],
@@ -84,16 +107,38 @@ export function splitKlabinRecordsByCompetency(
 }
 
 /**
- * "Saldo Livre Klabin" — the current, spendable balance. Always computed over
- * open-competency records only; this is the only function that should feed
- * that indicator anywhere in the app (Header, card, Configurações, PDF de
- * extrato, relatório consolidado).
+ * "Saldo Livre Klabin" separado para a tela Klabin: o que sobrou (ou faltou) nos meses
+ * trancados vira saldo anterior e os totais são só dos meses abertos. Trancar ou
+ * destrancar um mês muda a divisão, nunca o `saldo`.
  */
-export function calcOpenKlabinBalance(
+export function calcKlabinBalanceWithCarryover(
   cargas: CargaRecord[],
   depositos: DepositoKlabinRecord[],
   lockedMonths: string[]
 ): KlabinBalance {
-  const { openCargas, openDepositos } = splitKlabinRecordsByCompetency(cargas, depositos, lockedMonths);
-  return calcKlabinBalance({ cargas: openCargas, depositos: openDepositos });
+  const { openCargas, closedCargas, openDepositos, closedDepositos } =
+    splitKlabinRecordsByCompetency(cargas, depositos, lockedMonths);
+  const { saldo: saldoAnterior } = calcKlabinBalance({ cargas: closedCargas, depositos: closedDepositos });
+  return calcKlabinBalance({ cargas: openCargas, depositos: openDepositos, saldoAnterior });
+}
+
+/**
+ * Saldo de um mês (AAAA-MM) no Histórico: `saldoAnterior` é tudo antes dele, inclusive meses
+ * que continuam abertos; `movimento` é o do mês e `saldo` é o acumulado até o fim dele.
+ */
+export function calcKlabinBalanceUntilMonth(
+  cargas: CargaRecord[],
+  depositos: DepositoKlabinRecord[],
+  monthKey: string
+): KlabinBalance {
+  const monthOf = (record: { date: string }) => (record.date || '').slice(0, 7);
+  const { saldo: saldoAnterior } = calcKlabinBalance({
+    cargas: cargas.filter((c) => monthOf(c) < monthKey),
+    depositos: depositos.filter((d) => monthOf(d) < monthKey),
+  });
+  return calcKlabinBalance({
+    cargas: cargas.filter((c) => monthOf(c) === monthKey),
+    depositos: depositos.filter((d) => monthOf(d) === monthKey),
+    saldoAnterior,
+  });
 }

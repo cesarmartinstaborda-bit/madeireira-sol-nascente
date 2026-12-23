@@ -10,8 +10,11 @@ import { calcKlabinBalance } from '../utils/klabinBalance';
 import { amountTone } from '../utils/amountColor';
 
 interface KlabinDashboardProps {
+  /** Só meses abertos; os trancados ficam no Histórico e entram aqui como `saldoAnterior`. */
   cargasRecords: CargaRecord[];
   depositosRecords: DepositoKlabinRecord[];
+  /** Saldo dos meses trancados, que passa para os seguintes. */
+  saldoAnterior?: number;
   searchTerm: string;
   onEditCarga?: (record: CargaRecord) => void;
   onDeleteCarga: (id: string) => void;
@@ -38,6 +41,7 @@ interface KlabinDashboardProps {
 export const KlabinDashboard: React.FC<KlabinDashboardProps> = ({
   cargasRecords,
   depositosRecords,
+  saldoAnterior = 0,
   searchTerm,
   onEditCarga,
   onDeleteCarga,
@@ -66,9 +70,11 @@ export const KlabinDashboard: React.FC<KlabinDashboardProps> = ({
   // Mesma regra de cálculo do saldo usada no Header, no Dashboard e no PDF do Klabin —
   // aqui é só a exibição de um resumo único, não uma nova regra de negócio.
   const { saldo, totalAbatido, totalDepositos } = useMemo(
-    () => calcKlabinBalance({ cargas: cargasRecords, depositos: depositosRecords }),
-    [cargasRecords, depositosRecords]
+    () => calcKlabinBalance({ cargas: cargasRecords, depositos: depositosRecords, saldoAnterior }),
+    [cargasRecords, depositosRecords, saldoAnterior]
   );
+
+  const hasLockedMonths = lockedMonths.length > 0;
 
   const handleSubTabSwitch = (tab: 'CARGAS' | 'DEPOSITOS') => {
     if (controlledSubTab === undefined) {
@@ -83,20 +89,28 @@ export const KlabinDashboard: React.FC<KlabinDashboardProps> = ({
     generateKlabinStatementPdf({
       depositos: depositosRecords,
       cargas: cargasRecords,
+      saldoAnterior: hasLockedMonths ? saldoAnterior : undefined,
       appSettings,
       customLogo,
     });
   };
 
+  const saldoStats: StatItem[] = [
+    { label: 'Saldo livre', value: formatCurrency(saldo), size: 'lg', tone: amountTone(saldo, 'saldo') },
+    ...(hasLockedMonths
+      ? [{ label: 'Saldo anterior', value: formatCurrency(saldoAnterior), size: 'md' as const, tone: amountTone(saldoAnterior, 'saldo') }]
+      : []),
+  ];
+
   const stats: StatItem[] =
     currentSubTab === 'CARGAS'
       ? [
-          { label: 'Saldo livre', value: formatCurrency(saldo), size: 'lg', tone: amountTone(saldo, 'saldo') },
+          ...saldoStats,
           { label: 'Cargas abatidas', value: formatCurrency(totalAbatido), size: 'md' },
           { label: 'Fretes a pagar', value: formatCurrency(pendingFreightTotal), size: 'md', tone: amountTone(pendingFreightTotal, 'devido') },
         ]
       : [
-          { label: 'Saldo livre', value: formatCurrency(saldo), size: 'lg', tone: amountTone(saldo, 'saldo') },
+          ...saldoStats,
           { label: 'Total depósitos', value: formatCurrency(totalDepositos), size: 'md' },
           { label: 'Cargas abatidas', value: formatCurrency(totalAbatido), size: 'md' },
         ];

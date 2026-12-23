@@ -208,8 +208,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "2026",
     },
   ],
-  "html": "2434de8723e02feed36aa53e56cca8cc8ae0fd36ae005055576784aa9d91e5d2",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesFechamento de cicloSelecionar períodoEscolha o mês e ano para consultar o estado ou alterar o fechamentoAbertoMêsJaneiroFevereiroMarçoAbrilMaioJunhoJulhoAgostoSetembroOutubroNovembroDezembroAno2024202520262027202820292030Fechar cicloPeríodos fechados (0)Nenhum ciclo fechado no momento. Todos os períodos estão abertos para lançamento.O que acontece ao fechar um ciclo mensal?O fechamento bloqueia a criação, edição e exclusão de Cargas, Depósitos Klabin, Vendas e quitação de Fretes pertencentes àquele mês. Cadastros de Clientes, Produtos e Motoristas continuam disponíveis. O estado de fechamento é sincronizado para todos os dispositivos.",
+  "html": "15a920b7067f21ff148de7322c39e68037d946dc8ac492a7ffc2f1a00a30a9c9",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesEmpresaKlabinFretesCiclosDados & backupAplicativoSaldo Livre KlabinR$ 800,00Configurações e AjustesFechamento de cicloSelecionar períodoEscolha o mês e ano para consultar o estado ou alterar o fechamentoAbertoMêsJaneiroFevereiroMarçoAbrilMaioJunhoJulhoAgostoSetembroOutubroNovembroDezembroAno2024202520262027202820292030Fechar cicloPeríodos fechados (0)Nenhum ciclo fechado no momento. Todos os períodos estão abertos para lançamento.O que acontece ao fechar um ciclo mensal?O fechamento bloqueia a criação, edição e exclusão de Cargas, Depósitos Klabin, Vendas e quitação de Fretes pertencentes àquele mês. O saldo Klabin do mês, positivo ou negativo, passa para o mês seguinte. Cadastros de Clientes, Produtos e Motoristas continuam disponíveis. O estado de fechamento é sincronizado para todos os dispositivos.",
 }
 `;
 
@@ -268,8 +268,8 @@ exports[`App — contratos entre abas > mantém DOM, estilos e valores de todas 
       "value": "",
     },
   ],
-  "html": "c89fe4c48d6528f92b241e761b3b9baf2b33ad889d0f97784b243a2bf4ed0917",
-  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVisão integradaDemonstrativo de caixaVolumes por madeiraClientes & ProdutosKlabinPainel ConsolidadoSaldo livreR$ 800,00KlabinDepósitosR$ 1.000,00Total de cargasR$ 200,00AbatidoR$ 200,00FretesFretes a pagarR$ 75,00Fretes quitadosR$ 0,00VolumeVolume florestal2,00 TonCargas lançadas11 adiantamentos creditadosFechamento de competênciasBloqueie meses encerrados para proteger lançamentos de cargas e depósitos contra alterações.setembro de 2026Abertoagosto de 2026AbertoÚltimas movimentações operacionaisVenda Direta: Cliente TestePinus Teste (3 un/ton)R$ 300,0022/08/2026Depósito / Adiantamento KlabinDepósito de testeR$ 1.000,0021/08/2026Carga: Klabin (Pinus Teste)2,00 Ton - NF S/NR$ 200,0020/08/2026",
+  "html": "b04511f0f4e23bd99e8c34d84bdae3801e481e25bb225eda2e20104f4e41dbe6",
+  "text": "Madeireira Sol NascentePainel ConsolidadoKlabin2Mão de ObraClientes & Produtos2Gestão de Motoristas1HistóricoConfigurações e AjustesVisão integradaDemonstrativo de caixaVolumes por madeiraClientes & ProdutosKlabinPainel ConsolidadoSaldo livreR$ 800,00KlabinDepósitosR$ 1.000,00Total de cargasR$ 200,00AbatidoR$ 200,00FretesFretes a pagarR$ 75,00Fretes quitadosR$ 0,00VolumeVolume florestal2,00 TonCargas lançadas11 adiantamentos creditadosFechamento de competênciasTranque meses encerrados para proteger cargas, depósitos, vendas e fretes contra alterações. O saldo do mês, positivo ou negativo, passa para o mês seguinte.setembro de 2026Abertoagosto de 2026AbertoÚltimas movimentações operacionaisVenda Direta: Cliente TestePinus Teste (3,00 ton)R$ 300,0022/08/2026Depósito / Adiantamento KlabinDepósito de testeR$ 1.000,0021/08/2026Carga: Klabin (Pinus Teste)2,00 TonR$ 200,0020/08/2026",
 }
 `;
 

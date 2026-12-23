@@ -1,6 +1,6 @@
 import { CaixaRecord, KlabinDatabase, ResumoRecord } from '../../types';
 import { getFreightRecords, getTotalFreight } from '../freightUtils';
-import { calcOpenKlabinBalance } from '../klabinBalance';
+import { calcKlabinBalance, calcKlabinBalanceWithCarryover, sumCargas } from '../klabinBalance';
 
 export function computeDashboardMetrics(database: KlabinDatabase) {
   const totalVolumeTons = database.Cargas.reduce(
@@ -8,19 +8,19 @@ export function computeDashboardMetrics(database: KlabinDatabase) {
     0
   );
 
-  const totalComprasVal = database.Cargas.reduce(
-    (acc, c) => acc + (Number(c.totalValue) || 0),
-    0
-  );
+  const totalComprasVal = sumCargas(database.Cargas);
 
-  // "Saldo Livre Klabin" (and its breakdown) is defined over open competencies
-  // only — see calcOpenKlabinBalance. Volume/compras totals above stay whole-
-  // database on purpose: they are different indicators, out of this bug's scope.
-  const lockedMonths = database.appSettings?.cycles?.lockedMonths || [];
-  const { totalDepositos, totalAbatido, saldo: saldoLiquidoKlabin } = calcOpenKlabinBalance(
+  // Todos os indicadores contam todos os meses, trancados ou não: a sobra de um
+  // mês trancado passa para o seguinte e depósitos - abatido = saldo.
+  const { totalDepositos, totalAbatido, saldo: saldoLiquidoKlabin } = calcKlabinBalance({
+    cargas: database.Cargas,
+    depositos: database.Depositos_Klabin,
+  });
+  // Parte desse saldo que veio dos meses trancados (a tela Klabin lista só os abertos).
+  const { saldoAnterior: saldoAnteriorKlabin } = calcKlabinBalanceWithCarryover(
     database.Cargas,
     database.Depositos_Klabin,
-    lockedMonths
+    database.appSettings?.cycles?.lockedMonths || []
   );
   const freightRatePerTon = database.appSettings?.freightRatePerTon || 15;
 
@@ -68,6 +68,7 @@ export function computeDashboardMetrics(database: KlabinDatabase) {
     totalAbatido,
     totalDepositos,
     saldoLiquidoKlabin,
+    saldoAnteriorKlabin,
     totalFreteVal,
     totalFreteTons,
     avgFretePerTon,

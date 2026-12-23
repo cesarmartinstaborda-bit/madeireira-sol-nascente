@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CargaRecord, DepositoKlabinRecord, KlabinDatabase } from '../types';
 import {
-  calcOpenKlabinBalance,
+  calcKlabinBalanceWithCarryover,
   splitKlabinRecordsByCompetency,
 } from '../utils/klabinBalance';
 import { computeDashboardMetrics } from '../utils/dashboard/computedMetrics';
@@ -45,23 +45,24 @@ describe('splitKlabinRecordsByCompetency', () => {
   });
 });
 
-describe('calcOpenKlabinBalance — regra do Saldo Livre Klabin', () => {
-  it('competências abertas entram no saldo', () => {
-    const { saldo } = calcOpenKlabinBalance(cargas, depositos, lockedMonths);
-    expect(saldo).toBe(350); // 500 (depósito jul) - 150 (carga jul)
+describe('calcKlabinBalanceWithCarryover: regra do Saldo Livre Klabin', () => {
+  it('os totais são só das competências abertas', () => {
+    const { totalDepositos, totalAbatido, movimento } = calcKlabinBalanceWithCarryover(cargas, depositos, lockedMonths);
+    expect(totalDepositos).toBe(500);
+    expect(totalAbatido).toBe(150);
+    expect(movimento).toBe(350); // 500 (depósito jul) - 150 (carga jul)
   });
 
-  it('competências trancadas NÃO entram no saldo', () => {
-    const { saldo } = calcOpenKlabinBalance(cargas, depositos, lockedMonths);
-    // Se a competência de agosto (saldo 800) entrasse, o total seria 1150.
-    expect(saldo).not.toBe(1150);
+  it('a sobra das competências trancadas entra como saldo anterior', () => {
+    const { saldoAnterior, saldo } = calcKlabinBalanceWithCarryover(cargas, depositos, lockedMonths);
+    expect(saldoAnterior).toBe(800); // 1000 (depósito ago) - 200 (carga ago)
+    expect(saldo).toBe(1150);
   });
 
-  it('destrancar uma competência volta a incluí-la no saldo', () => {
-    const { saldo: saldoTrancado } = calcOpenKlabinBalance(cargas, depositos, ['2026-08']);
-    const { saldo: saldoDestrancado } = calcOpenKlabinBalance(cargas, depositos, []);
-    expect(saldoTrancado).toBe(350);
-    expect(saldoDestrancado).toBe(1150);
+  it('trancar ou destrancar uma competência não muda o saldo', () => {
+    for (const locked of [[], ['2026-07'], ['2026-08'], ['2026-07', '2026-08']]) {
+      expect(calcKlabinBalanceWithCarryover(cargas, depositos, locked).saldo).toBe(1150);
+    }
   });
 });
 
@@ -77,23 +78,25 @@ describe('computeDashboardMetrics — mesma fonte usada por Header/Configuraçõ
     appSettings: { freightRatePerTon: 15, cycles: { lockedMonths } },
   } as unknown as KlabinDatabase;
 
-  it('saldoLiquidoKlabin reflete só a competência aberta', () => {
+  it('saldo, depósitos e abatido contam todas as competências e fecham entre si', () => {
     const metrics = computeDashboardMetrics(baseDatabase);
-    expect(metrics.saldoLiquidoKlabin).toBe(350);
-    expect(metrics.totalDepositos).toBe(500);
-    expect(metrics.totalAbatido).toBe(150);
+    expect(metrics.saldoLiquidoKlabin).toBe(1150);
+    expect(metrics.saldoAnteriorKlabin).toBe(800);
+    expect(metrics.totalDepositos).toBe(1500);
+    expect(metrics.totalAbatido).toBe(350);
   });
 
-  it('destrancar o mês no appSettings muda o saldo calculado', () => {
+  it('destrancar o mês no appSettings não muda o saldo, só o saldo anterior', () => {
     const reaberta: KlabinDatabase = {
       ...baseDatabase,
       appSettings: { ...baseDatabase.appSettings, cycles: { lockedMonths: [] } },
     };
     const metrics = computeDashboardMetrics(reaberta);
     expect(metrics.saldoLiquidoKlabin).toBe(1150);
+    expect(metrics.saldoAnteriorKlabin).toBe(0);
   });
 
-  it('volume e valor total de compras continuam refletindo o banco inteiro (indicador diferente, fora de escopo)', () => {
+  it('volume e valor total de compras refletem o banco inteiro, como o saldo', () => {
     const metrics = computeDashboardMetrics(baseDatabase);
     expect(metrics.totalComprasVal).toBe(350); // 150 + 200, as duas cargas
   });
