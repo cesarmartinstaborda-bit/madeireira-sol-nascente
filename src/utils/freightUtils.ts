@@ -2,7 +2,7 @@ import { CargaRecord, VendaRecord, MotoristaRecord, AppSettings, KlabinDatabase 
 import { compareDateValuesDescending, sortByDateDescending } from './dateSorting';
 import { nameKey, plateKey } from './entryChecks';
 import { roundCents } from './formatters';
-import { dateSearchFields, matchesSearch, plateSearchFields } from './searchText';
+import { dateSearchFields, invoiceSearchFields, matchesSearch, plateSearchFields } from './searchText';
 
 export interface UnifiedFreightRecord {
   id: string;
@@ -364,7 +364,7 @@ export function getFreightGroupsByDriver(
         ...dateSearchFields(r.date),
         ...plateSearchFields(r.licensePlate),
         ...plateSearchFields(r.driverPlate),
-        (r.originalRecord as CargaRecord).invoiceNumber,
+        ...invoiceSearchFields((r.originalRecord as CargaRecord).invoiceNumber),
       ]),
     ])
   );

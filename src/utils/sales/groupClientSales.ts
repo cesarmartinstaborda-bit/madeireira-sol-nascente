@@ -1,12 +1,12 @@
 import { ClientRecord, VendaRecord } from '../../types';
 import { sortByDateDescending } from '../dateSorting';
-import { dateSearchFields, matchesSearch } from '../searchText';
+import { dateSearchFields, matchesSearch, plateSearchFields } from '../searchText';
 import { clientDisplayName, findSaleClient, ownClientId, saleClientKey } from './clientDisplayName';
 
 export function groupClientSales(baseList: VendaRecord[], vendaSearchTerm: string, clientes: ClientRecord[]) {
   // Filter by search term if provided
   const filteredSales = baseList.filter((v) =>
-    matchesSearch(vendaSearchTerm, [clientDisplayName(v, clientes), v.product, ...dateSearchFields(v.date), v.notes, v.driverPlate])
+    matchesSearch(vendaSearchTerm, [clientDisplayName(v, clientes), v.product, ...dateSearchFields(v.date), v.notes, ...plateSearchFields(v.driverPlate)])
   );
 
   // Grouping map by client

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { confirmationMessage, dateWarning, findDuplicate, invoiceKey, plateKey, quantityWarning } from '../utils/entryChecks';
-import { dateSearchFields, matchesSearch } from '../utils/searchText';
+import { dateSearchFields, invoiceSearchFields, matchesSearch, plateSearchFields } from '../utils/searchText';
 
 describe('avisos de digitação', () => {
   it('avisa quando a tonelagem parece estar em quilos', () => {
@@ -53,5 +53,18 @@ describe('busca', () => {
     expect(matchesSearch('2026-12', dateSearchFields('2026-12-10'))).toBe(true);
     expect(matchesSearch('jose', ['José'])).toBe(true);
     expect(matchesSearch('pedro', ['José', undefined])).toBe(false);
+  });
+
+  it.each(['124', 'NF 124', 'nf 124'])('a nota "124" aparece para "%s"', (term) => {
+    expect(matchesSearch(term, invoiceSearchFields('124'))).toBe(true);
+  });
+
+  it('nota com hífen e placa também são achadas com espaço', () => {
+    for (const term of ['NF 900022', 'nf-900022']) expect(matchesSearch(term, invoiceSearchFields('NF-900022'))).toBe(true);
+    for (const term of ['abc 1234', 'abc-1234', 'abc1234']) {
+      expect(matchesSearch(term, plateSearchFields('ABC1234'))).toBe(true);
+      expect(matchesSearch(term, plateSearchFields('José / ABC-1234'))).toBe(true);
+    }
+    expect(invoiceSearchFields(undefined)).toEqual([]);
   });
 });

@@ -52,7 +52,7 @@ export const TicketsList: React.FC<TicketsListProps> = (p) => {
                 return (
                   <tr key={r.id} className="table-row">
                     <td className="tabular-nums">{formatDateBR(r.date)}</td>
-                    <td className="tabular-nums" title={r.notes || undefined}>{r.ticket || '-'}</td>
+                    <td className="tabular-nums" title={r.notes || undefined}><span className="cell-clamp-2 wrap-anywhere">{r.ticket || '-'}</span></td>
                     <td>{r.isTora ? 'Tora' : 'Só mão de obra'}</td>
                     <td className="num">{formatTons(r.quantityTons)}</td>
                     <td className="num cell-secondary">{formatBRL(r.pricePerTon)}</td>

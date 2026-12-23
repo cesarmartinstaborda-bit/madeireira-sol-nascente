@@ -9,7 +9,7 @@ import { CargaAttachmentsModal } from './CargaAttachmentsModal';
 import { ConfirmModal } from './ConfirmModal';
 import { sortByDateDescending } from '../utils/dateSorting';
 import { freightCostOrRate } from '../utils/freightUtils';
-import { dateSearchFields, matchesSearch, plateSearchFields } from '../utils/searchText';
+import { dateSearchFields, invoiceSearchFields, matchesSearch, plateSearchFields } from '../utils/searchText';
 
 interface TableCargasProps {
   records: CargaRecord[];
@@ -58,7 +58,7 @@ export const TableCargas: React.FC<TableCargasProps> = ({
     const total = formatCurrency(r.totalValue).replace(/\s/g, ' ');
     return matchesSearch(searchTerm, [
       ...dateSearchFields(r.date),
-      r.invoiceNumber,
+      ...invoiceSearchFields(r.invoiceNumber),
       r.supplier || 'Klabin',
       r.product,
       ...plateSearchFields(r.driverPlate),

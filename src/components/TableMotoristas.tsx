@@ -447,7 +447,7 @@ export const TableMotoristas: React.FC<TableMotoristasProps> = ({
                       <td><span className="cell-clamp-2 cell-clamp-wide" title={m.name}>{m.name}</span></td>
                       <td>{m.licensePlate}</td>
                       <td className={m.phone ? undefined : 'cell-secondary'}>{m.phone || '-'}</td>
-                      <td className={m.pixKey ? undefined : 'cell-secondary'}>{m.pixKey || '-'}</td>
+                      <td className={m.pixKey ? undefined : 'cell-secondary'}><span className="cell-clamp-2 line-clamp-none wrap-anywhere" title={m.pixKey || undefined}>{m.pixKey || '-'}</span></td>
                       <td>{inactive ? 'Inativo' : 'Ativo'}</td>
                       <td className="center cell-actions">
                         <div className="inline-flex items-center gap-1">
